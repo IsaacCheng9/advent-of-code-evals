@@ -1,0 +1,758 @@
+#!/usr/bin/env python3
+"""Fetch, submit, evaluate, and log Advent of Code benchmark runs."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+DEFAULT_REPO = Path(__file__).resolve().parents[4]
+USER_AGENT = "github.com/IsaacCheng9/advent-of-code-evals benchmark-helper"
+AOC_TZ = ZoneInfo("America/New_York")
+MAX_WRONG_SUBMISSIONS = 2
+
+EVAL_HARNESS = r"""
+import importlib.util
+import json
+import sys
+import time
+from pathlib import Path
+
+script_path = Path(sys.argv[1])
+input_path = Path(sys.argv[2])
+part_arg = sys.argv[3]
+runs = int(sys.argv[4])
+
+raw_input = input_path.read_text(encoding="utf-8")
+
+spec = importlib.util.spec_from_file_location("aoc_solution", script_path)
+if spec is None or spec.loader is None:
+    raise RuntimeError(f"Could not load module from {script_path}")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+def run_part(fn_name: str) -> dict:
+    fn = getattr(mod, fn_name, None)
+    if fn is None:
+        return {"error": f"Missing function {fn_name}"}
+    times_ms = []
+    answer = None
+    for i in range(runs):
+        t0 = time.perf_counter()
+        result = fn(raw_input)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        times_ms.append(elapsed_ms)
+        if i == 0:
+            answer = None if result is None else str(result).strip()
+        # Avoid repeating very slow solutions just for timing precision.
+        if elapsed_ms > 2000.0:
+            break
+    times_ms.sort()
+    median_ms = times_ms[len(times_ms) // 2]
+    return {
+        "answer": answer,
+        "runtime_ms": round(median_ms, 4),
+        "runs": len(times_ms),
+    }
+
+
+output = {}
+if part_arg in ("1", "both"):
+    output["part_1"] = run_part("part_one")
+if part_arg in ("2", "both"):
+    output["part_2"] = run_part("part_two")
+
+print(json.dumps(output))
+"""
+
+
+class DayPageParser(HTMLParser):
+    """Parse problem articles and confirmed answers from an AoC day page."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._in_article = False
+        self._in_skip = False
+        self._in_pre = False
+        self._in_code = False
+        self._in_answer_p = False
+        self._capture_answer_code = False
+        self._current_p_text: list[str] = []
+        self._articles: list[list[str]] = []
+        self._current_article: list[str] = []
+        self.known_answers: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = dict(attrs)
+        if tag == "article" and "day-desc" in (attr_map.get("class") or ""):
+            self._in_article = True
+            self._current_article = []
+            return
+        if tag in ("style", "script"):
+            self._in_skip = True
+            return
+
+        if self._in_article and not self._in_skip:
+            if tag == "h2":
+                self._current_article.append("\n")
+            elif tag == "p":
+                self._current_article.append("\n\n")
+            elif tag == "li":
+                self._current_article.append("\n- ")
+            elif tag == "br":
+                self._current_article.append("\n")
+            elif tag == "pre":
+                self._in_pre = True
+                self._current_article.append("\n\n```\n")
+            elif tag == "code":
+                self._in_code = True
+                if not self._in_pre:
+                    self._current_article.append("`")
+        elif not self._in_article:
+            if tag == "p":
+                self._in_answer_p = True
+                self._current_p_text = []
+            elif tag == "code" and self._in_answer_p:
+                if "Your puzzle answer was" in "".join(self._current_p_text):
+                    self._capture_answer_code = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "article" and self._in_article:
+            self._in_article = False
+            self._articles.append(self._current_article)
+            self._current_article = []
+            return
+        if tag in ("style", "script"):
+            self._in_skip = False
+            return
+
+        if self._in_article and not self._in_skip:
+            if tag == "pre":
+                self._in_pre = False
+                if self._current_article and not self._current_article[-1].endswith(
+                    "\n"
+                ):
+                    self._current_article.append("\n")
+                self._current_article.append("```\n")
+            elif tag == "code":
+                if not self._in_pre:
+                    self._current_article.append("`")
+                self._in_code = False
+            elif tag == "h2" or tag == "ul":
+                self._current_article.append("\n")
+        elif not self._in_article:
+            if tag == "code" and self._capture_answer_code:
+                self._capture_answer_code = False
+            elif tag == "p" and self._in_answer_p:
+                self._in_answer_p = False
+                self._current_p_text = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_skip:
+            return
+        if self._in_article:
+            self._current_article.append(data)
+        elif self._in_answer_p:
+            if self._capture_answer_code:
+                ans = data.strip()
+                if ans:
+                    self.known_answers.append(ans)
+            else:
+                self._current_p_text.append(data)
+
+    @property
+    def parts_unlocked(self) -> int:
+        """Return the number of puzzle parts parsed from the page."""
+        return len(self._articles)
+
+    @staticmethod
+    def _render_article(parts: list[str]) -> str:
+        """Normalise whitespace for a single puzzle article."""
+        text = "".join(parts).strip()
+        return re.sub(r"\n{3,}", "\n\n", text)
+
+    def render_part_one(self) -> str:
+        """Return cleaned plain text for Part 1 only."""
+        return self._render_article(self._articles[0]) + "\n"
+
+    def render_text(self) -> str:
+        """Return cleaned plain text combining all unlocked puzzle parts."""
+        rendered = [self._render_article(parts) for parts in self._articles]
+        return "\n\n".join(rendered).strip() + "\n"
+
+
+class MainTextParser(HTMLParser):
+    """Extract plain text inside the main article element."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._in_article = False
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "article":
+            self._in_article = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "article":
+            self._in_article = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_article:
+            self._chunks.append(data)
+
+    def text(self) -> str:
+        """Return whitespace-normalised response text."""
+        return " ".join("".join(self._chunks).split())
+
+
+def default_aoc_date() -> tuple[int, int]:
+    """Return the current Advent of Code year and day in Eastern time."""
+    now = datetime.now(AOC_TZ)
+    return now.year, now.day
+
+
+def read_cookie(repo: Path) -> str:
+    """Read the AoC session cookie from the repository config directory."""
+    cookie_path = repo / ".config" / "cookie"
+    if not cookie_path.is_file():
+        fail("cookie_missing", f"Cookie file not found at {cookie_path}")
+    cookie = cookie_path.read_text(encoding="utf-8").strip()
+    if not cookie:
+        fail("cookie_empty", f"Cookie file is empty at {cookie_path}")
+    return cookie
+
+
+def fail(code: str, message: str) -> None:
+    """Emit a JSON error payload to stdout and exit non-zero."""
+    print(json.dumps({"error": code, "message": message}, indent=2))
+    sys.exit(1)
+
+
+def aoc_request(
+    url: str, cookie: str, data: dict[str, str] | None = None
+) -> tuple[int, str]:
+    """Perform an authenticated HTTP request against adventofcode.com."""
+    encoded = None
+    if data is not None:
+        encoded = urllib.parse.urlencode(data).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=encoded,
+        headers={
+            "Cookie": f"session={cookie}",
+            "User-Agent": USER_AGENT,
+        },
+        method="POST" if encoded is not None else "GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        return exc.code, body
+    except urllib.error.URLError as exc:
+        fail("network_error", f"Request to {url} failed: {exc}")
+        raise AssertionError("unreachable")
+
+
+def day_dir_path(repo: Path, year: int, day: int) -> Path:
+    """Return the directory path for a specific AoC year and day."""
+    return repo / str(year) / f"day_{day:02d}"
+
+
+def load_results(day_dir: Path, year: int, day: int) -> dict:
+    """Load or initialise the results.json structure for a day."""
+    results_path = day_dir / "results.json"
+    if results_path.is_file():
+        return json.loads(results_path.read_text(encoding="utf-8"))
+    return {
+        "year": year,
+        "day": day,
+        "verified_answers": {},
+        "wrong_submissions": {"1": [], "2": []},
+        "models": {},
+    }
+
+
+def save_results(day_dir: Path, results: dict) -> None:
+    """Write results.json with deterministic formatting."""
+    results_path = day_dir / "results.json"
+    results_path.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+
+
+def fetch_day(repo: Path, year: int, day: int, refresh: bool = False) -> dict:
+    """Fetch and cache the problem statement and puzzle input for a day."""
+    cookie = read_cookie(repo)
+    day_dir = day_dir_path(repo, year, day)
+    problem_url = f"https://adventofcode.com/{year}/day/{day}"
+    status, html = aoc_request(problem_url, cookie)
+    if status == 404:
+        fail(
+            "not_released",
+            f"Puzzle {year} day {day} returned HTTP 404 (not released yet).",
+        )
+    if status != 200:
+        fail("http_error", f"GET {problem_url} returned HTTP {status}.")
+
+    parser = DayPageParser()
+    parser.feed(html)
+    if parser.parts_unlocked == 0:
+        fail(
+            "parse_error",
+            f"Could not find problem description on {problem_url}.",
+        )
+
+    day_dir.mkdir(parents=True, exist_ok=True)
+    problem_part1_path = day_dir / "problem_part1.txt"
+    if refresh or not problem_part1_path.is_file():
+        problem_part1_path.write_text(parser.render_part_one(), encoding="utf-8")
+    problem_path = day_dir / "problem.txt"
+    problem_path.write_text(parser.render_text(), encoding="utf-8")
+
+    input_path = day_dir / "input.txt"
+    if refresh or not input_path.is_file() or input_path.stat().st_size == 0:
+        input_url = f"{problem_url}/input"
+        in_status, in_body = aoc_request(input_url, cookie)
+        if in_status in (400, 401, 403, 500) or (
+            "Puzzle inputs differ by user" in in_body or "Please log in" in in_body
+        ):
+            fail(
+                "auth_required",
+                "Session cookie is expired or invalid. Refresh .config/cookie.",
+            )
+        if in_status != 200:
+            fail(
+                "http_error",
+                f"GET {input_url} returned HTTP {in_status}: {in_body[:200]}",
+            )
+        input_path.write_text(in_body, encoding="utf-8")
+
+    known_answers = {str(idx + 1): ans for idx, ans in enumerate(parser.known_answers)}
+    results = load_results(day_dir, year, day)
+    for part_key, ans in known_answers.items():
+        results["verified_answers"][part_key] = ans
+    save_results(day_dir, results)
+
+    return {
+        "year": year,
+        "day": day,
+        "day_dir": str(day_dir),
+        "problem_path": str(problem_path),
+        "problem_part1_path": str(problem_part1_path),
+        "input_path": str(input_path),
+        "parts_unlocked": parser.parts_unlocked,
+        "known_answers": results["verified_answers"],
+        "input_bytes": input_path.stat().st_size,
+    }
+
+
+def parse_wait_seconds(text: str) -> int | None:
+    """Extract AoC rate-limit wait duration in seconds when present."""
+    match = re.search(r"(\d+)m\s*(\d+)s", text)
+    if match:
+        return int(match.group(1)) * 60 + int(match.group(2))
+    match = re.search(r"(\d+)\s+seconds?", text)
+    if match:
+        return int(match.group(1))
+    if "one minute" in text:
+        return 60
+    match = re.search(r"(\d+)\s+minutes?", text)
+    if match:
+        return int(match.group(1)) * 60
+    return None
+
+
+def submit_answer(
+    repo: Path,
+    year: int,
+    day: int,
+    part: int,
+    answer: str,
+    force: bool = False,
+) -> dict:
+    """Submit an answer to AoC with local deduplication and retry caps."""
+    part_key = str(part)
+    clean_answer = answer.strip()
+    day_dir = day_dir_path(repo, year, day)
+    results = load_results(day_dir, year, day)
+
+    if part_key in results["verified_answers"]:
+        expected = str(results["verified_answers"][part_key]).strip()
+        return {
+            "status": "verified_locally",
+            "part": part,
+            "answer": clean_answer,
+            "correct": clean_answer == expected,
+            "expected": expected,
+        }
+
+    wrong_list: list[str] = results.setdefault(
+        "wrong_submissions", {"1": [], "2": []}
+    ).setdefault(part_key, [])
+    if clean_answer in wrong_list:
+        return {
+            "status": "duplicate_wrong",
+            "part": part,
+            "answer": clean_answer,
+            "correct": False,
+            "message": "Answer was already rejected earlier; skipped POST.",
+        }
+    if not force and len(wrong_list) >= MAX_WRONG_SUBMISSIONS:
+        return {
+            "status": "retry_cap_reached",
+            "part": part,
+            "answer": clean_answer,
+            "correct": False,
+            "message": (
+                f"Reached {MAX_WRONG_SUBMISSIONS} wrong submissions for part "
+                f"{part}; pass --force to override."
+            ),
+        }
+
+    cookie = read_cookie(repo)
+    url = f"https://adventofcode.com/{year}/day/{day}/answer"
+    status, html = aoc_request(
+        url, cookie, data={"level": part_key, "answer": clean_answer}
+    )
+    if status != 200:
+        fail("http_error", f"POST {url} returned HTTP {status}.")
+
+    parser = MainTextParser()
+    parser.feed(html)
+    msg = parser.text()
+
+    if "That's the right answer!" in msg:
+        results["verified_answers"][part_key] = clean_answer
+        save_results(day_dir, results)
+        refreshed = None
+        if part == 1:
+            refreshed = fetch_day(repo, year, day, refresh=False)
+        return {
+            "status": "correct",
+            "part": part,
+            "answer": clean_answer,
+            "correct": True,
+            "message": msg,
+            "refreshed": refreshed,
+        }
+
+    if "That's not the right answer" in msg:
+        wrong_list.append(clean_answer)
+        save_results(day_dir, results)
+        hint = None
+        if "too high" in msg:
+            hint = "too_high"
+        elif "too low" in msg:
+            hint = "too_low"
+        return {
+            "status": "wrong",
+            "part": part,
+            "answer": clean_answer,
+            "correct": False,
+            "hint": hint,
+            "wait_seconds": parse_wait_seconds(msg),
+            "message": msg,
+        }
+
+    if "You gave an answer too recently" in msg:
+        return {
+            "status": "rate_limited",
+            "part": part,
+            "answer": clean_answer,
+            "correct": False,
+            "wait_seconds": parse_wait_seconds(msg),
+            "message": msg,
+        }
+
+    if "You don't seem to be solving the right level" in msg:
+        refreshed = fetch_day(repo, year, day, refresh=False)
+        expected = refreshed["known_answers"].get(part_key)
+        return {
+            "status": "already_complete",
+            "part": part,
+            "answer": clean_answer,
+            "correct": expected == clean_answer if expected else None,
+            "expected": expected,
+            "message": msg,
+        }
+
+    return {
+        "status": "unknown",
+        "part": part,
+        "answer": clean_answer,
+        "correct": None,
+        "message": msg,
+    }
+
+
+def count_ruff_issues(script_path: Path) -> int | None:
+    """Return the number of ruff check diagnostics for a Python file."""
+    try:
+        proc = subprocess.run(
+            ["ruff", "check", "--output-format", "json", str(script_path)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    try:
+        diagnostics = json.loads(proc.stdout)
+        return len(diagnostics) if isinstance(diagnostics, list) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def eval_script(
+    script_path: Path,
+    input_path: Path,
+    part: str,
+    runs: int,
+    timeout: int,
+    expected_1: str | None = None,
+    expected_2: str | None = None,
+) -> dict:
+    """Execute a candidate script in a subprocess and collect metrics."""
+    if not script_path.is_file():
+        fail("script_missing", f"Script not found at {script_path}")
+    if not input_path.is_file():
+        fail("input_missing", f"Input not found at {input_path}")
+
+    source_lines = script_path.read_text(encoding="utf-8").splitlines()
+    non_empty = sum(1 for line in source_lines if line.strip())
+
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                EVAL_HARNESS,
+                str(script_path),
+                str(input_path),
+                part,
+                str(runs),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "script": str(script_path),
+            "error": f"Timed out after {timeout}s",
+            "lines": len(source_lines),
+            "non_empty_lines": non_empty,
+            "ruff_issues": count_ruff_issues(script_path),
+        }
+
+    if proc.returncode != 0:
+        return {
+            "script": str(script_path),
+            "error": proc.stderr.strip() or proc.stdout.strip(),
+            "lines": len(source_lines),
+            "non_empty_lines": non_empty,
+            "ruff_issues": count_ruff_issues(script_path),
+        }
+
+    stdout_lines = [line for line in proc.stdout.splitlines() if line.strip()]
+    if not stdout_lines:
+        return {
+            "script": str(script_path),
+            "error": "No output produced by harness.",
+            "lines": len(source_lines),
+            "non_empty_lines": non_empty,
+        }
+
+    data = json.loads(stdout_lines[-1])
+    total_ms = 0.0
+    for key, expected in (("part_1", expected_1), ("part_2", expected_2)):
+        if key in data and "runtime_ms" in data[key]:
+            total_ms += data[key]["runtime_ms"]
+            if expected is not None:
+                data[key]["correct"] = data[key].get("answer") == expected.strip()
+
+    return {
+        "script": str(script_path),
+        **data,
+        "total_runtime_ms": round(total_ms, 4),
+        "lines": len(source_lines),
+        "non_empty_lines": non_empty,
+        "ruff_issues": count_ruff_issues(script_path),
+    }
+
+
+def record_phase(
+    repo: Path,
+    year: int,
+    day: int,
+    model: str,
+    phase: str,
+    script_path: Path,
+    runs: int,
+    timeout: int,
+    provider: str | None = None,
+    wall_seconds: float | None = None,
+    attempts_p1: int | None = None,
+    attempts_p2: int | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Evaluate a model phase script and persist its metrics in results.json."""
+    day_dir = day_dir_path(repo, year, day)
+    results = load_results(day_dir, year, day)
+    verified = results.get("verified_answers", {})
+    metrics = eval_script(
+        script_path=script_path,
+        input_path=day_dir / "input.txt",
+        part="both",
+        runs=runs,
+        timeout=timeout,
+        expected_1=verified.get("1"),
+        expected_2=verified.get("2"),
+    )
+    entry = {
+        **metrics,
+        "script": str(script_path.relative_to(day_dir))
+        if script_path.is_relative_to(day_dir)
+        else str(script_path),
+    }
+    if wall_seconds is not None:
+        entry["wall_seconds"] = round(wall_seconds, 2)
+    if attempts_p1 is not None:
+        entry["attempts_part_1"] = attempts_p1
+    if attempts_p2 is not None:
+        entry["attempts_part_2"] = attempts_p2
+    if notes:
+        entry["notes"] = notes
+
+    model_entry = results.setdefault("models", {}).setdefault(model, {})
+    if provider:
+        model_entry["provider"] = provider
+    model_entry[phase] = entry
+    save_results(day_dir, results)
+    return entry
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI argument parser."""
+    default_year, default_day = default_aoc_date()
+    parser = argparse.ArgumentParser(
+        description="Advent of Code fetch, submit, and benchmark helper."
+    )
+    parser.add_argument(
+        "--repo",
+        type=Path,
+        default=DEFAULT_REPO,
+        help="Path to the advent-of-code repository.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_fetch = sub.add_parser("fetch", help="Fetch problem and input.")
+    p_fetch.add_argument("--year", type=int, default=default_year)
+    p_fetch.add_argument("--day", type=int, default=default_day)
+    p_fetch.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Re-download input.txt even if already cached.",
+    )
+
+    p_sub = sub.add_parser("submit", help="Submit an answer to AoC.")
+    p_sub.add_argument("--year", type=int, default=default_year)
+    p_sub.add_argument("--day", type=int, default=default_day)
+    p_sub.add_argument("--part", type=int, choices=(1, 2), required=True)
+    p_sub.add_argument("--answer", type=str, required=True)
+    p_sub.add_argument(
+        "--force",
+        action="store_true",
+        help="Override the wrong-submission cap.",
+    )
+
+    p_eval = sub.add_parser("eval", help="Run and time a solution script.")
+    p_eval.add_argument("--script", type=Path, required=True)
+    p_eval.add_argument("--input", type=Path, required=True)
+    p_eval.add_argument("--part", choices=("1", "2", "both"), default="both")
+    p_eval.add_argument("--runs", type=int, default=3)
+    p_eval.add_argument("--timeout", type=int, default=60)
+    p_eval.add_argument("--expected-1", type=str, default=None)
+    p_eval.add_argument("--expected-2", type=str, default=None)
+
+    p_rec = sub.add_parser(
+        "record", help="Evaluate a script and save metrics to results.json."
+    )
+    p_rec.add_argument("--year", type=int, default=default_year)
+    p_rec.add_argument("--day", type=int, default=default_day)
+    p_rec.add_argument("--model", type=str, required=True)
+    p_rec.add_argument("--phase", choices=("initial", "refactored"), required=True)
+    p_rec.add_argument("--script", type=Path, required=True)
+    p_rec.add_argument("--provider", type=str, default=None)
+    p_rec.add_argument("--runs", type=int, default=3)
+    p_rec.add_argument("--timeout", type=int, default=60)
+    p_rec.add_argument("--wall-seconds", type=float, default=None)
+    p_rec.add_argument("--attempts-p1", type=int, default=None)
+    p_rec.add_argument("--attempts-p2", type=int, default=None)
+    p_rec.add_argument("--notes", type=str, default=None)
+
+    return parser
+
+
+def main() -> None:
+    """Parse CLI arguments and dispatch the requested subcommand."""
+    args = build_parser().parse_args()
+    if args.command == "fetch":
+        out = fetch_day(args.repo, args.year, args.day, refresh=args.refresh)
+    elif args.command == "submit":
+        out = submit_answer(
+            args.repo,
+            args.year,
+            args.day,
+            args.part,
+            args.answer,
+            force=args.force,
+        )
+    elif args.command == "eval":
+        out = eval_script(
+            args.script,
+            args.input,
+            args.part,
+            args.runs,
+            args.timeout,
+            expected_1=args.expected_1,
+            expected_2=args.expected_2,
+        )
+    elif args.command == "record":
+        out = record_phase(
+            args.repo,
+            args.year,
+            args.day,
+            args.model,
+            args.phase,
+            args.script,
+            runs=args.runs,
+            timeout=args.timeout,
+            provider=args.provider,
+            wall_seconds=args.wall_seconds,
+            attempts_p1=args.attempts_p1,
+            attempts_p2=args.attempts_p2,
+            notes=args.notes,
+        )
+    else:
+        fail("unknown_command", f"Unsupported command: {args.command}")
+        return
+    print(json.dumps(out, indent=2))
+
+
+if __name__ == "__main__":
+    main()
