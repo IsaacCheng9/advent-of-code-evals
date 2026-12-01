@@ -1,2 +1,19 @@
-# advent-of-code-evals
-Advent of Code LLM evaluations archiving initial and refactored solutions with runtime and code-hygiene metrics.
+# Advent of Code Evals
+
+Two-phase LLM evaluation archive on Advent of Code puzzles, comparing **Gemini 4 Neon** (`antigravity`, `thought_level: high`) and **Claude Opus 5.5** (`claudeAgent`, `effort: high`).
+
+## Methodology
+
+Each day runs in two isolated phases via a shared coordinator that owns all Advent of Code HTTP requests:
+
+1. **Phase 1 (`initial.py`)** – each model solves Part 1 from `problem_part1.txt` and `input.txt`, then extends its own `initial.py` for Part 2 once Part 1 is verified.
+2. **Phase 2 (`refactored.py`)** – a fresh delegate per model reads `problem.txt`, `input.txt`, and its own `initial.py`, refactoring for clarity, readability, and performance without modifying `initial.py`.
+
+Every script exposes `part_one(text: str)` and `part_two(text: str)` and is verified and timed centrally in a fresh subprocess, with metrics logged in `results.json`.
+
+## 2026 Summary
+
+| Day | Model | Initial (ms / LOC / Wall) | Refactored (ms / LOC / Wall) | Attempts (P1/P2) |
+| --- | --- | --- | --- | --- |
+| 01 | Claude Opus 5.5 | 0.3289 ms / 53 / 30s | 0.2510 ms / 55 / 29s | 1 / 1 |
+| 01 | Gemini 4 Neon | 0.3048 ms / 46 / 238s | 0.2477 ms / 75 / 129s | 1 / 1 |

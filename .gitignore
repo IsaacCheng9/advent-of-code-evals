@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OS
+.DS_Store
+
+# Session credentials and temporary Part 1 snapshot
+.config/
+**/problem_part1.txt
