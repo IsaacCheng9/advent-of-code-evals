@@ -612,6 +612,12 @@ def record_phase(
     notes: str | None = None,
 ) -> dict:
     """Evaluate a model/effort script and persist metrics in results.json."""
+    clean_effort = effort.strip().lower()
+    if not re.fullmatch(r"[a-z0-9_-]+", clean_effort):
+        fail(
+            "invalid_effort",
+            f"Effort must match [a-z0-9_-]+, got {effort!r}.",
+        )
     day_dir = day_dir_path(repo, year, day)
     results = load_results(day_dir, year, day)
     verified = results.get("verified_answers", {})
@@ -624,10 +630,12 @@ def record_phase(
         expected_1=verified.get("1"),
         expected_2=verified.get("2"),
     )
+    resolved_script = script_path.resolve()
+    resolved_day_dir = day_dir.resolve()
     entry = {
         **metrics,
-        "script": str(script_path.relative_to(day_dir))
-        if script_path.is_relative_to(day_dir)
+        "script": str(resolved_script.relative_to(resolved_day_dir))
+        if resolved_script.is_relative_to(resolved_day_dir)
         else str(script_path),
     }
     if wall_seconds is not None:
@@ -640,7 +648,9 @@ def record_phase(
         entry["notes"] = notes
 
     run_entry = (
-        results.setdefault("models", {}).setdefault(model, {}).setdefault(effort, {})
+        results.setdefault("models", {})
+        .setdefault(model, {})
+        .setdefault(clean_effort, {})
     )
     if provider:
         run_entry["provider"] = provider

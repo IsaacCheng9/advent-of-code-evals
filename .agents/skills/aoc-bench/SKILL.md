@@ -1,13 +1,14 @@
 ---
 name: aoc-bench
 description: >
-  Run a two-phase Advent of Code model benchmark comparing Gemini 4 Neon (High)
-  and Claude Opus 5.5 (High via claudeAgent) on a puzzle day. Fetches the
-  problem and input, dispatches isolated delegates for initial working
-  solutions (Part 1 then Part 2), verifies answers centrally against AoC, runs a
-  fresh refactoring pass for each model, records timings and hygiene metrics in
-  results.json, and archives both initial.py and refactored.py per model. Use
-  when the user asks to run, benchmark, or archive an Advent of Code day.
+  Run a two-phase Advent of Code model benchmark comparing Gemini 4 Neon and
+  Claude Opus 5.5 (via claudeAgent) at a configurable effort tier (default
+  high) on a puzzle day. Fetches the problem and input, dispatches isolated
+  delegates for initial working solutions (Part 1 then Part 2), verifies
+  answers centrally against AoC, runs a fresh refactoring pass per (model,
+  effort) run, records timings and hygiene metrics in results.json, and
+  archives both initial.py and refactored.py. Use when the user asks to run,
+  benchmark, or archive an Advent of Code day.
 argument-hint: "[DAY] [--year YYYY] [--effort EFFORT]"
 ---
 
