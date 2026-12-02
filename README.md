@@ -11,6 +11,19 @@ Each day runs in two isolated phases via a shared coordinator that owns all Adve
 
 Every script lives under `<year>/day_<dd>/<model>/<effort>/`, exposes `part_one(text: str)` and `part_two(text: str)`, and is verified and timed centrally in a fresh subprocess, with metrics keyed by model and effort in `results.json`. The orchestration skill and helper runner live in [.agents/skills/aoc-bench/](.agents/skills/aoc-bench/SKILL.md).
 
+## Setup
+
+The repository is a [uv](https://docs.astral.sh/uv/) project pinned to Python 3.15 (`.python-version`). Solutions and the helper runner are stdlib-only; the `dev` group provides Ruff, Pyrefly, and pytest.
+
+```bash
+uv sync
+uv run python .agents/skills/aoc-bench/scripts/aoc.py eval \
+  --script 2026/day_01/claude_opus_5_5/high/initial.py \
+  --input 2026/day_01/input.txt
+```
+
+Run the helper through `uv run` so solutions execute under Python 3.15 and hygiene metrics use the locked Ruff version.
+
 ## 2026 Summary
 
 | Day | Model | Effort | Initial (ms / LOC / Wall) | Refactored (ms / LOC / Wall) | Attempts (P1/P2) |

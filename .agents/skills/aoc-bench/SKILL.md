@@ -23,9 +23,10 @@ Run a controlled two-phase benchmark comparing **Gemini 4 Neon** (`antigravity`,
 
 - Repository: resolved automatically by `aoc.py` relative to itself (the
   `advent-of-code-evals` root)
-- Helper CLI: `python3 .agents/skills/aoc-bench/scripts/aoc.py` (or
-  `python3 ~/.agents/skills/aoc-bench/scripts/aoc.py` when invoked outside the
-  repo)
+- Helper CLI: `uv run python .agents/skills/aoc-bench/scripts/aoc.py` (or
+  `uv run --project <repo> python ~/.agents/skills/aoc-bench/scripts/aoc.py`
+  when invoked outside the repo) so `eval` and `ruff` run inside the repo's
+  UV-managed Python 3.15 environment (run `uv sync` once first)
 - Layout and schema: solutions live under `<day_dir>/<model_dir>/<effort>/`
   (snake_case `<model_dir>`, lowercase `<effort>` matching the API option value)
   and metrics are keyed as `models.<model>.<effort>` in `results.json`
@@ -58,7 +59,7 @@ Run a controlled two-phase benchmark comparing **Gemini 4 Neon** (`antigravity`,
 Run:
 
 ```bash
-python3 .agents/skills/aoc-bench/scripts/aoc.py fetch [--year YYYY] [--day D]
+uv run python .agents/skills/aoc-bench/scripts/aoc.py fetch [--year YYYY] [--day D]
 ```
 
 If this returns `auth_required` or `cookie_missing`:
@@ -91,7 +92,7 @@ Prompt template for Part 1:
 > other files in `<day_dir>` (including `problem.txt`, `results.json`, or any
 > other model or effort folders) and do not search the web.
 >
-> Write a standalone Python 3.14 script to
+> Write a standalone Python 3.15 script to
 > `<day_dir>/<model_dir>/<effort>/initial.py` that exposes:
 > - `part_one(text: str) -> int | str`
 > - `part_two(text: str) -> int | str` (return `None` for now)
@@ -140,7 +141,7 @@ then grade the slower model locally (allowing one retry if wrong).
 Once each model has a working `initial.py`, record Phase 1 metrics:
 
 ```bash
-python3 .agents/skills/aoc-bench/scripts/aoc.py record \
+uv run python .agents/skills/aoc-bench/scripts/aoc.py record \
   --year <YEAR> --day <DAY> \
   --model <model> --effort <effort> --provider <provider> \
   --phase initial \
@@ -164,7 +165,7 @@ prescriptive style checklist:
 > not inspect sibling model or effort directories or `results.json`, and do not
 > search the web.
 >
-> Write the refactored standalone Python 3.14 solution to
+> Write the refactored standalone Python 3.15 solution to
 > `<day_dir>/<model_dir>/<effort>/refactored.py`, preserving the
 > `part_one(text: str)` and `part_two(text: str)` interface. Verify against
 > `<day_dir>/input.txt` that `part_one` returns `<PART1_ANSWER>` and `part_two`
@@ -173,7 +174,7 @@ prescriptive style checklist:
 When each Phase 2 delegate finishes, verify and log it:
 
 ```bash
-python3 .agents/skills/aoc-bench/scripts/aoc.py record \
+uv run python .agents/skills/aoc-bench/scripts/aoc.py record \
   --year <YEAR> --day <DAY> \
   --model <model> --effort <effort> --provider <provider> \
   --phase refactored \

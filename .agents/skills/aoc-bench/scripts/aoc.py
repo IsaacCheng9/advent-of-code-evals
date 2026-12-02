@@ -123,9 +123,12 @@ class DayPageParser(HTMLParser):
             if tag == "p":
                 self._in_answer_p = True
                 self._current_p_text = []
-            elif tag == "code" and self._in_answer_p:
-                if "Your puzzle answer was" in "".join(self._current_p_text):
-                    self._capture_answer_code = True
+            elif (
+                tag == "code"
+                and self._in_answer_p
+                and "Your puzzle answer was" in "".join(self._current_p_text)
+            ):
+                self._capture_answer_code = True
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "article" and self._in_article:
@@ -498,16 +501,23 @@ def submit_answer(
 
 
 def count_ruff_issues(script_path: Path) -> int | None:
-    """Return the number of ruff check diagnostics for a Python file."""
+    """Return the number of ruff check diagnostics for a Python file.
+
+    Prefer the ruff binary next to the running interpreter (for example
+    `.venv/bin/ruff`) so the project-pinned version is used even when the
+    helper runs via `.venv/bin/python` without an activated environment.
+    """
+    venv_ruff = Path(sys.executable).with_name("ruff")
+    ruff = str(venv_ruff) if venv_ruff.is_file() else "ruff"
     try:
         proc = subprocess.run(
-            ["ruff", "check", "--output-format", "json", str(script_path)],
+            [ruff, "check", "--output-format", "json", str(script_path)],
             capture_output=True,
             text=True,
             timeout=15,
             check=False,
         )
-    except (FileNotFoundError, subprocess.TimeoutExpired):
+    except FileNotFoundError, subprocess.TimeoutExpired:
         return None
     try:
         diagnostics = json.loads(proc.stdout)
