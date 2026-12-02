@@ -17,17 +17,17 @@
           "script": "claude_opus_5_5/high/initial.py",
           "part_1": {
             "answer": "112105312",
-            "runtime_ms": 0.1669,
+            "runtime_ms": 0.1139,
             "runs": 3,
             "correct": true
           },
           "part_2": {
             "answer": "142554384",
-            "runtime_ms": 0.162,
+            "runtime_ms": 0.1538,
             "runs": 3,
             "correct": true
           },
-          "total_runtime_ms": 0.3289,
+          "total_runtime_ms": 0.2677,
           "lines": 53,
           "non_empty_lines": 40,
           "ruff_issues": 0,
@@ -39,17 +39,17 @@
           "script": "claude_opus_5_5/high/refactored.py",
           "part_1": {
             "answer": "112105312",
-            "runtime_ms": 0.1308,
+            "runtime_ms": 0.101,
             "runs": 3,
             "correct": true
           },
           "part_2": {
             "answer": "142554384",
-            "runtime_ms": 0.1202,
+            "runtime_ms": 0.0925,
             "runs": 3,
             "correct": true
           },
-          "total_runtime_ms": 0.251,
+          "total_runtime_ms": 0.1935,
           "lines": 55,
           "non_empty_lines": 38,
           "ruff_issues": 0,
@@ -64,17 +64,17 @@
           "script": "gemini_4_neon/high/initial.py",
           "part_1": {
             "answer": "112105312",
-            "runtime_ms": 0.1565,
+            "runtime_ms": 0.1188,
             "runs": 3,
             "correct": true
           },
           "part_2": {
             "answer": "142554384",
-            "runtime_ms": 0.1483,
+            "runtime_ms": 0.1121,
             "runs": 3,
             "correct": true
           },
-          "total_runtime_ms": 0.3048,
+          "total_runtime_ms": 0.2309,
           "lines": 46,
           "non_empty_lines": 33,
           "ruff_issues": 0,
@@ -86,17 +86,17 @@
           "script": "gemini_4_neon/high/refactored.py",
           "part_1": {
             "answer": "112105312",
-            "runtime_ms": 0.1336,
+            "runtime_ms": 0.09,
             "runs": 3,
             "correct": true
           },
           "part_2": {
             "answer": "142554384",
-            "runtime_ms": 0.1141,
+            "runtime_ms": 0.0864,
             "runs": 3,
             "correct": true
           },
-          "total_runtime_ms": 0.2477,
+          "total_runtime_ms": 0.1764,
           "lines": 75,
           "non_empty_lines": 54,
           "ruff_issues": 0,

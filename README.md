@@ -28,5 +28,5 @@ Run the helper through `uv run` so solutions execute under Python 3.15 and hygie
 
 | Day | Model | Effort | Initial (ms / LOC / Wall) | Refactored (ms / LOC / Wall) | Attempts (P1/P2) |
 | --- | --- | --- | --- | --- | --- |
-| 01 | Claude Opus 5.5 | `high` | 0.3289 ms / 53 / 30s | 0.2510 ms / 55 / 29s | 1 / 1 |
-| 01 | Gemini 4 Neon | `high` | 0.3048 ms / 46 / 238s | 0.2477 ms / 75 / 129s | 1 / 1 |
+| 01 | Claude Opus 5.5 | `high` | 0.2677 ms / 53 / 30s | 0.1935 ms / 55 / 29s | 1 / 1 |
+| 01 | Gemini 4 Neon | `high` | 0.2309 ms / 46 / 238s | 0.1764 ms / 75 / 129s | 1 / 1 |
