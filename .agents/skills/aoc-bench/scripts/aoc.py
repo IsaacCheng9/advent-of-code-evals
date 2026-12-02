@@ -600,6 +600,7 @@ def record_phase(
     year: int,
     day: int,
     model: str,
+    effort: str,
     phase: str,
     script_path: Path,
     runs: int,
@@ -610,7 +611,7 @@ def record_phase(
     attempts_p2: int | None = None,
     notes: str | None = None,
 ) -> dict:
-    """Evaluate a model phase script and persist its metrics in results.json."""
+    """Evaluate a model/effort script and persist metrics in results.json."""
     day_dir = day_dir_path(repo, year, day)
     results = load_results(day_dir, year, day)
     verified = results.get("verified_answers", {})
@@ -638,10 +639,12 @@ def record_phase(
     if notes:
         entry["notes"] = notes
 
-    model_entry = results.setdefault("models", {}).setdefault(model, {})
+    run_entry = (
+        results.setdefault("models", {}).setdefault(model, {}).setdefault(effort, {})
+    )
     if provider:
-        model_entry["provider"] = provider
-    model_entry[phase] = entry
+        run_entry["provider"] = provider
+    run_entry[phase] = entry
     save_results(day_dir, results)
     return entry
 
@@ -695,6 +698,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--year", type=int, default=default_year)
     p_rec.add_argument("--day", type=int, default=default_day)
     p_rec.add_argument("--model", type=str, required=True)
+    p_rec.add_argument("--effort", type=str, required=True)
     p_rec.add_argument("--phase", choices=("initial", "refactored"), required=True)
     p_rec.add_argument("--script", type=Path, required=True)
     p_rec.add_argument("--provider", type=str, default=None)
@@ -738,6 +742,7 @@ def main() -> None:
             args.year,
             args.day,
             args.model,
+            args.effort,
             args.phase,
             args.script,
             runs=args.runs,
