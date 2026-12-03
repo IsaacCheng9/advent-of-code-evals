@@ -1,0 +1,108 @@
+{
+  "year": 2026,
+  "day": 3,
+  "verified_answers": {
+    "1": "366",
+    "2": "1696"
+  },
+  "wrong_submissions": {
+    "1": [],
+    "2": []
+  },
+  "models": {
+    "gemini-4-neon": {
+      "high": {
+        "provider": "antigravity",
+        "initial": {
+          "script": "gemini_4_neon/high/initial.py",
+          "part_1": {
+            "answer": "366",
+            "runtime_ms": 0.618,
+            "runs": 3,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1696",
+            "runtime_ms": 41.9871,
+            "runs": 3,
+            "correct": true
+          },
+          "total_runtime_ms": 42.6051,
+          "lines": 85,
+          "non_empty_lines": 64,
+          "ruff_issues": 0,
+          "wall_seconds": 343.0,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "gemini_4_neon/high/refactored.py",
+          "part_1": {
+            "answer": "366",
+            "runtime_ms": 0.236,
+            "runs": 3,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1696",
+            "runtime_ms": 6.5381,
+            "runs": 3,
+            "correct": true
+          },
+          "total_runtime_ms": 6.7741,
+          "lines": 167,
+          "non_empty_lines": 126,
+          "ruff_issues": 0,
+          "wall_seconds": 491.0
+        }
+      }
+    },
+    "claude-opus-5-5": {
+      "high": {
+        "provider": "claudeAgent",
+        "initial": {
+          "script": "claude_opus_5_5/high/initial.py",
+          "part_1": {
+            "answer": "366",
+            "runtime_ms": 0.7351,
+            "runs": 3,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1696",
+            "runtime_ms": 29.3622,
+            "runs": 3,
+            "correct": true
+          },
+          "total_runtime_ms": 30.0973,
+          "lines": 64,
+          "non_empty_lines": 53,
+          "ruff_issues": 0,
+          "wall_seconds": 65.0,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "claude_opus_5_5/high/refactored.py",
+          "part_1": {
+            "answer": "366",
+            "runtime_ms": 0.5819,
+            "runs": 3,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1696",
+            "runtime_ms": 11.8579,
+            "runs": 3,
+            "correct": true
+          },
+          "total_runtime_ms": 12.4398,
+          "lines": 68,
+          "non_empty_lines": 54,
+          "ruff_issues": 0,
+          "wall_seconds": 54.0
+        }
+      }
+    }
+  }
+}
