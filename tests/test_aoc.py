@@ -18,10 +18,11 @@ AOC_PATH = (
 
 def load_aoc() -> ModuleType:
     """Import aoc.py from the skill directory, which is not a package."""
-    spec = importlib.util.spec_from_file_location("aoc", AOC_PATH)
+    module_name = "aoc_bench_helper"
+    spec = importlib.util.spec_from_file_location(module_name, AOC_PATH)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
-    sys.modules["aoc"] = mod
+    sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -64,10 +65,12 @@ DATACLASS_SOLUTION = """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 
 @dataclass(slots=True, frozen=True)
 class Point:
+    DIMENSIONS: ClassVar[int] = 2
     x: int
     y: int
 
@@ -81,7 +84,8 @@ def part_one(text: str) -> int:
 
 
 def part_two(text: str) -> str:
-    return repr(Point(0, len(text.strip())))
+    p = Point(0, len(text.strip()))
+    return f"{p!r}:{Point.__slots__}"
 """
 
 PART_ONE_ONLY_SOLUTION = """
@@ -138,7 +142,7 @@ def test_eval_supports_slotted_dataclass_with_future_annotations(
         runs=3,
         timeout=30,
         expected_1="13",
-        expected_2="Point(x=0, y=3)",
+        expected_2="Point(x=0, y=3):('x', 'y')",
     )
 
     assert "error" not in result

@@ -27,6 +27,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from types import ModuleType
 
 script_path = Path(sys.argv[1])
 input_path = Path(sys.argv[2])
@@ -37,11 +38,11 @@ raw_input = input_path.read_text(encoding="utf-8")
 MODULE_NAME = "aoc_solution"
 
 
-def load_fresh_module():
-    # Execute the script as a brand-new module so module-level caches
-    # (functools.cache, lru_cache) and mutable globals start cold. Register
-    # it in sys.modules before exec so dataclasses (slots=True) and
-    # postponed annotations can resolve the module by name.
+def load_fresh_module() -> ModuleType:
+    # Execute the standalone solution script as a fresh module so module-level
+    # caches (functools.cache, lru_cache) and globals start cold; imported
+    # helper modules are not reloaded. Register in sys.modules before exec so
+    # dataclasses (slots=True, ClassVar) with postponed annotations resolve.
     spec = importlib.util.spec_from_file_location(MODULE_NAME, script_path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Could not load module from {script_path}")
@@ -554,6 +555,8 @@ def eval_script(
         fail("script_missing", f"Script not found at {script_path}")
     if not input_path.is_file():
         fail("input_missing", f"Input not found at {input_path}")
+    if runs < 1:
+        fail("invalid_runs", f"Runs must be at least 1, got {runs}.")
 
     source_lines = script_path.read_text(encoding="utf-8").splitlines()
     non_empty = sum(1 for line in source_lines if line.strip())
