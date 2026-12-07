@@ -40,3 +40,5 @@ Run the helper through `uv run` so solutions execute under Python 3.15 and hygie
 | 05 | Gemini 4 Neon | `high` | 5.6297 ms / 124 / 187s | 2.2046 ms / 251 / 434s | 1 / 1 |
 | 06 | Claude Opus 5.5 | `high` | 3.6530 ms / 126 / 74s | 2.3813 ms / 104 / 62s | 1 / 1 |
 | 06 | Gemini 4 Neon | `high` | 11.8038 ms / 270 / 691s | 2.0515 ms / 306 / 378s | 1 / 1 |
+| 07 | Claude Opus 5.5 | `high` | 28.3532 ms / 151 / 110s | 0.0021 ms (17.6 ms cold) / 117 / 77s | 1 / 1 |
+| 07 | Gemini 4 Neon | `high` | 8.8132 ms / 251 / 3283s | 2.3456 ms / 342 / 1906s | 1 / 1 |
