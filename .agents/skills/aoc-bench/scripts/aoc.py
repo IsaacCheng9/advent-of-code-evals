@@ -27,6 +27,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from types import ModuleType
 
 script_path = Path(sys.argv[1])
 input_path = Path(sys.argv[2])
@@ -34,21 +35,35 @@ part_arg = sys.argv[3]
 runs = int(sys.argv[4])
 
 raw_input = input_path.read_text(encoding="utf-8")
+MODULE_NAME = "aoc_solution"
 
-spec = importlib.util.spec_from_file_location("aoc_solution", script_path)
-if spec is None or spec.loader is None:
-    raise RuntimeError(f"Could not load module from {script_path}")
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
+
+def load_fresh_module() -> ModuleType:
+    # Execute the standalone solution script as a fresh module so module-level
+    # caches (functools.cache, lru_cache) and globals start cold; imported
+    # helper modules are not reloaded. Register in sys.modules before exec so
+    # dataclasses (slots=True, ClassVar) with postponed annotations resolve.
+    spec = importlib.util.spec_from_file_location(MODULE_NAME, script_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load module from {script_path}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[MODULE_NAME] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(MODULE_NAME, None)
+        raise
+    return mod
 
 
 def run_part(fn_name: str) -> dict:
-    fn = getattr(mod, fn_name, None)
-    if fn is None:
-        return {"error": f"Missing function {fn_name}"}
     times_ms = []
     answer = None
     for i in range(runs):
+        # Reload outside the timed window so each call measures a cold run.
+        fn = getattr(load_fresh_module(), fn_name, None)
+        if fn is None:
+            return {"error": f"Missing function {fn_name}"}
         t0 = time.perf_counter()
         result = fn(raw_input)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -540,6 +555,8 @@ def eval_script(
         fail("script_missing", f"Script not found at {script_path}")
     if not input_path.is_file():
         fail("input_missing", f"Input not found at {input_path}")
+    if runs < 1:
+        fail("invalid_runs", f"Runs must be at least 1, got {runs}.")
 
     source_lines = script_path.read_text(encoding="utf-8").splitlines()
     non_empty = sum(1 for line in source_lines if line.strip())
