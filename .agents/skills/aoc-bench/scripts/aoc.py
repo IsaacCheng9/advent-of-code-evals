@@ -34,21 +34,35 @@ part_arg = sys.argv[3]
 runs = int(sys.argv[4])
 
 raw_input = input_path.read_text(encoding="utf-8")
+MODULE_NAME = "aoc_solution"
 
-spec = importlib.util.spec_from_file_location("aoc_solution", script_path)
-if spec is None or spec.loader is None:
-    raise RuntimeError(f"Could not load module from {script_path}")
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
+
+def load_fresh_module():
+    # Execute the script as a brand-new module so module-level caches
+    # (functools.cache, lru_cache) and mutable globals start cold. Register
+    # it in sys.modules before exec so dataclasses (slots=True) and
+    # postponed annotations can resolve the module by name.
+    spec = importlib.util.spec_from_file_location(MODULE_NAME, script_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load module from {script_path}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[MODULE_NAME] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(MODULE_NAME, None)
+        raise
+    return mod
 
 
 def run_part(fn_name: str) -> dict:
-    fn = getattr(mod, fn_name, None)
-    if fn is None:
-        return {"error": f"Missing function {fn_name}"}
     times_ms = []
     answer = None
     for i in range(runs):
+        # Reload outside the timed window so each call measures a cold run.
+        fn = getattr(load_fresh_module(), fn_name, None)
+        if fn is None:
+            return {"error": f"Missing function {fn_name}"}
         t0 = time.perf_counter()
         result = fn(raw_input)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
