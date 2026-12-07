@@ -26,37 +26,63 @@ uv run python .agents/skills/aoc-bench/scripts/aoc.py eval \
 
 Run the helper through `uv run` so solutions execute under Python 3.15 and hygiene metrics use the locked Ruff version.
 
-To re-benchmark every recorded script for a year under the current harness (preserving provider, wall time, attempts, notes, and verified answers), run `uv run python .agents/skills/aoc-bench/scripts/aoc.py retime --year 2026`; add `--day <D>` to retime a single day.
+To re-benchmark every recorded script for a year under the current harness (preserving provider, wall time, attempts, notes, and verified answers), run `uv run python .agents/skills/aoc-bench/scripts/aoc.py retime --year 2026`; add `--day <D>` to retime a single day. To regenerate the summary tables below from `results.json`, run `uv run python .agents/skills/aoc-bench/scripts/aoc.py summary --year 2026 --write`.
 
 ## 2026 Summary
 
-| Day | Model | Effort | Initial (ms / LOC / Wall) | Refactored (ms / LOC / Wall) | Attempts (P1/P2) |
-| --- | --- | --- | --- | --- | --- |
-| 01 | Claude Opus 5.5 | `high` | 0.2194 ms / 53 / 30s | 0.2466 ms / 55 / 29s | 1 / 1 |
-| 01 | Claude Opus 5.5 | `xhigh` | 0.2277 ms / 57 / 72s | 0.1889 ms / 56 / 68s | 1 / 1 |
-| 01 | Gemini 4 Neon | `medium` | 0.2034 ms / 58 / 167s | 0.1805 ms / 58 / 95s | 1 / 1 |
-| 01 | Gemini 4 Neon | `high` | 0.2419 ms / 46 / 238s | 0.1739 ms / 75 / 129s | 1 / 1 |
-| 02 | Claude Opus 5.5 | `high` | 0.1094 ms / 49 / 44s | 0.0476 ms / 67 / 38s | 1 / 1 |
-| 02 | Claude Opus 5.5 | `xhigh` | 0.1144 ms / 70 / 102s | 0.0183 ms / 65 / 102s | 1 / 1 |
-| 02 | Gemini 4 Neon | `medium` | 0.0480 ms / 58 / 148s | 0.0226 ms / 70 / 128s | 1 / 1 |
-| 02 | Gemini 4 Neon | `high` | 0.0548 ms / 68 / 420s | 0.0110 ms / 72 / 323s | 1 / 1 |
-| 03 | Claude Opus 5.5 | `high` | 30.8434 ms / 64 / 65s | 12.5746 ms / 68 / 54s | 1 / 1 |
-| 03 | Claude Opus 5.5 | `xhigh` | 67.5076 ms / 65 / 159s | 12.7614 ms / 79 / 119s | 1 / 1 |
-| 03 | Gemini 4 Neon | `medium` | 39.0115 ms / 84 / 206s | 12.6258 ms / 102 / 179s | 1 / 1 |
-| 03 | Gemini 4 Neon | `high` | 43.4813 ms / 85 / 343s | 6.6662 ms / 167 / 491s | 1 / 1 |
-| 04 | Claude Opus 5.5 | `high` | 126.3144 ms / 86 / 74s | 3.4386 ms / 47 / 73s | 1 / 1 |
-| 04 | Claude Opus 5.5 | `xhigh` | 4.8713 ms / 46 / 154s | 2.8456 ms / 69 / 196s | 1 / 1 |
-| 04 | Gemini 4 Neon | `medium` | 19.3047 ms / 69 / 215s | 3.0640 ms / 76 / 137s | 1 / 1 |
-| 04 | Gemini 4 Neon | `high` | 17.8306 ms / 67 / 168s | 1.5133 ms / 146 / 484s | 1 / 1 |
-| 05 | Claude Opus 5.5 | `high` | 6.0832 ms / 83 / 48s | 4.5805 ms / 87 / 31s | 1 / 1 |
-| 05 | Claude Opus 5.5 | `xhigh` | 8.4817 ms / 95 / 108s | 4.7847 ms / 107 / 162s | 1 / 1 |
-| 05 | Gemini 4 Neon | `medium` | 5.9487 ms / 164 / 177s | 3.3891 ms / 266 / 227s | 1 / 1 |
-| 05 | Gemini 4 Neon | `high` | 5.5960 ms / 124 / 187s | 2.1670 ms / 251 / 434s | 1 / 1 |
-| 06 | Claude Opus 5.5 | `high` | 3.3903 ms / 126 / 74s | 2.2391 ms / 104 / 62s | 1 / 1 |
-| 06 | Claude Opus 5.5 | `xhigh` | 3.4622 ms / 135 / 105s | 1.9722 ms / 128 / 124s | 1 / 1 |
-| 06 | Gemini 4 Neon | `medium` | 4.1444 ms / 186 / 173s | 1.6440 ms / 240 / 143s | 1 / 1 |
-| 06 | Gemini 4 Neon | `high` | 11.0593 ms / 270 / 691s | 1.9623 ms / 306 / 378s | 1 / 1 |
-| 07 | Claude Opus 5.5 | `high` | 26.3947 ms / 151 / 110s | 35.6868 ms / 117 / 77s | 1 / 1 |
-| 07 | Claude Opus 5.5 | `xhigh` | 7.3947 ms / 206 / 261s | 2.3421 ms / 205 / 612s | 1 / 1 |
-| 07 | Gemini 4 Neon | `medium` | 11.7778 ms / 282 / 266s | 1.7407 ms / 314 / 255s | 1 / 1 |
-| 07 | Gemini 4 Neon | `high` | 8.8479 ms / 251 / 3283s | 2.3433 ms / 342 / 1906s | 1 / 1 |
+### Aggregate Leaderboard
+
+| Model | Effort | 1st-Try Pass | Refactored Geomean | Refactored Sum | Total Wall (Init + Ref) | Refactored LOC |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Claude Opus 5.5 | `high` | 14/14 | 2.11 ms | 58.81 ms | 13.5m (7.4m + 6.1m) | 545 |
+| Claude Opus 5.5 | `xhigh` | 14/14 | 1.16 ms | 24.91 ms | 39.1m (16.0m + 23.1m) | 709 |
+| Gemini 4 Neon | `medium` | 14/14 | 1.06 ms | 22.67 ms | 41.9m (22.5m + 19.4m) | 1,126 |
+| Gemini 4 Neon | `high` | 14/14 | 0.79 ms | 14.84 ms | 157.9m (88.8m + 69.1m) | 1,359 |
+
+### Per-Day Refactored Runtime
+
+| Day | Opus `high` | Opus `xhigh` | Gemini `medium` | Gemini `high` |
+| --- | ---: | ---: | ---: | ---: |
+| 01 | 0.25 ms | 0.19 ms | 0.18 ms | **0.17 ms** |
+| 02 | 0.048 ms | 0.018 ms | 0.023 ms | **0.011 ms** |
+| 03 | 12.57 ms | 12.76 ms | 12.63 ms | **6.67 ms** |
+| 04 | 3.44 ms | 2.85 ms | 3.06 ms | **1.51 ms** |
+| 05 | 4.58 ms | 4.78 ms | 3.39 ms | **2.17 ms** |
+| 06 | 2.24 ms | 1.97 ms | **1.64 ms** | 1.96 ms |
+| 07 | 35.69 ms | 2.34 ms | **1.74 ms** | 2.34 ms |
+
+<details>
+<summary>Detailed Per-Day Metrics</summary>
+
+| Day | Model | Effort | Init (ms) | Ref (ms) | Speedup | LOC (Init -> Ref) | Wall (Init / Ref) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 01 | Claude Opus 5.5 | `high` | 0.22 | 0.25 | 0.89x | 53 -> 55 | 30s / 29s |
+| 01 | Claude Opus 5.5 | `xhigh` | 0.23 | 0.19 | 1.21x | 57 -> 56 | 1m 12s / 1m 08s |
+| 01 | Gemini 4 Neon | `medium` | 0.20 | 0.18 | 1.13x | 58 -> 58 | 2m 47s / 1m 35s |
+| 01 | Gemini 4 Neon | `high` | 0.24 | 0.17 | 1.39x | 46 -> 75 | 3m 58s / 2m 09s |
+| 02 | Claude Opus 5.5 | `high` | 0.11 | 0.048 | 2.30x | 49 -> 67 | 44s / 38s |
+| 02 | Claude Opus 5.5 | `xhigh` | 0.11 | 0.018 | 6.25x | 70 -> 65 | 1m 42s / 1m 42s |
+| 02 | Gemini 4 Neon | `medium` | 0.048 | 0.023 | 2.12x | 58 -> 70 | 2m 28s / 2m 08s |
+| 02 | Gemini 4 Neon | `high` | 0.055 | 0.011 | 4.98x | 68 -> 72 | 7m 00s / 5m 23s |
+| 03 | Claude Opus 5.5 | `high` | 30.84 | 12.57 | 2.45x | 64 -> 68 | 1m 05s / 54s |
+| 03 | Claude Opus 5.5 | `xhigh` | 67.51 | 12.76 | 5.29x | 65 -> 79 | 2m 39s / 1m 59s |
+| 03 | Gemini 4 Neon | `medium` | 39.01 | 12.63 | 3.09x | 84 -> 102 | 3m 26s / 2m 59s |
+| 03 | Gemini 4 Neon | `high` | 43.48 | 6.67 | 6.52x | 85 -> 167 | 5m 43s / 8m 11s |
+| 04 | Claude Opus 5.5 | `high` | 126.3 | 3.44 | 36.7x | 86 -> 47 | 1m 14s / 1m 13s |
+| 04 | Claude Opus 5.5 | `xhigh` | 4.87 | 2.85 | 1.71x | 46 -> 69 | 2m 34s / 3m 16s |
+| 04 | Gemini 4 Neon | `medium` | 19.30 | 3.06 | 6.30x | 69 -> 76 | 3m 35s / 2m 17s |
+| 04 | Gemini 4 Neon | `high` | 17.83 | 1.51 | 11.8x | 67 -> 146 | 2m 48s / 8m 04s |
+| 05 | Claude Opus 5.5 | `high` | 6.08 | 4.58 | 1.33x | 83 -> 87 | 48s / 31s |
+| 05 | Claude Opus 5.5 | `xhigh` | 8.48 | 4.78 | 1.77x | 95 -> 107 | 1m 48s / 2m 42s |
+| 05 | Gemini 4 Neon | `medium` | 5.95 | 3.39 | 1.76x | 164 -> 266 | 2m 57s / 3m 47s |
+| 05 | Gemini 4 Neon | `high` | 5.60 | 2.17 | 2.58x | 124 -> 251 | 3m 07s / 7m 14s |
+| 06 | Claude Opus 5.5 | `high` | 3.39 | 2.24 | 1.51x | 126 -> 104 | 1m 14s / 1m 02s |
+| 06 | Claude Opus 5.5 | `xhigh` | 3.46 | 1.97 | 1.76x | 135 -> 128 | 1m 45s / 2m 04s |
+| 06 | Gemini 4 Neon | `medium` | 4.14 | 1.64 | 2.52x | 186 -> 240 | 2m 53s / 2m 23s |
+| 06 | Gemini 4 Neon | `high` | 11.06 | 1.96 | 5.64x | 270 -> 306 | 11m 31s / 6m 18s |
+| 07 | Claude Opus 5.5 | `high` | 26.39 | 35.69 | 0.74x | 151 -> 117 | 1m 50s / 1m 17s |
+| 07 | Claude Opus 5.5 | `xhigh` | 7.39 | 2.34 | 3.16x | 206 -> 205 | 4m 21s / 10m 12s |
+| 07 | Gemini 4 Neon | `medium` | 11.78 | 1.74 | 6.77x | 282 -> 314 | 4m 26s / 4m 15s |
+| 07 | Gemini 4 Neon | `high` | 8.85 | 2.34 | 3.78x | 251 -> 342 | 54m 43s / 31m 46s |
+
+</details>
