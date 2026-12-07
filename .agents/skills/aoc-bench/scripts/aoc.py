@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
+import math
 import re
 import subprocess
 import sys
@@ -21,9 +23,46 @@ USER_AGENT = "github.com/IsaacCheng9/advent-of-code-evals benchmark-helper"
 AOC_TZ = ZoneInfo("America/New_York")
 MAX_WRONG_SUBMISSIONS = 2
 
-EVAL_HARNESS = r"""
+DEFAULT_EVAL_RUNS = 20
+DEFAULT_EVAL_WARMUP = 1
+
+
+def median_ci95(sorted_values: list[float]) -> list[float] | None:
+    """Return an exact distribution-free 95% confidence interval for a median.
+
+    The number of samples below the true median is Binomial(n, 0.5), so the
+    order statistics at indices k and n - 1 - k bound the median with coverage
+    1 - 2 * P(X <= k). Pick the largest k whose lower tail is at most 0.025,
+    checked exactly in integers as 40 * sum(C(n, i) for i <= k) <= 2 ** n.
+
+    Args:
+        sorted_values: Samples sorted in ascending order.
+
+    Returns:
+        The `[lower, upper]` bounds, or None when fewer than six samples make
+        95% coverage unattainable.
+    """
+    n = len(sorted_values)
+    k = -1
+    tail = 0
+    while k + 1 < n:
+        tail += math.comb(n, k + 1)
+        if 40 * tail > (1 << n):
+            break
+        k += 1
+    if k < 0:
+        return None
+    return [sorted_values[k], sorted_values[n - 1 - k]]
+
+
+# Embed median_ci95 so the subprocess harness stays self-contained while
+# sharing one implementation with the unit tests.
+EVAL_HARNESS = (
+    r"""
 import importlib.util
 import json
+import math
+import statistics
 import sys
 import time
 from pathlib import Path
@@ -33,9 +72,15 @@ script_path = Path(sys.argv[1])
 input_path = Path(sys.argv[2])
 part_arg = sys.argv[3]
 runs = int(sys.argv[4])
+warmup = int(sys.argv[5])
 
 raw_input = input_path.read_text(encoding="utf-8")
 MODULE_NAME = "aoc_solution"
+# Stop repeating a solution once a single call exceeds this.
+SLOW_RUN_MS = 2000.0
+# Cap the run count when the first measured call exceeds this.
+CAPPED_RUN_MS = 500.0
+CAPPED_RUNS = 3
 
 
 def load_fresh_module() -> ModuleType:
@@ -56,28 +101,60 @@ def load_fresh_module() -> ModuleType:
     return mod
 
 
+def timed_call(fn_name: str) -> tuple[object, float] | None:
+    # Reload outside the timed window so each call measures a cold run.
+    fn = getattr(load_fresh_module(), fn_name, None)
+    if fn is None:
+        return None
+    t0 = time.perf_counter()
+    result = fn(raw_input)
+    return result, (time.perf_counter() - t0) * 1000.0
+
+
+def normalise(result: object) -> str | None:
+    return None if result is None else str(result).strip()
+
+"""
+    + inspect.getsource(median_ci95)
+    + r"""
+
 def run_part(fn_name: str) -> dict:
+    missing = {"error": f"Missing function {fn_name}"}
     times_ms = []
     answer = None
-    for i in range(runs):
-        # Reload outside the timed window so each call measures a cold run.
-        fn = getattr(load_fresh_module(), fn_name, None)
-        if fn is None:
-            return {"error": f"Missing function {fn_name}"}
-        t0 = time.perf_counter()
-        result = fn(raw_input)
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        times_ms.append(elapsed_ms)
-        if i == 0:
-            answer = None if result is None else str(result).strip()
-        # Avoid repeating very slow solutions just for timing precision.
-        if elapsed_ms > 2000.0:
+    for _ in range(warmup):
+        call = timed_call(fn_name)
+        if call is None:
+            return missing
+        result, elapsed_ms = call
+        if elapsed_ms > SLOW_RUN_MS:
+            # Keep a very slow warmup as the only sample rather than repeat it.
+            times_ms.append(elapsed_ms)
+            answer = normalise(result)
             break
+
+    target_runs = 0 if times_ms else runs
+    while len(times_ms) < target_runs:
+        call = timed_call(fn_name)
+        if call is None:
+            return missing
+        result, elapsed_ms = call
+        times_ms.append(elapsed_ms)
+        if len(times_ms) == 1:
+            answer = normalise(result)
+            if elapsed_ms > CAPPED_RUN_MS:
+                target_runs = min(runs, CAPPED_RUNS)
+        if elapsed_ms > SLOW_RUN_MS:
+            break
+
     times_ms.sort()
-    median_ms = times_ms[len(times_ms) // 2]
+    ci95 = median_ci95(times_ms)
     return {
         "answer": answer,
-        "runtime_ms": round(median_ms, 4),
+        "runtime_ms": round(statistics.median(times_ms), 4),
+        "ci95_ms": None if ci95 is None else [round(v, 4) for v in ci95],
+        "mean_ms": round(sum(times_ms) / len(times_ms), 4),
+        "min_ms": round(times_ms[0], 4),
         "runs": len(times_ms),
     }
 
@@ -90,6 +167,7 @@ if part_arg in ("2", "both"):
 
 print(json.dumps(output))
 """
+)
 
 
 class DayPageParser(HTMLParser):
@@ -549,14 +627,24 @@ def eval_script(
     timeout: int,
     expected_1: str | None = None,
     expected_2: str | None = None,
+    warmup: int = DEFAULT_EVAL_WARMUP,
 ) -> dict:
-    """Execute a candidate script in a subprocess and collect metrics."""
+    """Execute a candidate script in a subprocess and collect metrics.
+
+    Each part runs `warmup` unmeasured calls and then up to `runs` timed
+    calls, each against a freshly executed module, and reports the median
+    with an exact 95% confidence interval, mean, and minimum. Slow solutions
+    are capped at 3 runs (first call over 500 ms) or 1 run (any call over
+    2000 ms).
+    """
     if not script_path.is_file():
         fail("script_missing", f"Script not found at {script_path}")
     if not input_path.is_file():
         fail("input_missing", f"Input not found at {input_path}")
     if runs < 1:
         fail("invalid_runs", f"Runs must be at least 1, got {runs}.")
+    if warmup < 0:
+        fail("invalid_warmup", f"Warmup must be at least 0, got {warmup}.")
 
     source_lines = script_path.read_text(encoding="utf-8").splitlines()
     non_empty = sum(1 for line in source_lines if line.strip())
@@ -571,6 +659,7 @@ def eval_script(
                 str(input_path),
                 part,
                 str(runs),
+                str(warmup),
             ],
             capture_output=True,
             text=True,
@@ -637,6 +726,7 @@ def record_phase(
     attempts_p1: int | None = None,
     attempts_p2: int | None = None,
     notes: str | None = None,
+    warmup: int = DEFAULT_EVAL_WARMUP,
 ) -> dict:
     """Evaluate a model/effort script and persist metrics in results.json."""
     clean_effort = effort.strip().lower()
@@ -656,6 +746,7 @@ def record_phase(
         timeout=timeout,
         expected_1=verified.get("1"),
         expected_2=verified.get("2"),
+        warmup=warmup,
     )
     resolved_script = script_path.resolve()
     resolved_day_dir = day_dir.resolve()
@@ -724,7 +815,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--script", type=Path, required=True)
     p_eval.add_argument("--input", type=Path, required=True)
     p_eval.add_argument("--part", choices=("1", "2", "both"), default="both")
-    p_eval.add_argument("--runs", type=int, default=3)
+    p_eval.add_argument("--runs", type=int, default=DEFAULT_EVAL_RUNS)
+    p_eval.add_argument("--warmup", type=int, default=DEFAULT_EVAL_WARMUP)
     p_eval.add_argument("--timeout", type=int, default=60)
     p_eval.add_argument("--expected-1", type=str, default=None)
     p_eval.add_argument("--expected-2", type=str, default=None)
@@ -739,7 +831,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--phase", choices=("initial", "refactored"), required=True)
     p_rec.add_argument("--script", type=Path, required=True)
     p_rec.add_argument("--provider", type=str, default=None)
-    p_rec.add_argument("--runs", type=int, default=3)
+    p_rec.add_argument("--runs", type=int, default=DEFAULT_EVAL_RUNS)
+    p_rec.add_argument("--warmup", type=int, default=DEFAULT_EVAL_WARMUP)
     p_rec.add_argument("--timeout", type=int, default=60)
     p_rec.add_argument("--wall-seconds", type=float, default=None)
     p_rec.add_argument("--attempts-p1", type=int, default=None)
@@ -772,6 +865,7 @@ def main() -> None:
             args.timeout,
             expected_1=args.expected_1,
             expected_2=args.expected_2,
+            warmup=args.warmup,
         )
     elif args.command == "record":
         out = record_phase(
@@ -789,6 +883,7 @@ def main() -> None:
             attempts_p1=args.attempts_p1,
             attempts_p2=args.attempts_p2,
             notes=args.notes,
+            warmup=args.warmup,
         )
     else:
         fail("unknown_command", f"Unsupported command: {args.command}")

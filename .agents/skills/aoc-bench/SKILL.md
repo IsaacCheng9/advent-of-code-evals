@@ -140,6 +140,14 @@ then grade the slower model locally (allowing one retry if wrong).
 
 Once each model has a working `initial.py`, record Phase 1 metrics:
 
+`eval` and `record` run 1 warmup plus 20 timed iterations per part by default
+(`--warmup`, `--runs`), executing the script as a fresh module every time and
+reporting the median, an exact 95% CI, mean, and min. Slow scripts are capped
+automatically (3 runs if the first exceeds 500 ms, 1 run once any call exceeds
+2 s). Heavy import-time precomputation reruns on every iteration and counts
+against the subprocess `--timeout` (default 60 s), although it is excluded
+from the timed window.
+
 ```bash
 uv run python .agents/skills/aoc-bench/scripts/aoc.py record \
   --year <YEAR> --day <DAY> \
