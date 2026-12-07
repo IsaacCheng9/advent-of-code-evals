@@ -17,17 +17,29 @@
           "script": "claude_opus_5_5/high/initial.py",
           "part_1": {
             "answer": "25282",
-            "runtime_ms": 0.0208,
-            "runs": 3,
+            "runtime_ms": 0.0178,
+            "ci95_ms": [
+              0.0175,
+              0.0185
+            ],
+            "mean_ms": 0.0219,
+            "min_ms": 0.0172,
+            "runs": 20,
             "correct": true
           },
           "part_2": {
             "answer": "43083850",
-            "runtime_ms": 6.1688,
-            "runs": 3,
+            "runtime_ms": 6.0654,
+            "ci95_ms": [
+              6.0246,
+              6.1071
+            ],
+            "mean_ms": 6.0695,
+            "min_ms": 5.9661,
+            "runs": 20,
             "correct": true
           },
-          "total_runtime_ms": 6.1896,
+          "total_runtime_ms": 6.0832,
           "lines": 83,
           "non_empty_lines": 66,
           "ruff_issues": 0,
@@ -39,17 +51,29 @@
           "script": "claude_opus_5_5/high/refactored.py",
           "part_1": {
             "answer": "25282",
-            "runtime_ms": 0.018,
-            "runs": 3,
+            "runtime_ms": 0.0144,
+            "ci95_ms": [
+              0.0142,
+              0.0151
+            ],
+            "mean_ms": 0.0152,
+            "min_ms": 0.014,
+            "runs": 20,
             "correct": true
           },
           "part_2": {
             "answer": "43083850",
-            "runtime_ms": 4.7789,
-            "runs": 3,
+            "runtime_ms": 4.5661,
+            "ci95_ms": [
+              4.5335,
+              4.6088
+            ],
+            "mean_ms": 4.5999,
+            "min_ms": 4.4928,
+            "runs": 20,
             "correct": true
           },
-          "total_runtime_ms": 4.7969,
+          "total_runtime_ms": 4.5805,
           "lines": 87,
           "non_empty_lines": 70,
           "ruff_issues": 0,
@@ -64,17 +88,29 @@
           "script": "gemini_4_neon/high/initial.py",
           "part_1": {
             "answer": "25282",
-            "runtime_ms": 0.02,
-            "runs": 3,
+            "runtime_ms": 0.0174,
+            "ci95_ms": [
+              0.0169,
+              0.0193
+            ],
+            "mean_ms": 0.0186,
+            "min_ms": 0.0165,
+            "runs": 20,
             "correct": true
           },
           "part_2": {
             "answer": "43083850",
-            "runtime_ms": 5.6097,
-            "runs": 3,
+            "runtime_ms": 5.5786,
+            "ci95_ms": [
+              5.5288,
+              5.6388
+            ],
+            "mean_ms": 5.5914,
+            "min_ms": 5.449,
+            "runs": 20,
             "correct": true
           },
-          "total_runtime_ms": 5.6297,
+          "total_runtime_ms": 5.596,
           "lines": 124,
           "non_empty_lines": 97,
           "ruff_issues": 0,
@@ -86,17 +122,29 @@
           "script": "gemini_4_neon/high/refactored.py",
           "part_1": {
             "answer": "25282",
-            "runtime_ms": 0.0189,
-            "runs": 3,
+            "runtime_ms": 0.0173,
+            "ci95_ms": [
+              0.017,
+              0.0183
+            ],
+            "mean_ms": 0.0181,
+            "min_ms": 0.0166,
+            "runs": 20,
             "correct": true
           },
           "part_2": {
             "answer": "43083850",
-            "runtime_ms": 2.1857,
-            "runs": 3,
+            "runtime_ms": 2.1497,
+            "ci95_ms": [
+              2.1397,
+              2.1694
+            ],
+            "mean_ms": 2.1564,
+            "min_ms": 2.1054,
+            "runs": 20,
             "correct": true
           },
-          "total_runtime_ms": 2.2046,
+          "total_runtime_ms": 2.167,
           "lines": 251,
           "non_empty_lines": 210,
           "ruff_issues": 0,
