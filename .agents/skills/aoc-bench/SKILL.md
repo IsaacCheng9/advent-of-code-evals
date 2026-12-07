@@ -202,9 +202,11 @@ give one fix delegate if requested) rather than overwriting `initial.py`.
 2. Add brief, concrete observations contrasting their algorithms, style, and
    whether Phase 2 genuinely improved readability/speed or over-engineered it.
 3. Remove the temporary `<day_dir>/problem_part1.txt` (since `problem.txt` now
-   contains both parts), then commit the day's files in the repository using
-   conventional commits (e.g. `feat: Add 2026 day 01 benchmark solutions`),
-   without pushing unless the user explicitly asks.
+   contains both parts), refresh `README.md` via
+   `uv run python .agents/skills/aoc-bench/scripts/aoc.py summary --year <YEAR> --write`,
+   then commit the day's files in the repository using conventional commits
+   (e.g. `feat: Add 2026 day 01 benchmark solutions`), without pushing unless the
+   user explicitly asks.
 
 To re-benchmark already-archived days under an updated harness while preserving
 recorded wall times, attempt counts, providers, and notes, run

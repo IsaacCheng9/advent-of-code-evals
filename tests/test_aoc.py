@@ -519,3 +519,248 @@ def test_parser_retime_defaults_to_every_day() -> None:
     args = aoc.build_parser().parse_args(["retime"])
 
     assert args.day is None
+
+
+def _make_summary_entry(
+    *,
+    runtime_ms: float,
+    lines: int,
+    wall_seconds: float,
+    correct: bool = True,
+    attempts_p1: int = 1,
+    attempts_p2: int = 1,
+) -> dict:
+    """Build a minimal recorded phase entry for summary tests."""
+    half = round(runtime_ms / 2, 4)
+    return {
+        "script": "model/effort/phase.py",
+        "part_1": {"answer": "1", "runtime_ms": half, "runs": 20, "correct": correct},
+        "part_2": {"answer": "2", "runtime_ms": half, "runs": 20, "correct": correct},
+        "total_runtime_ms": runtime_ms,
+        "lines": lines,
+        "ruff_issues": 0,
+        "wall_seconds": wall_seconds,
+        "attempts_part_1": attempts_p1,
+        "attempts_part_2": attempts_p2,
+    }
+
+
+def _write_summary_day(repo: Path, day: int, models: dict) -> None:
+    """Persist a synthetic results.json for a 2026 day."""
+    day_dir = aoc.day_dir_path(repo, 2026, day)
+    day_dir.mkdir(parents=True, exist_ok=True)
+    aoc.save_results(
+        day_dir,
+        {
+            "year": 2026,
+            "day": day,
+            "verified_answers": {"1": "1", "2": "2"},
+            "wrong_submissions": {"1": [], "2": []},
+            "models": models,
+        },
+    )
+
+
+def test_render_year_summary_computes_geomean_matrix_and_hides_attempts(
+    tmp_path: Path,
+) -> None:
+    _write_summary_day(
+        tmp_path,
+        1,
+        {
+            "claude-opus-5-5": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=4.0, lines=50, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=1.0, lines=45, wall_seconds=30.0
+                    ),
+                }
+            },
+            "gemini-4-neon": {
+                "medium": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=2.0, lines=80, wall_seconds=90.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=2.0, lines=100, wall_seconds=60.0
+                    ),
+                }
+            },
+        },
+    )
+    _write_summary_day(
+        tmp_path,
+        2,
+        {
+            "claude-opus-5-5": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=9.0, lines=60, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=4.0, lines=55, wall_seconds=30.0
+                    ),
+                }
+            },
+            "gemini-4-neon": {
+                "medium": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=1.0, lines=70, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=0.02, lines=90, wall_seconds=30.0
+                    ),
+                }
+            },
+        },
+    )
+
+    markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
+
+    assert day_count == 2
+    assert config_count == 2
+    # Opus geomean = sqrt(1 * 4) = 2.00 ms, sum = 5.00 ms, wall = 2.0m (1.0m + 1.0m).
+    assert (
+        "| Claude Opus 5.5 | `high` | 4/4 | 2.00 ms | 5.00 ms | 2.0m (1.0m + 1.0m) | 100 |"
+        in markdown
+    )
+    # Gemini geomean = sqrt(2 * 0.02) = 0.20 ms, sum = 2.02 ms.
+    assert (
+        "| Gemini 4 Neon | `medium` | 4/4 | 0.20 ms | 2.02 ms | 3.5m (2.0m + 1.5m) | 190 |"
+        in markdown
+    )
+    # Matrix bolds the fastest verified run on each day.
+    assert "| 01 | **1.00 ms** | 2.00 ms |" in markdown
+    assert "| 02 | 4.00 ms | **0.020 ms** |" in markdown
+    # Attempts column is omitted when every run passed on the first attempt.
+    assert "Attempts (P1/P2)" not in markdown
+    assert (
+        "<details>\n<summary>Detailed Per-Day Metrics</summary>\n\n| Day |" in markdown
+    )
+
+
+def test_render_year_summary_flags_failed_refactors_and_shows_retries(
+    tmp_path: Path,
+) -> None:
+    _write_summary_day(
+        tmp_path,
+        1,
+        {
+            "claude-opus-5-5": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=5.0,
+                        lines=50,
+                        wall_seconds=45.0,
+                        attempts_p1=2,
+                        attempts_p2=1,
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=0.5,
+                        lines=40,
+                        wall_seconds=30.0,
+                        correct=False,
+                    ),
+                }
+            },
+            "gemini-4-neon": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=6.0, lines=60, wall_seconds=60.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=3.0, lines=70, wall_seconds=60.0
+                    ),
+                }
+            },
+        },
+    )
+
+    markdown, _, _ = aoc.render_year_summary(tmp_path, 2026)
+
+    # Failed refactor is excluded from winning/geomean and labelled (fail).
+    assert "| 01 | 0.50 ms (fail) | **3.00 ms** |" in markdown
+    assert "| Claude Opus 5.5 | `high` | 1/2 | - | - |" in markdown
+    assert "Attempts (P1/P2)" in markdown
+    assert "| 2 / 1 |" in markdown
+
+
+def test_update_readme_summary_replaces_section_and_preserves_siblings(
+    tmp_path: Path,
+) -> None:
+    _write_summary_day(
+        tmp_path,
+        1,
+        {
+            "claude-opus-5-5": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=2.0, lines=50, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=1.0, lines=48, wall_seconds=25.0
+                    ),
+                }
+            }
+        },
+    )
+    readme = tmp_path / "README.md"
+    readme.write_text(
+        "# Title\n\n## 2026 Summary\n\nold stale table\n\n## Appendix\n\nKeep me.\n",
+        encoding="utf-8",
+    )
+
+    result = aoc.update_readme_summary(tmp_path, 2026)
+
+    assert result == {"readme": str(readme), "year": 2026, "days": 1, "configs": 1}
+    text = readme.read_text(encoding="utf-8")
+    assert text.startswith("# Title\n\n## 2026 Summary\n")
+    assert "old stale table" not in text
+    assert "</details>\n\n## Appendix\n\nKeep me.\n" in text
+
+
+def test_update_readme_summary_appends_when_section_absent(tmp_path: Path) -> None:
+    _write_summary_day(
+        tmp_path,
+        1,
+        {
+            "claude-opus-5-5": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=2.0, lines=50, wall_seconds=30.0
+                    ),
+                }
+            }
+        },
+    )
+    readme = tmp_path / "README.md"
+    readme.write_text("# Title\n\nIntro.\n", encoding="utf-8")
+
+    aoc.update_readme_summary(tmp_path, 2026)
+
+    text = readme.read_text(encoding="utf-8")
+    assert text.startswith("# Title\n\nIntro.\n\n## 2026 Summary\n")
+    assert "| 01 | - |" in text
+
+
+def test_update_readme_summary_fails_cleanly_without_readme(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _write_summary_day(tmp_path, 1, {})
+
+    with pytest.raises(SystemExit):
+        aoc.update_readme_summary(tmp_path, 2026)
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"] == "readme_missing"
+
+
+def test_parser_summary_defaults() -> None:
+    args = aoc.build_parser().parse_args(["summary", "--year", "2026"])
+
+    assert args.year == 2026
+    assert args.write is False
+    assert args.readme is None

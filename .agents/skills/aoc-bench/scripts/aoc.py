@@ -26,6 +26,18 @@ MAX_WRONG_SUBMISSIONS = 2
 DEFAULT_EVAL_RUNS = 20
 DEFAULT_EVAL_WARMUP = 1
 
+MODEL_LABELS: dict[str, tuple[str, str]] = {
+    "claude-opus-5-5": ("Claude Opus 5.5", "Opus"),
+    "gemini-4-neon": ("Gemini 4 Neon", "Gemini"),
+}
+EFFORT_ORDER: dict[str, int] = {
+    "low": 0,
+    "medium": 1,
+    "high": 2,
+    "xhigh": 3,
+    "max": 4,
+}
+
 
 def median_ci95(sorted_values: list[float]) -> list[float] | None:
     """Return an exact distribution-free 95% confidence interval for a median.
@@ -945,6 +957,382 @@ def retime_days(
     return {"year": year, "days": summary_days}
 
 
+def _model_labels(model: str) -> tuple[str, str]:
+    """Return `(full_name, short_name)` display labels for a model ID."""
+    if model in MODEL_LABELS:
+        return MODEL_LABELS[model]
+    pretty = " ".join(part.capitalize() for part in re.split(r"[-_]+", model) if part)
+    return (pretty or model, pretty or model)
+
+
+def _config_sort_key(config: tuple[str, str]) -> tuple[str, int, str]:
+    """Sort `(model, effort)` pairs deterministically by model then effort."""
+    model, effort = config
+    return (model, EFFORT_ORDER.get(effort, 99), effort)
+
+
+def _format_ms(value: float | None, *, unit: bool = True) -> str:
+    """Format a millisecond runtime with adaptive precision."""
+    if value is None:
+        return "-"
+    if value < 0.1:
+        text = f"{value:.3f}"
+    elif value < 100.0:
+        text = f"{value:.2f}"
+    else:
+        text = f"{value:.1f}"
+    return f"{text} ms" if unit else text
+
+
+def _format_duration_short(seconds: float | None) -> str:
+    """Format a per-day wall duration as `45s` or `2m 15s`."""
+    if seconds is None:
+        return "-"
+    whole = round(seconds)
+    if whole < 60:
+        return f"{whole}s"
+    mins, secs = divmod(whole, 60)
+    return f"{mins}m {secs:02d}s"
+
+
+def _format_duration_total(seconds: float) -> str:
+    """Format an aggregate wall duration in seconds or tenths of a minute."""
+    if seconds < 60.0:
+        return f"{round(seconds)}s"
+    return f"{seconds / 60.0:.1f}m"
+
+
+def _format_speedup(initial_ms: float | None, refactored_ms: float | None) -> str:
+    """Format the initial-to-refactored speedup multiplier."""
+    if (
+        initial_ms is None
+        or refactored_ms is None
+        or initial_ms <= 0.0
+        or refactored_ms <= 0.0
+    ):
+        return "-"
+    ratio = initial_ms / refactored_ms
+    return f"{ratio:.1f}x" if ratio >= 10.0 else f"{ratio:.2f}x"
+
+
+def _phase_valid(phase: dict | None) -> bool:
+    """Return True when both parts of a recorded phase passed verification."""
+    if not isinstance(phase, dict):
+        return False
+    return (
+        phase.get("part_1", {}).get("correct") is True
+        and phase.get("part_2", {}).get("correct") is True
+    )
+
+
+def _discover_year_results(repo: Path, year: int) -> list[tuple[int, dict]]:
+    """Load all recorded `day_??/results.json` files for a year in order."""
+    targets: list[tuple[int, Path]] = []
+    for path in (repo / str(year)).glob("day_??/results.json"):
+        match = re.fullmatch(r"day_(\d{2})", path.parent.name, re.ASCII)
+        if match:
+            targets.append((int(match.group(1)), path.parent))
+    targets.sort()
+    if not targets:
+        fail("results_missing", f"No results.json files found for {year}.")
+    return [(day, load_results(day_dir, year, day)) for day, day_dir in targets]
+
+
+def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
+    """Render the Markdown `## <YEAR> Summary` section from results.json.
+
+    Produces three blocks: an aggregate leaderboard across all recorded days,
+    a pivoted per-day refactored runtime matrix (bolding each day's fastest
+    verified run), and a collapsible `<details>` table with full initial and
+    refactored metrics.
+
+    Args:
+        repo: Path to the advent-of-code repository.
+        year: Puzzle year to summarise.
+
+    Returns:
+        A tuple of `(markdown, day_count, config_count)`.
+    """
+    day_results = _discover_year_results(repo, year)
+
+    config_set: set[tuple[str, str]] = set()
+    for _, results in day_results:
+        for model, efforts in results.get("models", {}).items():
+            for effort in efforts:
+                config_set.add((model, effort))
+    configs = sorted(config_set, key=_config_sort_key)
+
+    # Collect leaderboard aggregates per (model, effort).
+    leaderboard_rows: list[str] = []
+    for model, effort in configs:
+        full_name, _ = _model_labels(model)
+        first_try = 0
+        total_parts = 0
+        ref_runtimes: list[float] = []
+        init_wall_sum = 0.0
+        ref_wall_sum = 0.0
+        has_init_wall = False
+        has_ref_wall = False
+        ref_loc_sum = 0
+        has_ref_loc = False
+
+        for _, results in day_results:
+            run_entry = results.get("models", {}).get(model, {}).get(effort)
+            if not isinstance(run_entry, dict):
+                continue
+            initial = run_entry.get("initial")
+            refactored = run_entry.get("refactored")
+            if isinstance(initial, dict):
+                for part_idx in (1, 2):
+                    part_data = initial.get(f"part_{part_idx}")
+                    if isinstance(part_data, dict):
+                        total_parts += 1
+                        if (
+                            part_data.get("correct") is True
+                            and initial.get(f"attempts_part_{part_idx}") == 1
+                        ):
+                            first_try += 1
+                if isinstance(initial.get("wall_seconds"), (int, float)):
+                    init_wall_sum += float(initial["wall_seconds"])
+                    has_init_wall = True
+            if isinstance(refactored, dict):
+                if _phase_valid(refactored):
+                    rt = refactored.get("total_runtime_ms")
+                    if isinstance(rt, (int, float)) and rt > 0:
+                        ref_runtimes.append(float(rt))
+                if isinstance(refactored.get("wall_seconds"), (int, float)):
+                    ref_wall_sum += float(refactored["wall_seconds"])
+                    has_ref_wall = True
+                if isinstance(refactored.get("lines"), int):
+                    ref_loc_sum += refactored["lines"]
+                    has_ref_loc = True
+
+        pass_cell = f"{first_try}/{total_parts}" if total_parts else "-"
+        if ref_runtimes:
+            geomean = math.exp(
+                sum(math.log(rt) for rt in ref_runtimes) / len(ref_runtimes)
+            )
+            geomean_cell = _format_ms(geomean)
+            sum_cell = _format_ms(sum(ref_runtimes))
+        else:
+            geomean_cell = "-"
+            sum_cell = "-"
+
+        if has_init_wall or has_ref_wall:
+            total_wall = init_wall_sum + ref_wall_sum
+            init_part = _format_duration_total(init_wall_sum) if has_init_wall else "-"
+            ref_part = _format_duration_total(ref_wall_sum) if has_ref_wall else "-"
+            wall_cell = (
+                f"{_format_duration_total(total_wall)} ({init_part} + {ref_part})"
+            )
+        else:
+            wall_cell = "-"
+
+        loc_cell = f"{ref_loc_sum:,}" if has_ref_loc else "-"
+        leaderboard_rows.append(
+            f"| {full_name} | `{effort}` | {pass_cell} | {geomean_cell} "
+            f"| {sum_cell} | {wall_cell} | {loc_cell} |"
+        )
+
+    # Build the pivoted per-day refactored runtime matrix.
+    matrix_headers = ["Day"] + [f"{_model_labels(m)[1]} `{e}`" for m, e in configs]
+    matrix_align = ["---"] + ["---:"] * len(configs)
+    matrix_rows: list[str] = []
+    for day, results in day_results:
+        day_runtimes: dict[tuple[str, str], float] = {}
+        day_cells: dict[tuple[str, str], str] = {}
+        for config in configs:
+            model, effort = config
+            run_entry = results.get("models", {}).get(model, {}).get(effort)
+            ref = run_entry.get("refactored") if isinstance(run_entry, dict) else None
+            if not isinstance(ref, dict):
+                day_cells[config] = "-"
+                continue
+            rt = ref.get("total_runtime_ms")
+            if not isinstance(rt, (int, float)):
+                day_cells[config] = "-"
+            elif not _phase_valid(ref):
+                day_cells[config] = f"{_format_ms(float(rt))} (fail)"
+            else:
+                day_runtimes[config] = float(rt)
+                day_cells[config] = _format_ms(float(rt))
+
+        fastest = min(day_runtimes.values()) if day_runtimes else None
+        row_cells = [f"{day:02d}"]
+        for config in configs:
+            cell = day_cells[config]
+            if (
+                fastest is not None
+                and config in day_runtimes
+                and day_runtimes[config] == fastest
+            ):
+                cell = f"**{cell}**"
+            row_cells.append(cell)
+        matrix_rows.append("| " + " | ".join(row_cells) + " |")
+
+    # Check whether any recorded entry had retries or failures to decide if
+    # the detailed table needs an Attempts column.
+    show_attempts = False
+    for _, results in day_results:
+        for model, effort in configs:
+            run_entry = results.get("models", {}).get(model, {}).get(effort)
+            if not isinstance(run_entry, dict):
+                continue
+            ini = run_entry.get("initial")
+            ref = run_entry.get("refactored")
+            if isinstance(ini, dict):
+                a1 = ini.get("attempts_part_1")
+                a2 = ini.get("attempts_part_2")
+                if a1 not in (None, 1) or a2 not in (None, 1) or not _phase_valid(ini):
+                    show_attempts = True
+            if isinstance(ref, dict) and not _phase_valid(ref):
+                show_attempts = True
+
+    detail_headers = [
+        "Day",
+        "Model",
+        "Effort",
+        "Init (ms)",
+        "Ref (ms)",
+        "Speedup",
+        "LOC (Init -> Ref)",
+        "Wall (Init / Ref)",
+    ]
+    detail_align = ["---", "---", "---", "---:", "---:", "---:", "---:", "---:"]
+    if show_attempts:
+        detail_headers.append("Attempts (P1/P2)")
+        detail_align.append("---:")
+
+    detail_rows: list[str] = []
+    for day, results in day_results:
+        for model, effort in configs:
+            run_entry = results.get("models", {}).get(model, {}).get(effort)
+            if not isinstance(run_entry, dict):
+                continue
+            full_name, _ = _model_labels(model)
+            ini = (
+                run_entry.get("initial")
+                if isinstance(run_entry.get("initial"), dict)
+                else {}
+            )
+            ref = (
+                run_entry.get("refactored")
+                if isinstance(run_entry.get("refactored"), dict)
+                else {}
+            )
+            ini_ms = (
+                ini.get("total_runtime_ms")
+                if isinstance(ini.get("total_runtime_ms"), (int, float))
+                else None
+            )
+            ref_ms = (
+                ref.get("total_runtime_ms")
+                if isinstance(ref.get("total_runtime_ms"), (int, float))
+                else None
+            )
+            ini_loc = ini.get("lines") if isinstance(ini.get("lines"), int) else None
+            ref_loc = ref.get("lines") if isinstance(ref.get("lines"), int) else None
+            loc_str = (
+                f"{ini_loc if ini_loc is not None else '-'} -> "
+                f"{ref_loc if ref_loc is not None else '-'}"
+            )
+            ini_wall = (
+                ini.get("wall_seconds")
+                if isinstance(ini.get("wall_seconds"), (int, float))
+                else None
+            )
+            ref_wall = (
+                ref.get("wall_seconds")
+                if isinstance(ref.get("wall_seconds"), (int, float))
+                else None
+            )
+            wall_str = (
+                f"{_format_duration_short(ini_wall)} / "
+                f"{_format_duration_short(ref_wall)}"
+            )
+            cells = [
+                f"{day:02d}",
+                full_name,
+                f"`{effort}`",
+                _format_ms(ini_ms, unit=False),
+                _format_ms(ref_ms, unit=False),
+                _format_speedup(ini_ms, ref_ms),
+                loc_str,
+                wall_str,
+            ]
+            if show_attempts:
+                a1 = ini.get("attempts_part_1")
+                a2 = ini.get("attempts_part_2")
+                att_str = (
+                    f"{a1 if a1 is not None else '-'} / {a2 if a2 is not None else '-'}"
+                )
+                cells.append(att_str)
+            detail_rows.append("| " + " | ".join(cells) + " |")
+
+    lines = [
+        f"## {year} Summary",
+        "",
+        "### Aggregate Leaderboard",
+        "",
+        "| Model | Effort | 1st-Try Pass | Refactored Geomean | Refactored Sum | Total Wall (Init + Ref) | Refactored LOC |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        *leaderboard_rows,
+        "",
+        "### Per-Day Refactored Runtime",
+        "",
+        "| " + " | ".join(matrix_headers) + " |",
+        "| " + " | ".join(matrix_align) + " |",
+        *matrix_rows,
+        "",
+        "<details>",
+        "<summary>Detailed Per-Day Metrics</summary>",
+        "",
+        "| " + " | ".join(detail_headers) + " |",
+        "| " + " | ".join(detail_align) + " |",
+        *detail_rows,
+        "",
+        "</details>",
+    ]
+    return ("\n".join(lines) + "\n", len(day_results), len(configs))
+
+
+def update_readme_summary(
+    repo: Path, year: int, readme_path: Path | None = None
+) -> dict:
+    """Replace or append the `## <YEAR> Summary` section in README.md.
+
+    Args:
+        repo: Path to the advent-of-code repository.
+        year: Puzzle year to summarise.
+        readme_path: Optional override path for the README file.
+
+    Returns:
+        Summary metadata about the updated README section.
+    """
+    target = readme_path or (repo / "README.md")
+    if not target.is_file():
+        fail("readme_missing", f"README not found at {target}")
+    section, day_count, config_count = render_year_summary(repo, year)
+    existing = target.read_text(encoding="utf-8")
+    pattern = re.compile(rf"(?ms)^## {year} Summary\s*\n.*?(?=^## |\Z)")
+    match = pattern.search(existing)
+    if match is not None:
+        trailing = "\n" if match.end() < len(existing) else ""
+        updated = (
+            existing[: match.start()] + section + trailing + existing[match.end() :]
+        )
+    else:
+        sep = "\n\n" if existing.strip() else ""
+        updated = existing.rstrip() + sep + section
+    target.write_text(updated, encoding="utf-8")
+    return {
+        "readme": str(target),
+        "year": year,
+        "days": day_count,
+        "configs": config_count,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser."""
     default_year, default_day = default_aoc_date()
@@ -1021,6 +1409,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_retime.add_argument("--warmup", type=int, default=DEFAULT_EVAL_WARMUP)
     p_retime.add_argument("--timeout", type=int, default=60)
 
+    p_summary = sub.add_parser(
+        "summary", help="Render or update the README summary tables for a year."
+    )
+    p_summary.add_argument("--year", type=int, default=default_year)
+    p_summary.add_argument(
+        "--write",
+        action="store_true",
+        help="Update the `## <YEAR> Summary` section of README.md in place.",
+    )
+    p_summary.add_argument(
+        "--readme",
+        type=Path,
+        default=None,
+        help="Override the README.md path when using --write.",
+    )
+
     return parser
 
 
@@ -1076,6 +1480,13 @@ def main() -> None:
             warmup=args.warmup,
             timeout=args.timeout,
         )
+    elif args.command == "summary":
+        if args.write:
+            out = update_readme_summary(args.repo, args.year, readme_path=args.readme)
+        else:
+            markdown, _, _ = render_year_summary(args.repo, args.year)
+            print(markdown, end="")
+            return
     else:
         fail("unknown_command", f"Unsupported command: {args.command}")
         return
