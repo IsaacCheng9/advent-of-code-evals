@@ -41,9 +41,11 @@ To re-benchmark every recorded script for a year under the current harness (pres
 
 ### Per-Day Refactored Runtime
 
+Bold marks the fastest verified run on each day and any run whose summed per-part 95% CI bounds overlap it.
+
 | Day | Opus `high` | Opus `xhigh` | Gemini `medium` | Gemini `high` |
 | --- | ---: | ---: | ---: | ---: |
-| 01 | 0.25 ms | 0.19 ms | 0.18 ms | **0.17 ms** |
+| 01 | 0.25 ms | 0.19 ms | **0.18 ms** | **0.17 ms** |
 | 02 | 0.048 ms | 0.018 ms | 0.023 ms | **0.011 ms** |
 | 03 | 12.57 ms | 12.76 ms | 12.63 ms | **6.67 ms** |
 | 04 | 3.44 ms | 2.85 ms | 3.06 ms | **1.51 ms** |
@@ -54,35 +56,37 @@ To re-benchmark every recorded script for a year under the current harness (pres
 <details>
 <summary>Detailed Per-Day Metrics</summary>
 
-| Day | Model | Effort | Init (ms) | Ref (ms) | Speedup | LOC (Init -> Ref) | Wall (Init / Ref) |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 01 | Claude Opus 5.5 | `high` | 0.22 | 0.25 | 0.89x | 53 -> 55 | 30s / 29s |
-| 01 | Claude Opus 5.5 | `xhigh` | 0.23 | 0.19 | 1.21x | 57 -> 56 | 1m 12s / 1m 08s |
-| 01 | Gemini 4 Neon | `medium` | 0.20 | 0.18 | 1.13x | 58 -> 58 | 2m 47s / 1m 35s |
-| 01 | Gemini 4 Neon | `high` | 0.24 | 0.17 | 1.39x | 46 -> 75 | 3m 58s / 2m 09s |
-| 02 | Claude Opus 5.5 | `high` | 0.11 | 0.048 | 2.30x | 49 -> 67 | 44s / 38s |
-| 02 | Claude Opus 5.5 | `xhigh` | 0.11 | 0.018 | 6.25x | 70 -> 65 | 1m 42s / 1m 42s |
-| 02 | Gemini 4 Neon | `medium` | 0.048 | 0.023 | 2.12x | 58 -> 70 | 2m 28s / 2m 08s |
-| 02 | Gemini 4 Neon | `high` | 0.055 | 0.011 | 4.98x | 68 -> 72 | 7m 00s / 5m 23s |
-| 03 | Claude Opus 5.5 | `high` | 30.84 | 12.57 | 2.45x | 64 -> 68 | 1m 05s / 54s |
-| 03 | Claude Opus 5.5 | `xhigh` | 67.51 | 12.76 | 5.29x | 65 -> 79 | 2m 39s / 1m 59s |
-| 03 | Gemini 4 Neon | `medium` | 39.01 | 12.63 | 3.09x | 84 -> 102 | 3m 26s / 2m 59s |
-| 03 | Gemini 4 Neon | `high` | 43.48 | 6.67 | 6.52x | 85 -> 167 | 5m 43s / 8m 11s |
-| 04 | Claude Opus 5.5 | `high` | 126.3 | 3.44 | 36.7x | 86 -> 47 | 1m 14s / 1m 13s |
-| 04 | Claude Opus 5.5 | `xhigh` | 4.87 | 2.85 | 1.71x | 46 -> 69 | 2m 34s / 3m 16s |
-| 04 | Gemini 4 Neon | `medium` | 19.30 | 3.06 | 6.30x | 69 -> 76 | 3m 35s / 2m 17s |
-| 04 | Gemini 4 Neon | `high` | 17.83 | 1.51 | 11.8x | 67 -> 146 | 2m 48s / 8m 04s |
-| 05 | Claude Opus 5.5 | `high` | 6.08 | 4.58 | 1.33x | 83 -> 87 | 48s / 31s |
-| 05 | Claude Opus 5.5 | `xhigh` | 8.48 | 4.78 | 1.77x | 95 -> 107 | 1m 48s / 2m 42s |
-| 05 | Gemini 4 Neon | `medium` | 5.95 | 3.39 | 1.76x | 164 -> 266 | 2m 57s / 3m 47s |
-| 05 | Gemini 4 Neon | `high` | 5.60 | 2.17 | 2.58x | 124 -> 251 | 3m 07s / 7m 14s |
-| 06 | Claude Opus 5.5 | `high` | 3.39 | 2.24 | 1.51x | 126 -> 104 | 1m 14s / 1m 02s |
-| 06 | Claude Opus 5.5 | `xhigh` | 3.46 | 1.97 | 1.76x | 135 -> 128 | 1m 45s / 2m 04s |
-| 06 | Gemini 4 Neon | `medium` | 4.14 | 1.64 | 2.52x | 186 -> 240 | 2m 53s / 2m 23s |
-| 06 | Gemini 4 Neon | `high` | 11.06 | 1.96 | 5.64x | 270 -> 306 | 11m 31s / 6m 18s |
-| 07 | Claude Opus 5.5 | `high` | 26.39 | 35.69 | 0.74x | 151 -> 117 | 1m 50s / 1m 17s |
-| 07 | Claude Opus 5.5 | `xhigh` | 7.39 | 2.34 | 3.16x | 206 -> 205 | 4m 21s / 10m 12s |
-| 07 | Gemini 4 Neon | `medium` | 11.78 | 1.74 | 6.77x | 282 -> 314 | 4m 26s / 4m 15s |
-| 07 | Gemini 4 Neon | `high` | 8.85 | 2.34 | 3.78x | 251 -> 342 | 54m 43s / 31m 46s |
+Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on P1 + P2).
+
+| Day | Model | Effort | Init (ms) | Ref (ms) | Ref Bounds (ms) | Speedup | LOC (Init -> Ref) | Wall (Init / Ref) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 | Claude Opus 5.5 | `high` | 0.22 | 0.25 | [0.243, 0.252] | 0.89x | 53 -> 55 | 30s / 29s |
+| 01 | Claude Opus 5.5 | `xhigh` | 0.23 | 0.19 | [0.186, 0.191] | 1.21x | 57 -> 56 | 1m 12s / 1m 08s |
+| 01 | Gemini 4 Neon | `medium` | 0.20 | 0.18 | [0.176, 0.185] | 1.13x | 58 -> 58 | 2m 47s / 1m 35s |
+| 01 | Gemini 4 Neon | `high` | 0.24 | 0.17 | [0.169, 0.185] | 1.39x | 46 -> 75 | 3m 58s / 2m 09s |
+| 02 | Claude Opus 5.5 | `high` | 0.11 | 0.048 | [0.0473, 0.0482] | 2.30x | 49 -> 67 | 44s / 38s |
+| 02 | Claude Opus 5.5 | `xhigh` | 0.11 | 0.018 | [0.0181, 0.0191] | 6.25x | 70 -> 65 | 1m 42s / 1m 42s |
+| 02 | Gemini 4 Neon | `medium` | 0.048 | 0.023 | [0.0224, 0.0228] | 2.12x | 58 -> 70 | 2m 28s / 2m 08s |
+| 02 | Gemini 4 Neon | `high` | 0.055 | 0.011 | [0.0109, 0.0112] | 4.98x | 68 -> 72 | 7m 00s / 5m 23s |
+| 03 | Claude Opus 5.5 | `high` | 30.84 | 12.57 | [12.55, 12.78] | 2.45x | 64 -> 68 | 1m 05s / 54s |
+| 03 | Claude Opus 5.5 | `xhigh` | 67.51 | 12.76 | [12.73, 12.94] | 5.29x | 65 -> 79 | 2m 39s / 1m 59s |
+| 03 | Gemini 4 Neon | `medium` | 39.01 | 12.63 | [12.47, 12.92] | 3.09x | 84 -> 102 | 3m 26s / 2m 59s |
+| 03 | Gemini 4 Neon | `high` | 43.48 | 6.67 | [6.66, 6.68] | 6.52x | 85 -> 167 | 5m 43s / 8m 11s |
+| 04 | Claude Opus 5.5 | `high` | 126.3 | 3.44 | [3.38, 3.48] | 36.7x | 86 -> 47 | 1m 14s / 1m 13s |
+| 04 | Claude Opus 5.5 | `xhigh` | 4.87 | 2.85 | [2.62, 3.06] | 1.71x | 46 -> 69 | 2m 34s / 3m 16s |
+| 04 | Gemini 4 Neon | `medium` | 19.30 | 3.06 | [3.04, 3.11] | 6.30x | 69 -> 76 | 3m 35s / 2m 17s |
+| 04 | Gemini 4 Neon | `high` | 17.83 | 1.51 | [1.49, 1.54] | 11.8x | 67 -> 146 | 2m 48s / 8m 04s |
+| 05 | Claude Opus 5.5 | `high` | 6.08 | 4.58 | [4.55, 4.62] | 1.33x | 83 -> 87 | 48s / 31s |
+| 05 | Claude Opus 5.5 | `xhigh` | 8.48 | 4.78 | [4.71, 4.82] | 1.77x | 95 -> 107 | 1m 48s / 2m 42s |
+| 05 | Gemini 4 Neon | `medium` | 5.95 | 3.39 | [3.32, 3.43] | 1.76x | 164 -> 266 | 2m 57s / 3m 47s |
+| 05 | Gemini 4 Neon | `high` | 5.60 | 2.17 | [2.16, 2.19] | 2.58x | 124 -> 251 | 3m 07s / 7m 14s |
+| 06 | Claude Opus 5.5 | `high` | 3.39 | 2.24 | [2.19, 2.33] | 1.51x | 126 -> 104 | 1m 14s / 1m 02s |
+| 06 | Claude Opus 5.5 | `xhigh` | 3.46 | 1.97 | [1.92, 2.06] | 1.76x | 135 -> 128 | 1m 45s / 2m 04s |
+| 06 | Gemini 4 Neon | `medium` | 4.14 | 1.64 | [1.63, 1.73] | 2.52x | 186 -> 240 | 2m 53s / 2m 23s |
+| 06 | Gemini 4 Neon | `high` | 11.06 | 1.96 | [1.90, 2.11] | 5.64x | 270 -> 306 | 11m 31s / 6m 18s |
+| 07 | Claude Opus 5.5 | `high` | 26.39 | 35.69 | [35.39, 36.55] | 0.74x | 151 -> 117 | 1m 50s / 1m 17s |
+| 07 | Claude Opus 5.5 | `xhigh` | 7.39 | 2.34 | [2.32, 2.39] | 3.16x | 206 -> 205 | 4m 21s / 10m 12s |
+| 07 | Gemini 4 Neon | `medium` | 11.78 | 1.74 | [1.67, 2.00] | 6.77x | 282 -> 314 | 4m 26s / 4m 15s |
+| 07 | Gemini 4 Neon | `high` | 8.85 | 2.34 | [2.30, 2.47] | 3.78x | 251 -> 342 | 54m 43s / 31m 46s |
 
 </details>

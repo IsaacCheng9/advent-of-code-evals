@@ -1015,6 +1015,41 @@ def _format_speedup(initial_ms: float | None, refactored_ms: float | None) -> st
     return f"{ratio:.1f}x" if ratio >= 10.0 else f"{ratio:.2f}x"
 
 
+def _format_bound_ms(value: float) -> str:
+    """Format a CI endpoint with enough precision to preserve narrow intervals."""
+    if value < 0.1:
+        return f"{value:.4f}"
+    if value < 1.0:
+        return f"{value:.3f}"
+    if value < 100.0:
+        return f"{value:.2f}"
+    return f"{value:.1f}"
+
+
+def _phase_sum_ci(phase: dict | None) -> tuple[float, float] | None:
+    """Sum per-part exact 95% median CI endpoints for a phase when both exist."""
+    if not isinstance(phase, dict):
+        return None
+    ci1 = phase.get("part_1", {}).get("ci95_ms")
+    ci2 = phase.get("part_2", {}).get("ci95_ms")
+    if (
+        isinstance(ci1, list)
+        and isinstance(ci2, list)
+        and len(ci1) == 2
+        and len(ci2) == 2
+        and all(isinstance(v, (int, float)) for v in (*ci1, *ci2))
+    ):
+        return (float(ci1[0]) + float(ci2[0]), float(ci1[1]) + float(ci2[1]))
+    return None
+
+
+def _format_sum_ci(bounds: tuple[float, float] | None) -> str:
+    """Format summed CI endpoints as `[lo, hi]` or `-` when unavailable."""
+    if bounds is None:
+        return "-"
+    return f"[{_format_bound_ms(bounds[0])}, {_format_bound_ms(bounds[1])}]"
+
+
 def _phase_valid(phase: dict | None) -> bool:
     """Return True when both parts of a recorded phase passed verification."""
     if not isinstance(phase, dict):
@@ -1140,6 +1175,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
     matrix_rows: list[str] = []
     for day, results in day_results:
         day_runtimes: dict[tuple[str, str], float] = {}
+        day_bounds: dict[tuple[str, str], tuple[float, float] | None] = {}
         day_cells: dict[tuple[str, str], str] = {}
         for config in configs:
             model, effort = config
@@ -1155,18 +1191,33 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
                 day_cells[config] = f"{_format_ms(float(rt))} (fail)"
             else:
                 day_runtimes[config] = float(rt)
+                day_bounds[config] = _phase_sum_ci(ref)
                 day_cells[config] = _format_ms(float(rt))
 
         fastest = min(day_runtimes.values()) if day_runtimes else None
+        fastest_hi: float | None = None
+        if fastest is not None:
+            leader_his = [
+                bounds[1]
+                for c, rt in day_runtimes.items()
+                if rt == fastest and (bounds := day_bounds[c]) is not None
+            ]
+            if leader_his:
+                fastest_hi = max(leader_his)
+
         row_cells = [f"{day:02d}"]
         for config in configs:
             cell = day_cells[config]
-            if (
-                fastest is not None
-                and config in day_runtimes
-                and day_runtimes[config] == fastest
-            ):
-                cell = f"**{cell}**"
+            if fastest is not None and config in day_runtimes:
+                rt = day_runtimes[config]
+                bounds = day_bounds[config]
+                overlaps_leader = (
+                    fastest_hi is not None
+                    and bounds is not None
+                    and bounds[0] <= fastest_hi
+                )
+                if rt == fastest or overlaps_leader:
+                    cell = f"**{cell}**"
             row_cells.append(cell)
         matrix_rows.append("| " + " | ".join(row_cells) + " |")
 
@@ -1194,11 +1245,12 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
         "Effort",
         "Init (ms)",
         "Ref (ms)",
+        "Ref Bounds (ms)",
         "Speedup",
         "LOC (Init -> Ref)",
         "Wall (Init / Ref)",
     ]
-    detail_align = ["---", "---", "---", "---:", "---:", "---:", "---:", "---:"]
+    detail_align = ["---", "---", "---", "---:", "---:", "---:", "---:", "---:", "---:"]
     if show_attempts:
         detail_headers.append("Attempts (P1/P2)")
         detail_align.append("---:")
@@ -1230,6 +1282,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
                 if isinstance(ref.get("total_runtime_ms"), (int, float))
                 else None
             )
+            ref_bounds = _format_sum_ci(_phase_sum_ci(ref))
             ini_loc = ini.get("lines") if isinstance(ini.get("lines"), int) else None
             ref_loc = ref.get("lines") if isinstance(ref.get("lines"), int) else None
             loc_str = (
@@ -1256,6 +1309,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
                 f"`{effort}`",
                 _format_ms(ini_ms, unit=False),
                 _format_ms(ref_ms, unit=False),
+                ref_bounds,
                 _format_speedup(ini_ms, ref_ms),
                 loc_str,
                 wall_str,
@@ -1280,12 +1334,16 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
         "",
         "### Per-Day Refactored Runtime",
         "",
+        "Bold marks the fastest verified run on each day and any run whose summed per-part 95% CI bounds overlap it.",
+        "",
         "| " + " | ".join(matrix_headers) + " |",
         "| " + " | ".join(matrix_align) + " |",
         *matrix_rows,
         "",
         "<details>",
         "<summary>Detailed Per-Day Metrics</summary>",
+        "",
+        "Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on P1 + P2).",
         "",
         "| " + " | ".join(detail_headers) + " |",
         "| " + " | ".join(detail_align) + " |",

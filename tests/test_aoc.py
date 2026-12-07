@@ -529,13 +529,20 @@ def _make_summary_entry(
     correct: bool = True,
     attempts_p1: int = 1,
     attempts_p2: int = 1,
+    ci_half: float | None = None,
 ) -> dict:
     """Build a minimal recorded phase entry for summary tests."""
     half = round(runtime_ms / 2, 4)
+    part_1: dict = {"answer": "1", "runtime_ms": half, "runs": 20, "correct": correct}
+    part_2: dict = {"answer": "2", "runtime_ms": half, "runs": 20, "correct": correct}
+    if ci_half is not None:
+        part_ci = [round(half - ci_half / 2, 4), round(half + ci_half / 2, 4)]
+        part_1["ci95_ms"] = part_ci
+        part_2["ci95_ms"] = list(part_ci)
     return {
         "script": "model/effort/phase.py",
-        "part_1": {"answer": "1", "runtime_ms": half, "runs": 20, "correct": correct},
-        "part_2": {"answer": "2", "runtime_ms": half, "runs": 20, "correct": correct},
+        "part_1": part_1,
+        "part_2": part_2,
         "total_runtime_ms": runtime_ms,
         "lines": lines,
         "ruff_issues": 0,
@@ -636,9 +643,56 @@ def test_render_year_summary_computes_geomean_matrix_and_hides_attempts(
     assert "| 02 | 4.00 ms | **0.020 ms** |" in markdown
     # Attempts column is omitted when every run passed on the first attempt.
     assert "Attempts (P1/P2)" not in markdown
-    assert (
-        "<details>\n<summary>Detailed Per-Day Metrics</summary>\n\n| Day |" in markdown
+    assert "<details>\n<summary>Detailed Per-Day Metrics</summary>\n\n" in markdown
+    assert "| Ref Bounds (ms) |" in markdown
+
+
+def test_render_year_summary_bolds_overlapping_ci_and_formats_bounds(
+    tmp_path: Path,
+) -> None:
+    _write_summary_day(
+        tmp_path,
+        1,
+        {
+            "claude-opus-5-5": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=0.25, lines=50, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=0.180, lines=48, wall_seconds=30.0, ci_half=0.008
+                    ),
+                },
+                "xhigh": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=0.25, lines=50, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=0.200, lines=48, wall_seconds=30.0, ci_half=0.004
+                    ),
+                },
+            },
+            "gemini-4-neon": {
+                "high": {
+                    "initial": _make_summary_entry(
+                        runtime_ms=0.25, lines=50, wall_seconds=30.0
+                    ),
+                    "refactored": _make_summary_entry(
+                        runtime_ms=0.174, lines=48, wall_seconds=30.0, ci_half=0.010
+                    ),
+                }
+            },
+        },
     )
+
+    markdown, _, _ = aoc.render_year_summary(tmp_path, 2026)
+
+    # Gemini high ([0.164, 0.184]) overlaps Opus high ([0.172, 0.188]),
+    # while Opus xhigh ([0.196, 0.204]) is cleanly separated.
+    assert "| 01 | **0.18 ms** | 0.20 ms | **0.17 ms** |" in markdown
+    assert "[0.164, 0.184]" in markdown
+    assert "[0.172, 0.188]" in markdown
+    assert "[0.196, 0.204]" in markdown
 
 
 def test_render_year_summary_flags_failed_refactors_and_shows_retries(
