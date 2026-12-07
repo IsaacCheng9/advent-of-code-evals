@@ -777,6 +777,94 @@ def record_phase(
     return entry
 
 
+def retime_days(
+    repo: Path,
+    year: int,
+    day: int | None = None,
+    runs: int = DEFAULT_EVAL_RUNS,
+    warmup: int = DEFAULT_EVAL_WARMUP,
+    timeout: int = 60,
+) -> dict:
+    """Re-benchmark every recorded phase for one day or a whole year.
+
+    Rerun `record_phase` for each existing (model, effort, phase) entry so
+    timings and correctness are refreshed under the current harness, while
+    provider, wall time, attempts, and notes are carried over from the
+    existing entry. Verified answers and wrong submissions are untouched.
+
+    Args:
+        repo: Path to the advent-of-code repository.
+        year: Puzzle year to retime.
+        day: Single day to retime, or None for every recorded day.
+        runs: Timed runs per part.
+        warmup: Unmeasured warmup calls per part.
+        timeout: Subprocess timeout in seconds per script.
+
+    Returns:
+        A summary of refreshed runtimes and correctness per day and entry.
+    """
+    if runs < 1:
+        fail("invalid_runs", f"Runs must be at least 1, got {runs}.")
+    if warmup < 0:
+        fail("invalid_warmup", f"Warmup must be at least 0, got {warmup}.")
+
+    if day is not None:
+        day_dir = day_dir_path(repo, year, day)
+        if not (day_dir / "results.json").is_file():
+            fail("results_missing", f"No results.json found in {day_dir}.")
+        targets = [(day, day_dir)]
+    else:
+        targets = sorted(
+            (int(path.parent.name.removeprefix("day_")), path.parent)
+            for path in (repo / str(year)).glob("day_??/results.json")
+            if path.parent.name.removeprefix("day_").isdigit()
+        )
+        if not targets:
+            fail("results_missing", f"No results.json files found for {year}.")
+
+    summary_days = []
+    for target_day, day_dir in targets:
+        results = load_results(day_dir, year, target_day)
+        entries = []
+        for model, efforts in results.get("models", {}).items():
+            for effort, run_entry in efforts.items():
+                for phase in ("initial", "refactored"):
+                    existing = run_entry.get(phase)
+                    if existing is None:
+                        continue
+                    script = Path(existing["script"])
+                    script_path = script if script.is_absolute() else day_dir / script
+                    entry = record_phase(
+                        repo,
+                        year,
+                        target_day,
+                        model,
+                        effort,
+                        phase,
+                        script_path,
+                        runs=runs,
+                        timeout=timeout,
+                        provider=run_entry.get("provider"),
+                        wall_seconds=existing.get("wall_seconds"),
+                        attempts_p1=existing.get("attempts_part_1"),
+                        attempts_p2=existing.get("attempts_part_2"),
+                        notes=existing.get("notes"),
+                        warmup=warmup,
+                    )
+                    entries.append(
+                        {
+                            "model": model,
+                            "effort": effort,
+                            "phase": phase,
+                            "total_runtime_ms": entry.get("total_runtime_ms"),
+                            "part_1_correct": entry.get("part_1", {}).get("correct"),
+                            "part_2_correct": entry.get("part_2", {}).get("correct"),
+                        }
+                    )
+        summary_days.append({"day": target_day, "entries": entries})
+    return {"year": year, "days": summary_days}
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser."""
     default_year, default_day = default_aoc_date()
@@ -839,6 +927,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--attempts-p2", type=int, default=None)
     p_rec.add_argument("--notes", type=str, default=None)
 
+    p_retime = sub.add_parser(
+        "retime", help="Re-benchmark recorded scripts and refresh results.json."
+    )
+    p_retime.add_argument("--year", type=int, default=default_year)
+    p_retime.add_argument(
+        "--day",
+        type=int,
+        default=None,
+        help="Retime a single day (default: every recorded day in the year).",
+    )
+    p_retime.add_argument("--runs", type=int, default=DEFAULT_EVAL_RUNS)
+    p_retime.add_argument("--warmup", type=int, default=DEFAULT_EVAL_WARMUP)
+    p_retime.add_argument("--timeout", type=int, default=60)
+
     return parser
 
 
@@ -884,6 +986,15 @@ def main() -> None:
             attempts_p2=args.attempts_p2,
             notes=args.notes,
             warmup=args.warmup,
+        )
+    elif args.command == "retime":
+        out = retime_days(
+            args.repo,
+            args.year,
+            day=args.day,
+            runs=args.runs,
+            warmup=args.warmup,
+            timeout=args.timeout,
         )
     else:
         fail("unknown_command", f"Unsupported command: {args.command}")
