@@ -138,15 +138,16 @@ new `delegate_task` for that model (`mode: "async"`, `isolation: "shared"`,
 Verify the first Part 2 candidate via `eval --part both` and `submit --part 2`,
 then grade the slower model locally (allowing one retry if wrong).
 
-Once each model has a working `initial.py`, record Phase 1 metrics:
-
 `eval` and `record` run 1 warmup plus 20 timed iterations per part by default
 (`--warmup`, `--runs`), executing the script as a fresh module every time and
 reporting the median, an exact 95% CI, mean, and min. Slow scripts are capped
-automatically (3 runs if the first exceeds 500 ms, 1 run once any call exceeds
-2 s). Heavy import-time precomputation reruns on every iteration and counts
-against the subprocess `--timeout` (default 60 s), although it is excluded
-from the timed window.
+automatically: 3 runs if the first timed run exceeds 500 ms, and timing stops
+immediately after any call exceeding 2 s (promoting a slow warmup call to the
+sole sample). Heavy import-time precomputation reruns on every iteration and
+counts against the subprocess `--timeout` (default 60 s), although it is
+excluded from the timed window.
+
+Once each model has a working `initial.py`, record Phase 1 metrics:
 
 ```bash
 uv run python .agents/skills/aoc-bench/scripts/aoc.py record \
@@ -204,3 +205,7 @@ give one fix delegate if requested) rather than overwriting `initial.py`.
    contains both parts), then commit the day's files in the repository using
    conventional commits (e.g. `feat: Add 2026 day 01 benchmark solutions`),
    without pushing unless the user explicitly asks.
+
+To re-benchmark already-archived days under an updated harness while preserving
+recorded wall times, attempt counts, providers, and notes, run
+`uv run python .agents/skills/aoc-bench/scripts/aoc.py retime --year <YEAR> [--day <DAY>]`.
