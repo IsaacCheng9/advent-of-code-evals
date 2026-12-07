@@ -205,3 +205,7 @@ give one fix delegate if requested) rather than overwriting `initial.py`.
    contains both parts), then commit the day's files in the repository using
    conventional commits (e.g. `feat: Add 2026 day 01 benchmark solutions`),
    without pushing unless the user explicitly asks.
+
+To re-benchmark already-archived days under an updated harness while preserving
+recorded wall times, attempt counts, providers, and notes, run
+`uv run python .agents/skills/aoc-bench/scripts/aoc.py retime --year <YEAR> [--day <DAY>]`.

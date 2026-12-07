@@ -381,6 +381,11 @@ def test_retime_single_day_only_touches_that_day(tmp_path: Path) -> None:
 
 def test_retime_whole_year_refreshes_every_phase(tmp_path: Path) -> None:
     before = {day: make_recorded_day(tmp_path, day) for day in (2, 1)}
+    # Non-numeric and non-ASCII day directories must be skipped cleanly.
+    for bogus in ("day_ab", "day_\u00b2\u00b3"):
+        bogus_dir = tmp_path / "2026" / bogus
+        bogus_dir.mkdir(parents=True)
+        (bogus_dir / "results.json").write_text("{}", encoding="utf-8")
 
     summary = aoc.retime_days(tmp_path, 2026, runs=6, warmup=0, timeout=30)
 
@@ -404,12 +409,84 @@ def test_retime_whole_year_refreshes_every_phase(tmp_path: Path) -> None:
         ]
 
 
+def test_retime_preserves_existing_entry_when_script_errors(tmp_path: Path) -> None:
+    before = make_recorded_day(tmp_path, 1)
+    broken = aoc.day_dir_path(tmp_path, 2026, 1) / "model_a" / "high" / "refactored.py"
+    broken.write_text("raise RuntimeError('boom')\n", encoding="utf-8")
+
+    summary = aoc.retime_days(tmp_path, 2026, day=1, runs=6, warmup=0, timeout=30)
+
+    after = read_results(tmp_path, 1)
+    # Initial succeeds and refreshes; refactored errors and keeps old entry.
+    assert after["models"]["model_a"]["high"]["initial"]["part_1"]["runs"] == 6
+    assert (
+        after["models"]["model_a"]["high"]["refactored"]
+        == before["models"]["model_a"]["high"]["refactored"]
+    )
+    entries = {e["phase"]: e for e in summary["days"][0]["entries"]}
+    assert "error" not in entries["initial"]
+    assert "boom" in entries["refactored"]["error"]
+    assert entries["refactored"]["total_runtime_ms"] is None
+
+
+@pytest.mark.parametrize("failure_kind", ["missing_key", "missing_file"])
+def test_retime_validates_all_targets_before_mutating(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    failure_kind: str,
+) -> None:
+    before_1 = make_recorded_day(tmp_path, 1)
+    before_2 = make_recorded_day(tmp_path, 2)
+    day_2_dir = aoc.day_dir_path(tmp_path, 2026, 2)
+    if failure_kind == "missing_key":
+        del before_2["models"]["model_a"]["high"]["refactored"]["script"]
+        aoc.save_results(day_2_dir, before_2)
+    else:
+        (day_2_dir / "model_a" / "high" / "refactored.py").unlink()
+
+    with pytest.raises(SystemExit):
+        aoc.retime_days(tmp_path, 2026, runs=6, warmup=0, timeout=30)
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"] == "script_missing"
+    # Day 1 must remain untouched because validation failed before writing.
+    assert read_results(tmp_path, 1) == before_1
+
+
+@pytest.mark.parametrize(
+    ("runs", "warmup", "expected_error"),
+    [(0, 1, "invalid_runs"), (6, -1, "invalid_warmup")],
+)
+def test_retime_invalid_counts_leave_results_untouched(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    runs: int,
+    warmup: int,
+    expected_error: str,
+) -> None:
+    before = make_recorded_day(tmp_path, 1)
+
+    with pytest.raises(SystemExit):
+        aoc.retime_days(tmp_path, 2026, day=1, runs=runs, warmup=warmup)
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"] == expected_error
+    assert read_results(tmp_path, 1) == before
+
+
 @pytest.mark.parametrize("day", [1, None])
-def test_retime_fails_cleanly_without_results(tmp_path: Path, day: int | None) -> None:
+def test_retime_fails_cleanly_without_results(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    day: int | None,
+) -> None:
     (tmp_path / "2026" / "day_01").mkdir(parents=True)
 
     with pytest.raises(SystemExit):
         aoc.retime_days(tmp_path, 2026, day=day)
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"] == "results_missing"
 
 
 @pytest.mark.parametrize(

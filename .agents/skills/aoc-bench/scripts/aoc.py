@@ -631,11 +631,12 @@ def eval_script(
 ) -> dict:
     """Execute a candidate script in a subprocess and collect metrics.
 
-    Each part runs `warmup` unmeasured calls and then up to `runs` timed
-    calls, each against a freshly executed module, and reports the median
-    with an exact 95% confidence interval, mean, and minimum. Slow solutions
-    are capped at 3 runs (first call over 500 ms) or 1 run (any call over
-    2000 ms).
+    Each part runs `warmup` calls (discarded unless one exceeds 2000 ms, in
+    which case it becomes the sole sample) followed by up to `runs` timed
+    calls against freshly executed modules. Reports the median with an exact
+    95% confidence interval, mean, and minimum. Slow solutions are capped at
+    3 timed runs when the first timed call exceeds 500 ms and stop immediately
+    after any call exceeding 2000 ms.
     """
     if not script_path.is_file():
         fail("script_missing", f"Script not found at {script_path}")
@@ -711,6 +712,35 @@ def eval_script(
     }
 
 
+def _build_recorded_entry(
+    metrics: dict,
+    script_path: Path,
+    day_dir: Path,
+    wall_seconds: float | None = None,
+    attempts_p1: int | None = None,
+    attempts_p2: int | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Attach script path and run metadata to evaluated script metrics."""
+    resolved_script = script_path.resolve()
+    resolved_day_dir = day_dir.resolve()
+    entry = {
+        **metrics,
+        "script": str(resolved_script.relative_to(resolved_day_dir))
+        if resolved_script.is_relative_to(resolved_day_dir)
+        else str(script_path),
+    }
+    if wall_seconds is not None:
+        entry["wall_seconds"] = round(wall_seconds, 2)
+    if attempts_p1 is not None:
+        entry["attempts_part_1"] = attempts_p1
+    if attempts_p2 is not None:
+        entry["attempts_part_2"] = attempts_p2
+    if notes:
+        entry["notes"] = notes
+    return entry
+
+
 def record_phase(
     repo: Path,
     year: int,
@@ -748,22 +778,15 @@ def record_phase(
         expected_2=verified.get("2"),
         warmup=warmup,
     )
-    resolved_script = script_path.resolve()
-    resolved_day_dir = day_dir.resolve()
-    entry = {
-        **metrics,
-        "script": str(resolved_script.relative_to(resolved_day_dir))
-        if resolved_script.is_relative_to(resolved_day_dir)
-        else str(script_path),
-    }
-    if wall_seconds is not None:
-        entry["wall_seconds"] = round(wall_seconds, 2)
-    if attempts_p1 is not None:
-        entry["attempts_part_1"] = attempts_p1
-    if attempts_p2 is not None:
-        entry["attempts_part_2"] = attempts_p2
-    if notes:
-        entry["notes"] = notes
+    entry = _build_recorded_entry(
+        metrics,
+        script_path,
+        day_dir,
+        wall_seconds=wall_seconds,
+        attempts_p1=attempts_p1,
+        attempts_p2=attempts_p2,
+        notes=notes,
+    )
 
     run_entry = (
         results.setdefault("models", {})
@@ -787,17 +810,19 @@ def retime_days(
 ) -> dict:
     """Re-benchmark every recorded phase for one day or a whole year.
 
-    Rerun `record_phase` for each existing (model, effort, phase) entry so
-    timings and correctness are refreshed under the current harness, while
-    provider, wall time, attempts, and notes are carried over from the
-    existing entry. Verified answers and wrong submissions are untouched.
+    Validates all target files up front before mutating any results.json.
+    Evaluates each existing (model, effort, phase) entry under the current
+    harness while carrying over provider, wall time, attempts, and notes.
+    If evaluation fails (timeout, crash, or empty output), the previous
+    recorded entry is preserved and the error is reported in the summary.
+    Verified answers and wrong submissions are untouched.
 
     Args:
         repo: Path to the advent-of-code repository.
         year: Puzzle year to retime.
         day: Single day to retime, or None for every recorded day.
         runs: Timed runs per part.
-        warmup: Unmeasured warmup calls per part.
+        warmup: Warmup calls per part.
         timeout: Subprocess timeout in seconds per script.
 
     Returns:
@@ -814,53 +839,108 @@ def retime_days(
             fail("results_missing", f"No results.json found in {day_dir}.")
         targets = [(day, day_dir)]
     else:
-        targets = sorted(
-            (int(path.parent.name.removeprefix("day_")), path.parent)
-            for path in (repo / str(year)).glob("day_??/results.json")
-            if path.parent.name.removeprefix("day_").isdigit()
-        )
+        targets = []
+        # Rely on day_dir_path's zero-padded two-digit format (day_01..day_25).
+        for path in (repo / str(year)).glob("day_??/results.json"):
+            match = re.fullmatch(r"day_(\d{2})", path.parent.name, re.ASCII)
+            if match:
+                targets.append((int(match.group(1)), path.parent))
+        targets.sort()
         if not targets:
             fail("results_missing", f"No results.json files found for {year}.")
 
-    summary_days = []
+    # Validate every day's input and recorded script paths before writing.
+    day_plans: list[
+        tuple[int, Path, dict, list[tuple[str, str, str, Path, dict, dict]]]
+    ] = []
     for target_day, day_dir in targets:
+        input_path = day_dir / "input.txt"
+        if not input_path.is_file():
+            fail("input_missing", f"Input not found at {input_path}")
         results = load_results(day_dir, year, target_day)
-        entries = []
+        plan_entries: list[tuple[str, str, str, Path, dict, dict]] = []
         for model, efforts in results.get("models", {}).items():
             for effort, run_entry in efforts.items():
+                clean_effort = effort.strip().lower()
+                if not re.fullmatch(r"[a-z0-9_-]+", clean_effort):
+                    fail(
+                        "invalid_effort",
+                        f"Effort must match [a-z0-9_-]+, got {effort!r}.",
+                    )
                 for phase in ("initial", "refactored"):
                     existing = run_entry.get(phase)
                     if existing is None:
                         continue
-                    script = Path(existing["script"])
+                    raw_script = existing.get("script")
+                    if not isinstance(raw_script, str) or not raw_script.strip():
+                        fail(
+                            "script_missing",
+                            f"Missing script path for {year} day {target_day} "
+                            f"{model}/{effort}/{phase}.",
+                        )
+                    script = Path(raw_script)
                     script_path = script if script.is_absolute() else day_dir / script
-                    entry = record_phase(
-                        repo,
-                        year,
-                        target_day,
-                        model,
-                        effort,
-                        phase,
-                        script_path,
-                        runs=runs,
-                        timeout=timeout,
-                        provider=run_entry.get("provider"),
-                        wall_seconds=existing.get("wall_seconds"),
-                        attempts_p1=existing.get("attempts_part_1"),
-                        attempts_p2=existing.get("attempts_part_2"),
-                        notes=existing.get("notes"),
-                        warmup=warmup,
+                    if not script_path.is_file():
+                        fail("script_missing", f"Script not found at {script_path}")
+                    plan_entries.append(
+                        (model, effort, phase, script_path, run_entry, existing)
                     )
-                    entries.append(
-                        {
-                            "model": model,
-                            "effort": effort,
-                            "phase": phase,
-                            "total_runtime_ms": entry.get("total_runtime_ms"),
-                            "part_1_correct": entry.get("part_1", {}).get("correct"),
-                            "part_2_correct": entry.get("part_2", {}).get("correct"),
-                        }
-                    )
+        day_plans.append((target_day, day_dir, results, plan_entries))
+
+    summary_days = []
+    for target_day, day_dir, results, plan_entries in day_plans:
+        verified = results.get("verified_answers", {})
+        input_path = day_dir / "input.txt"
+        entries = []
+        dirty = False
+        for model, effort, phase, script_path, run_entry, existing in plan_entries:
+            metrics = eval_script(
+                script_path=script_path,
+                input_path=input_path,
+                part="both",
+                runs=runs,
+                timeout=timeout,
+                expected_1=verified.get("1"),
+                expected_2=verified.get("2"),
+                warmup=warmup,
+            )
+            if "error" in metrics:
+                entries.append(
+                    {
+                        "model": model,
+                        "effort": effort,
+                        "phase": phase,
+                        "total_runtime_ms": None,
+                        "part_1_correct": None,
+                        "part_2_correct": None,
+                        "error": metrics["error"],
+                    }
+                )
+                continue
+
+            entry = _build_recorded_entry(
+                metrics,
+                script_path,
+                day_dir,
+                wall_seconds=existing.get("wall_seconds"),
+                attempts_p1=existing.get("attempts_part_1"),
+                attempts_p2=existing.get("attempts_part_2"),
+                notes=existing.get("notes"),
+            )
+            run_entry[phase] = entry
+            dirty = True
+            entries.append(
+                {
+                    "model": model,
+                    "effort": effort,
+                    "phase": phase,
+                    "total_runtime_ms": entry.get("total_runtime_ms"),
+                    "part_1_correct": entry.get("part_1", {}).get("correct"),
+                    "part_2_correct": entry.get("part_2", {}).get("correct"),
+                }
+            )
+        if dirty:
+            save_results(day_dir, results)
         summary_days.append({"day": target_day, "entries": entries})
     return {"year": year, "days": summary_days}
 
