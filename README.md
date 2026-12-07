@@ -1,6 +1,6 @@
 # Advent of Code Evals
 
-Two-phase LLM evaluation archive on Advent of Code puzzles, comparing **Gemini 4 Neon** (`antigravity`, `thought_level: high`) and **Claude Opus 5.5** (`claudeAgent`, `effort: high`).
+Two-phase LLM evaluation archive on Advent of Code puzzles, comparing **Gemini 4 Neon** (`antigravity`, `thought_level: medium | high`) and **Claude Opus 5.5** (`claudeAgent`, `effort: high | xhigh`).
 
 ## Methodology
 
@@ -33,16 +33,30 @@ To re-benchmark every recorded script for a year under the current harness (pres
 | Day | Model | Effort | Initial (ms / LOC / Wall) | Refactored (ms / LOC / Wall) | Attempts (P1/P2) |
 | --- | --- | --- | --- | --- | --- |
 | 01 | Claude Opus 5.5 | `high` | 0.2194 ms / 53 / 30s | 0.2466 ms / 55 / 29s | 1 / 1 |
+| 01 | Claude Opus 5.5 | `xhigh` | 0.2277 ms / 57 / 72s | 0.1889 ms / 56 / 68s | 1 / 1 |
+| 01 | Gemini 4 Neon | `medium` | 0.2034 ms / 58 / 167s | 0.1805 ms / 58 / 95s | 1 / 1 |
 | 01 | Gemini 4 Neon | `high` | 0.2419 ms / 46 / 238s | 0.1739 ms / 75 / 129s | 1 / 1 |
 | 02 | Claude Opus 5.5 | `high` | 0.1094 ms / 49 / 44s | 0.0476 ms / 67 / 38s | 1 / 1 |
+| 02 | Claude Opus 5.5 | `xhigh` | 0.1144 ms / 70 / 102s | 0.0183 ms / 65 / 102s | 1 / 1 |
+| 02 | Gemini 4 Neon | `medium` | 0.0480 ms / 58 / 148s | 0.0226 ms / 70 / 128s | 1 / 1 |
 | 02 | Gemini 4 Neon | `high` | 0.0548 ms / 68 / 420s | 0.0110 ms / 72 / 323s | 1 / 1 |
 | 03 | Claude Opus 5.5 | `high` | 30.8434 ms / 64 / 65s | 12.5746 ms / 68 / 54s | 1 / 1 |
+| 03 | Claude Opus 5.5 | `xhigh` | 67.5076 ms / 65 / 159s | 12.7614 ms / 79 / 119s | 1 / 1 |
+| 03 | Gemini 4 Neon | `medium` | 39.0115 ms / 84 / 206s | 12.6258 ms / 102 / 179s | 1 / 1 |
 | 03 | Gemini 4 Neon | `high` | 43.4813 ms / 85 / 343s | 6.6662 ms / 167 / 491s | 1 / 1 |
 | 04 | Claude Opus 5.5 | `high` | 126.3144 ms / 86 / 74s | 3.4386 ms / 47 / 73s | 1 / 1 |
+| 04 | Claude Opus 5.5 | `xhigh` | 4.8713 ms / 46 / 154s | 2.8456 ms / 69 / 196s | 1 / 1 |
+| 04 | Gemini 4 Neon | `medium` | 19.3047 ms / 69 / 215s | 3.0640 ms / 76 / 137s | 1 / 1 |
 | 04 | Gemini 4 Neon | `high` | 17.8306 ms / 67 / 168s | 1.5133 ms / 146 / 484s | 1 / 1 |
 | 05 | Claude Opus 5.5 | `high` | 6.0832 ms / 83 / 48s | 4.5805 ms / 87 / 31s | 1 / 1 |
+| 05 | Claude Opus 5.5 | `xhigh` | 8.4817 ms / 95 / 108s | 4.7847 ms / 107 / 162s | 1 / 1 |
+| 05 | Gemini 4 Neon | `medium` | 5.9487 ms / 164 / 177s | 3.3891 ms / 266 / 227s | 1 / 1 |
 | 05 | Gemini 4 Neon | `high` | 5.5960 ms / 124 / 187s | 2.1670 ms / 251 / 434s | 1 / 1 |
 | 06 | Claude Opus 5.5 | `high` | 3.3903 ms / 126 / 74s | 2.2391 ms / 104 / 62s | 1 / 1 |
+| 06 | Claude Opus 5.5 | `xhigh` | 3.4622 ms / 135 / 105s | 1.9722 ms / 128 / 124s | 1 / 1 |
+| 06 | Gemini 4 Neon | `medium` | 4.1444 ms / 186 / 173s | 1.6440 ms / 240 / 143s | 1 / 1 |
 | 06 | Gemini 4 Neon | `high` | 11.0593 ms / 270 / 691s | 1.9623 ms / 306 / 378s | 1 / 1 |
 | 07 | Claude Opus 5.5 | `high` | 26.3947 ms / 151 / 110s | 35.6868 ms / 117 / 77s | 1 / 1 |
+| 07 | Claude Opus 5.5 | `xhigh` | 7.3947 ms / 206 / 261s | 2.3421 ms / 205 / 612s | 1 / 1 |
+| 07 | Gemini 4 Neon | `medium` | 11.7778 ms / 282 / 266s | 1.7407 ms / 314 / 255s | 1 / 1 |
 | 07 | Gemini 4 Neon | `high` | 8.8479 ms / 251 / 3283s | 2.3433 ms / 342 / 1906s | 1 / 1 |
