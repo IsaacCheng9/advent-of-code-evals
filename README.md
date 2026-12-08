@@ -34,10 +34,10 @@ To re-benchmark every recorded script for a year under the current harness (pres
 
 | Model | Effort | 1st-Try Pass | Refactored Geomean | Refactored Sum | Total Wall (Init + Ref) | Refactored LOC |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Claude Opus 5.5 | `high` | 14/14 | 2.11 ms | 58.81 ms | 13.5m (7.4m + 6.1m) | 545 |
-| Claude Opus 5.5 | `xhigh` | 14/14 | 1.16 ms | 24.91 ms | 39.1m (16.0m + 23.1m) | 709 |
-| Gemini 4 Neon | `medium` | 14/14 | 1.06 ms | 22.67 ms | 41.9m (22.5m + 19.4m) | 1,126 |
-| Gemini 4 Neon | `high` | 14/14 | 0.79 ms | 14.84 ms | 157.9m (88.8m + 69.1m) | 1,359 |
+| Claude Opus 5.5 | `high` | 16/16 | 1.16 ms | 58.83 ms | 22.2m (10.4m + 11.8m) | 610 |
+| Claude Opus 5.5 | `xhigh` | 16/16 | 0.68 ms | 24.93 ms | 46.7m (20.0m + 26.7m) | 780 |
+| Gemini 4 Neon | `medium` | 16/16 | 0.64 ms | 22.68 ms | 52.2m (29.4m + 22.8m) | 1,227 |
+| Gemini 4 Neon | `high` | 16/16 | 0.47 ms | 14.85 ms | 174.3m (96.2m + 78.1m) | 1,547 |
 
 ### Per-Day Refactored Runtime
 
@@ -52,6 +52,7 @@ Bold marks the fastest verified run on each day and any run whose summed per-par
 | 05 | 4.58 ms | 4.78 ms | 3.39 ms | **2.17 ms** |
 | 06 | 2.24 ms | 1.97 ms | **1.64 ms** | 1.96 ms |
 | 07 | 35.69 ms | 2.34 ms | **1.74 ms** | 2.34 ms |
+| 08 | 0.018 ms | 0.017 ms | 0.017 ms | **0.011 ms** |
 
 <details>
 <summary>Detailed Per-Day Metrics</summary>
@@ -88,5 +89,9 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 07 | Claude Opus 5.5 | `xhigh` | 7.39 | 2.34 | [2.32, 2.39] | 3.16x | 206 -> 205 | 4m 21s / 10m 12s |
 | 07 | Gemini 4 Neon | `medium` | 11.78 | 1.74 | [1.67, 2.00] | 6.77x | 282 -> 314 | 4m 26s / 4m 15s |
 | 07 | Gemini 4 Neon | `high` | 8.85 | 2.34 | [2.30, 2.47] | 3.78x | 251 -> 342 | 54m 43s / 31m 46s |
+| 08 | Claude Opus 5.5 | `high` | 0.025 | 0.018 | [0.0177, 0.0189] | 1.37x | 63 -> 65 | 2m 58s / 5m 44s |
+| 08 | Claude Opus 5.5 | `xhigh` | 0.031 | 0.017 | [0.0170, 0.0179] | 1.77x | 74 -> 71 | 3m 58s / 3m 40s |
+| 08 | Gemini 4 Neon | `medium` | 0.030 | 0.017 | [0.0165, 0.0186] | 1.71x | 102 -> 101 | 6m 53s / 3m 23s |
+| 08 | Gemini 4 Neon | `high` | 0.019 | 0.011 | [0.0109, 0.0127] | 1.62x | 117 -> 188 | 7m 25s / 9m 01s |
 
 </details>
