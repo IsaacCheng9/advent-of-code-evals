@@ -1026,21 +1026,33 @@ def _format_bound_ms(value: float) -> str:
     return f"{value:.1f}"
 
 
-def _phase_sum_ci(phase: dict | None) -> tuple[float, float] | None:
-    """Sum per-part exact 95% median CI endpoints for a phase when both exist."""
+def _expected_parts(results: dict) -> tuple[int, ...]:
+    """Return the verified puzzle part numbers for a day (1 only on finale days)."""
+    verified = results.get("verified_answers", {})
+    if isinstance(verified, dict) and "1" in verified and "2" not in verified:
+        return (1,)
+    return (1, 2)
+
+
+def _phase_sum_ci(
+    phase: dict | None, parts: tuple[int, ...] = (1, 2)
+) -> tuple[float, float] | None:
+    """Sum per-part exact 95% median CI endpoints for the expected parts."""
     if not isinstance(phase, dict):
         return None
-    ci1 = phase.get("part_1", {}).get("ci95_ms")
-    ci2 = phase.get("part_2", {}).get("ci95_ms")
-    if (
-        isinstance(ci1, list)
-        and isinstance(ci2, list)
-        and len(ci1) == 2
-        and len(ci2) == 2
-        and all(isinstance(v, (int, float)) for v in (*ci1, *ci2))
-    ):
-        return (float(ci1[0]) + float(ci2[0]), float(ci1[1]) + float(ci2[1]))
-    return None
+    lo_sum = 0.0
+    hi_sum = 0.0
+    for idx in parts:
+        ci = phase.get(f"part_{idx}", {}).get("ci95_ms")
+        if not (
+            isinstance(ci, list)
+            and len(ci) == 2
+            and all(isinstance(v, (int, float)) for v in ci)
+        ):
+            return None
+        lo_sum += float(ci[0])
+        hi_sum += float(ci[1])
+    return (lo_sum, hi_sum)
 
 
 def _format_sum_ci(bounds: tuple[float, float] | None) -> str:
@@ -1050,14 +1062,11 @@ def _format_sum_ci(bounds: tuple[float, float] | None) -> str:
     return f"[{_format_bound_ms(bounds[0])}, {_format_bound_ms(bounds[1])}]"
 
 
-def _phase_valid(phase: dict | None) -> bool:
-    """Return True when both parts of a recorded phase passed verification."""
+def _phase_valid(phase: dict | None, parts: tuple[int, ...] = (1, 2)) -> bool:
+    """Return True when every expected part of a recorded phase passed."""
     if not isinstance(phase, dict):
         return False
-    return (
-        phase.get("part_1", {}).get("correct") is True
-        and phase.get("part_2", {}).get("correct") is True
-    )
+    return all(phase.get(f"part_{idx}", {}).get("correct") is True for idx in parts)
 
 
 def _discover_year_results(repo: Path, year: int) -> list[tuple[int, dict]]:
@@ -1112,13 +1121,14 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
         has_ref_loc = False
 
         for _, results in day_results:
+            parts = _expected_parts(results)
             run_entry = results.get("models", {}).get(model, {}).get(effort)
             if not isinstance(run_entry, dict):
                 continue
             initial = run_entry.get("initial")
             refactored = run_entry.get("refactored")
             if isinstance(initial, dict):
-                for part_idx in (1, 2):
+                for part_idx in parts:
                     part_data = initial.get(f"part_{part_idx}")
                     if isinstance(part_data, dict):
                         total_parts += 1
@@ -1131,7 +1141,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
                     init_wall_sum += float(initial["wall_seconds"])
                     has_init_wall = True
             if isinstance(refactored, dict):
-                if _phase_valid(refactored):
+                if _phase_valid(refactored, parts):
                     rt = refactored.get("total_runtime_ms")
                     if isinstance(rt, (int, float)) and rt > 0:
                         ref_runtimes.append(float(rt))
@@ -1174,6 +1184,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
     matrix_align = ["---"] + ["---:"] * len(configs)
     matrix_rows: list[str] = []
     for day, results in day_results:
+        parts = _expected_parts(results)
         day_runtimes: dict[tuple[str, str], float] = {}
         day_bounds: dict[tuple[str, str], tuple[float, float] | None] = {}
         day_cells: dict[tuple[str, str], str] = {}
@@ -1187,11 +1198,11 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
             rt = ref.get("total_runtime_ms")
             if not isinstance(rt, (int, float)):
                 day_cells[config] = "-"
-            elif not _phase_valid(ref):
+            elif not _phase_valid(ref, parts):
                 day_cells[config] = f"{_format_ms(float(rt))} (fail)"
             else:
                 day_runtimes[config] = float(rt)
-                day_bounds[config] = _phase_sum_ci(ref)
+                day_bounds[config] = _phase_sum_ci(ref, parts)
                 day_cells[config] = _format_ms(float(rt))
 
         fastest = min(day_runtimes.values()) if day_runtimes else None
@@ -1225,18 +1236,19 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
     # the detailed table needs an Attempts column.
     show_attempts = False
     for _, results in day_results:
+        parts = _expected_parts(results)
         for model, effort in configs:
             run_entry = results.get("models", {}).get(model, {}).get(effort)
             if not isinstance(run_entry, dict):
                 continue
             ini = run_entry.get("initial")
             ref = run_entry.get("refactored")
-            if isinstance(ini, dict):
-                a1 = ini.get("attempts_part_1")
-                a2 = ini.get("attempts_part_2")
-                if a1 not in (None, 1) or a2 not in (None, 1) or not _phase_valid(ini):
-                    show_attempts = True
-            if isinstance(ref, dict) and not _phase_valid(ref):
+            if isinstance(ini, dict) and (
+                any(ini.get(f"attempts_part_{idx}") not in (None, 1) for idx in parts)
+                or not _phase_valid(ini, parts)
+            ):
+                show_attempts = True
+            if isinstance(ref, dict) and not _phase_valid(ref, parts):
                 show_attempts = True
 
     detail_headers = [
@@ -1257,6 +1269,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
 
     detail_rows: list[str] = []
     for day, results in day_results:
+        parts = _expected_parts(results)
         for model, effort in configs:
             run_entry = results.get("models", {}).get(model, {}).get(effort)
             if not isinstance(run_entry, dict):
@@ -1282,7 +1295,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
                 if isinstance(ref.get("total_runtime_ms"), (int, float))
                 else None
             )
-            ref_bounds = _format_sum_ci(_phase_sum_ci(ref))
+            ref_bounds = _format_sum_ci(_phase_sum_ci(ref, parts))
             ini_loc = ini.get("lines") if isinstance(ini.get("lines"), int) else None
             ref_loc = ref.get("lines") if isinstance(ref.get("lines"), int) else None
             loc_str = (

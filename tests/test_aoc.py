@@ -741,6 +741,92 @@ def test_render_year_summary_flags_failed_refactors_and_shows_retries(
     assert "| 2 / 1 |" in markdown
 
 
+def test_render_year_summary_handles_part_one_only_finale_day(
+    tmp_path: Path,
+) -> None:
+    def _make_finale_phase(
+        runtime_ms: float,
+        ci95_ms: list[float],
+        lines: int,
+        wall_seconds: float,
+        *,
+        include_attempts: bool = False,
+    ) -> dict:
+        entry: dict = {
+            "script": "model/effort/phase.py",
+            "part_1": {
+                "answer": "42",
+                "runtime_ms": runtime_ms,
+                "runs": 20,
+                "ci95_ms": ci95_ms,
+                "correct": True,
+            },
+            "part_2": {
+                "answer": None,
+                "runtime_ms": 0.0,
+                "runs": 20,
+                "ci95_ms": None,
+            },
+            "total_runtime_ms": runtime_ms,
+            "lines": lines,
+            "ruff_issues": 0,
+            "wall_seconds": wall_seconds,
+        }
+        if include_attempts:
+            entry["attempts_part_1"] = 1
+        return entry
+
+    day_dir = aoc.day_dir_path(tmp_path, 2026, 12)
+    day_dir.mkdir(parents=True, exist_ok=True)
+    aoc.save_results(
+        day_dir,
+        {
+            "year": 2026,
+            "day": 12,
+            "verified_answers": {"1": "42"},
+            "wrong_submissions": {"1": [], "2": []},
+            "models": {
+                "claude-opus-5-5": {
+                    "high": {
+                        "initial": _make_finale_phase(
+                            20.0, [19.0, 21.0], 100, 60.0, include_attempts=True
+                        ),
+                        "refactored": _make_finale_phase(10.0, [9.5, 10.5], 90, 40.0),
+                    },
+                    "xhigh": {
+                        "initial": _make_finale_phase(
+                            22.0, [21.0, 23.0], 110, 70.0, include_attempts=True
+                        ),
+                        "refactored": _make_finale_phase(10.8, [10.2, 11.4], 95, 50.0),
+                    },
+                },
+                "gemini-4-neon": {
+                    "high": {
+                        "initial": _make_finale_phase(
+                            30.0, [29.0, 31.0], 120, 80.0, include_attempts=True
+                        ),
+                        "refactored": _make_finale_phase(15.0, [14.5, 15.5], 105, 60.0),
+                    }
+                },
+            },
+        },
+    )
+
+    markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
+
+    assert day_count == 1
+    assert config_count == 3
+    assert "| Claude Opus 5.5 | `high` | 1/1 | 10.00 ms | 10.00 ms |" in markdown
+    assert "| Claude Opus 5.5 | `xhigh` | 1/1 | 10.80 ms | 10.80 ms |" in markdown
+    assert "| Gemini 4 Neon | `high` | 1/1 | 15.00 ms | 15.00 ms |" in markdown
+    assert "(fail)" not in markdown
+    assert "| 12 | **10.00 ms** | **10.80 ms** | 15.00 ms |" in markdown
+    assert "[9.50, 10.50]" in markdown
+    assert "[10.20, 11.40]" in markdown
+    assert "[14.50, 15.50]" in markdown
+    assert "Attempts (P1/P2)" not in markdown
+
+
 def test_update_readme_summary_replaces_section_and_preserves_siblings(
     tmp_path: Path,
 ) -> None:
