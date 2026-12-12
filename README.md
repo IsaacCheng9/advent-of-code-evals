@@ -34,10 +34,10 @@ To re-benchmark every recorded script for a year under the current harness (pres
 
 | Model | Effort | 1st-Try Pass | Refactored Geomean | Refactored Sum | Total Wall (Init + Ref) | Refactored LOC |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Claude Opus 5.5 | `high` | 22/22 | 3.46 ms | 359.3 ms | 41.9m (21.7m + 20.2m) | 1,203 |
-| Claude Opus 5.5 | `xhigh` | 22/22 | 2.26 ms | 313.2 ms | 87.5m (43.6m + 43.8m) | 1,348 |
-| Gemini 4 Neon | `medium` | 22/22 | 1.24 ms | 82.80 ms | 89.3m (51.0m + 38.3m) | 2,600 |
-| Gemini 4 Neon | `high` | 22/22 | 1.02 ms | 76.90 ms | 247.5m (123.0m + 124.4m) | 3,093 |
+| Claude Opus 5.5 | `high` | 23/23 | 4.85 ms | 555.1 ms | 45.9m (24.1m + 21.8m) | 1,388 |
+| Claude Opus 5.5 | `xhigh` | 23/23 | 3.24 ms | 486.2 ms | 96.1m (48.8m + 47.3m) | 1,523 |
+| Gemini 4 Neon | `medium` | 23/23 | 1.80 ms | 193.8 ms | 97.5m (57.0m + 40.6m) | 2,812 |
+| Gemini 4 Neon | `high` | 23/23 | 1.24 ms | 88.42 ms | 267.8m (130.8m + 137.0m) | 3,643 |
 
 ### Per-Day Refactored Runtime
 
@@ -56,6 +56,7 @@ Bold marks the fastest verified run on each day and any run whose summed per-par
 | 09 | 53.63 ms | 36.34 ms | 18.40 ms | **13.79 ms** |
 | 10 | 225.7 ms | 232.8 ms | **41.21 ms** | 47.44 ms |
 | 11 | 21.19 ms | 19.14 ms | **0.51 ms** | 0.82 ms |
+| 12 | 195.8 ms | 173.0 ms | 111.0 ms | **11.52 ms** |
 
 <details>
 <summary>Detailed Per-Day Metrics</summary>
@@ -108,5 +109,9 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 11 | Claude Opus 5.5 | `xhigh` | 90.43 | 19.14 | [19.01, 19.28] | 4.73x | 141 -> 131 | 5m 34s / 3m 49s |
 | 11 | Gemini 4 Neon | `medium` | 65.98 | 0.51 | [0.495, 0.536] | 130.0x | 251 -> 385 | 4m 12s / 3m 58s |
 | 11 | Gemini 4 Neon | `high` | 25.55 | 0.82 | [0.799, 0.851] | 31.0x | 233 -> 244 | 10m 37s / 11m 34s |
+| 12 | Claude Opus 5.5 | `high` | 269.0 | 195.8 | [194.6, 197.4] | 1.37x | 166 -> 185 | 2m 22s / 1m 36s |
+| 12 | Claude Opus 5.5 | `xhigh` | 198.6 | 173.0 | [172.3, 174.5] | 1.15x | 183 -> 175 | 5m 08s / 3m 27s |
+| 12 | Gemini 4 Neon | `medium` | 262.0 | 111.0 | [110.5, 111.7] | 2.36x | 147 -> 212 | 6m 02s / 2m 15s |
+| 12 | Gemini 4 Neon | `high` | 164.4 | 11.52 | [11.40, 11.61] | 14.3x | 285 -> 550 | 7m 46s / 12m 33s |
 
 </details>
