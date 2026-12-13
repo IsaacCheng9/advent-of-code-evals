@@ -904,3 +904,264 @@ def test_parser_summary_defaults() -> None:
     assert args.year == 2026
     assert args.write is False
     assert args.readme is None
+
+
+def test_benchmark_configs_cover_all_six_active_tiers() -> None:
+    configs = [
+        (cfg.model, cfg.model_dir, cfg.effort, cfg.provider, cfg.option_key)
+        for cfg in aoc.BENCHMARK_CONFIGS
+    ]
+
+    assert configs == [
+        ("claude-opus-5-5", "claude_opus_5_5", "medium", "claudeAgent", "effort"),
+        ("claude-opus-5-5", "claude_opus_5_5", "high", "claudeAgent", "effort"),
+        ("claude-opus-5-5", "claude_opus_5_5", "xhigh", "claudeAgent", "effort"),
+        ("gemini-4-neon", "gemini_4_neon", "medium", "antigravity", "thought_level"),
+        ("gemini-4-neon", "gemini_4_neon", "high", "antigravity", "thought_level"),
+        ("gemini-4-neon", "gemini_4_neon", "xhigh", "antigravity", "thought_level"),
+    ]
+
+
+def test_extract_part_one_text_splits_before_part_two_header() -> None:
+    problem = (
+        "--- Day 1: Example ---\n\n"
+        "Solve part one.\n\n"
+        "--- Part Two ---\n\n"
+        "Secret part two text.\n"
+    )
+
+    assert aoc.extract_part_one_text(problem) == (
+        "--- Day 1: Example ---\n\nSolve part one.\n"
+    )
+
+
+def test_extract_part_one_text_keeps_part_one_only_and_inline_mentions() -> None:
+    problem = (
+        "\n--- Day 1: Solo ---\n\nNo split on inline --- Part Two --- mention.\n\n"
+    )
+
+    assert aoc.extract_part_one_text(problem) == (
+        "--- Day 1: Solo ---\n\nNo split on inline --- Part Two --- mention.\n"
+    )
+    assert aoc.extract_part_one_text("   \n\n") == ""
+
+
+def test_prepare_part1_single_day_skips_existing_unless_forced(
+    tmp_path: Path,
+) -> None:
+    day1_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+    day2_dir = aoc.day_dir_path(tmp_path, 2026, 2)
+    day1_dir.mkdir(parents=True)
+    day2_dir.mkdir(parents=True)
+    (day1_dir / "problem.txt").write_text(
+        "--- Day 1 ---\n\nPart 1 body.\n\n--- Part Two ---\n\nPart 2 body.\n",
+        encoding="utf-8",
+    )
+    (day2_dir / "problem.txt").write_text(
+        "--- Day 2 ---\n\nDay 2 body.\n",
+        encoding="utf-8",
+    )
+
+    first = aoc.prepare_part1(tmp_path, 2026, day=1)
+
+    part1_path = day1_dir / "problem_part1.txt"
+    assert first == {
+        "year": 2026,
+        "days": [
+            {
+                "day": 1,
+                "problem_part1_path": str(part1_path),
+                "status": "written",
+                "stripped_part_two": True,
+            }
+        ],
+    }
+    assert part1_path.read_text(encoding="utf-8") == "--- Day 1 ---\n\nPart 1 body.\n"
+    assert not (day2_dir / "problem_part1.txt").exists()
+
+    part1_path.write_text("sentinel\n", encoding="utf-8")
+    skipped = aoc.prepare_part1(tmp_path, 2026, day=1)
+
+    assert skipped == {
+        "year": 2026,
+        "days": [
+            {
+                "day": 1,
+                "problem_part1_path": str(part1_path),
+                "status": "skipped",
+            }
+        ],
+    }
+    assert part1_path.read_text(encoding="utf-8") == "sentinel\n"
+
+    forced = aoc.prepare_part1(tmp_path, 2026, day=1, force=True)
+
+    assert forced["days"][0]["status"] == "written"
+    assert forced["days"][0]["stripped_part_two"] is True
+    assert part1_path.read_text(encoding="utf-8") == "--- Day 1 ---\n\nPart 1 body.\n"
+
+
+def test_prepare_part1_whole_year_handles_part_one_only_and_bogus_dirs(
+    tmp_path: Path,
+) -> None:
+    day1_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+    day2_dir = aoc.day_dir_path(tmp_path, 2026, 2)
+    day1_dir.mkdir(parents=True)
+    day2_dir.mkdir(parents=True)
+    (day1_dir / "problem.txt").write_text(
+        "--- Day 1 ---\n\nP1.\n\n--- Part Two ---\n\nP2.\n",
+        encoding="utf-8",
+    )
+    (day2_dir / "problem.txt").write_text(
+        "--- Day 2 ---\n\nOnly part one.\n",
+        encoding="utf-8",
+    )
+    # Non-numeric and non-ASCII day directories must be skipped cleanly.
+    for bogus in ("day_ab", "day_\u00b2\u00b3"):
+        bogus_dir = tmp_path / "2026" / bogus
+        bogus_dir.mkdir(parents=True)
+        (bogus_dir / "problem.txt").write_text("ignore\n", encoding="utf-8")
+
+    result = aoc.prepare_part1(tmp_path, 2026)
+
+    assert result["year"] == 2026
+    assert [entry["day"] for entry in result["days"]] == [1, 2]
+    assert result["days"][0]["status"] == "written"
+    assert result["days"][0]["stripped_part_two"] is True
+    assert result["days"][1]["status"] == "written"
+    assert result["days"][1]["stripped_part_two"] is False
+    assert (day1_dir / "problem_part1.txt").read_text(
+        encoding="utf-8"
+    ) == "--- Day 1 ---\n\nP1.\n"
+    assert (day2_dir / "problem_part1.txt").read_text(
+        encoding="utf-8"
+    ) == "--- Day 2 ---\n\nOnly part one.\n"
+
+
+@pytest.mark.parametrize("day", [1, None])
+def test_prepare_part1_fails_cleanly_when_problem_missing(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    day: int | None,
+) -> None:
+    (tmp_path / "2026" / "day_01").mkdir(parents=True)
+
+    with pytest.raises(SystemExit):
+        aoc.prepare_part1(tmp_path, 2026, day=day)
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"] == "problem_missing"
+
+
+def test_prepare_part1_validates_all_days_before_writing(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    day1_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+    day2_dir = aoc.day_dir_path(tmp_path, 2026, 2)
+    day1_dir.mkdir(parents=True)
+    day2_dir.mkdir(parents=True)
+    (day1_dir / "problem.txt").write_text("--- Day 1 ---\n\nP1.\n", encoding="utf-8")
+    # Day 2 is a recorded day missing problem.txt, so nothing should be written.
+    aoc.save_results(
+        day2_dir,
+        {
+            "year": 2026,
+            "day": 2,
+            "verified_answers": {"1": "1"},
+            "wrong_submissions": {"1": [], "2": []},
+            "models": {},
+        },
+    )
+
+    with pytest.raises(SystemExit):
+        aoc.prepare_part1(tmp_path, 2026)
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"] == "problem_missing"
+    assert not (day1_dir / "problem_part1.txt").exists()
+
+
+def test_parser_prepare_part1_defaults_and_flags() -> None:
+    default_args = aoc.build_parser().parse_args(["prepare-part1", "--year", "2026"])
+    assert default_args.year == 2026
+    assert default_args.day is None
+    assert default_args.force is False
+
+    flagged_args = aoc.build_parser().parse_args(
+        ["prepare-part1", "--year", "2026", "--day", "7", "--force"]
+    )
+    assert flagged_args.year == 2026
+    assert flagged_args.day == 7
+    assert flagged_args.force is True
+
+
+def test_render_year_summary_orders_all_six_configs_with_partial_coverage(
+    tmp_path: Path,
+) -> None:
+    def _pair(init_ms: float, ref_ms: float, lines: int) -> dict:
+        return {
+            "initial": _make_summary_entry(
+                runtime_ms=init_ms, lines=lines, wall_seconds=30.0
+            ),
+            "refactored": _make_summary_entry(
+                runtime_ms=ref_ms, lines=lines, wall_seconds=30.0
+            ),
+        }
+
+    # Insert models and efforts out of order to verify deterministic sorting.
+    _write_summary_day(
+        tmp_path,
+        1,
+        {
+            "gemini-4-neon": {
+                "xhigh": _pair(2.0, 1.0, 100),
+                "medium": _pair(4.0, 3.0, 80),
+                "high": _pair(3.0, 2.0, 90),
+            },
+            "claude-opus-5-5": {
+                "xhigh": _pair(6.0, 4.0, 70),
+                "medium": _pair(8.0, 6.0, 50),
+                "high": _pair(7.0, 5.0, 60),
+            },
+        },
+    )
+    # Day 2 omits the newly added Opus medium and Gemini xhigh configs.
+    _write_summary_day(
+        tmp_path,
+        2,
+        {
+            "claude-opus-5-5": {
+                "high": _pair(7.0, 5.0, 60),
+                "xhigh": _pair(6.0, 4.0, 70),
+            },
+            "gemini-4-neon": {
+                "medium": _pair(4.0, 3.0, 80),
+                "high": _pair(3.0, 2.0, 90),
+            },
+        },
+    )
+
+    markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
+
+    assert day_count == 2
+    assert config_count == 6
+    expected_leaderboard_prefixes = [
+        "| Claude Opus 5.5 | `medium` | 2/2 | 6.00 ms | 6.00 ms |",
+        "| Claude Opus 5.5 | `high` | 4/4 | 5.00 ms | 10.00 ms |",
+        "| Claude Opus 5.5 | `xhigh` | 4/4 | 4.00 ms | 8.00 ms |",
+        "| Gemini 4 Neon | `medium` | 4/4 | 3.00 ms | 6.00 ms |",
+        "| Gemini 4 Neon | `high` | 4/4 | 2.00 ms | 4.00 ms |",
+        "| Gemini 4 Neon | `xhigh` | 2/2 | 1.00 ms | 1.00 ms |",
+    ]
+    positions = [markdown.index(prefix) for prefix in expected_leaderboard_prefixes]
+    assert positions == sorted(positions)
+    assert (
+        "| Day | Opus `medium` | Opus `high` | Opus `xhigh` "
+        "| Gemini `medium` | Gemini `high` | Gemini `xhigh` |" in markdown
+    )
+    assert (
+        "| 01 | 6.00 ms | 5.00 ms | 4.00 ms | 3.00 ms | 2.00 ms | **1.00 ms** |"
+        in markdown
+    )
+    assert "| 02 | - | 5.00 ms | 4.00 ms | 3.00 ms | **2.00 ms** | - |" in markdown

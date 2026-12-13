@@ -1,23 +1,27 @@
 ---
 name: aoc-bench
 description: >
-  Run a two-phase Advent of Code model benchmark comparing Gemini 4 Neon and
-  Claude Opus 5.5 (via claudeAgent) at a configurable effort tier (default
-  high) on a puzzle day. Fetches the problem and input, dispatches isolated
-  delegates for initial working solutions (Part 1 then Part 2), verifies
-  answers centrally against AoC, runs a fresh refactoring pass per (model,
-  effort) run, records timings and hygiene metrics in results.json, and
-  archives both initial.py and refactored.py. Use when the user asks to run,
-  benchmark, or archive an Advent of Code day.
-argument-hint: "[DAY] [--year YYYY] [--effort EFFORT]"
+  Run a two-phase Advent of Code model benchmark comparing Claude Opus 5.5
+  (via claudeAgent at medium, high, and xhigh) and Gemini 4 Neon (via
+  antigravity at medium, high, and xhigh) on a puzzle day. Supports fresh days
+  (fetching problem and input, verifying against AoC) and offline backfills of
+  already-solved days (regenerating problem_part1.txt locally without Part 2
+  leakage and grading against verified_answers in results.json). Dispatches
+  isolated delegates for initial working solutions (Part 1 then Part 2) and a
+  fresh refactoring pass per (model, effort) run, records timings and hygiene
+  metrics in results.json, and archives both initial.py and refactored.py. Use
+  when the user asks to run, benchmark, backfill, or archive an Advent of Code
+  day.
+argument-hint: "[DAY] [--year YYYY] [--effort medium|high|xhigh]"
 ---
 
 # Advent of Code Model Benchmark
 
-Run a controlled two-phase benchmark comparing **Gemini 4 Neon** (`antigravity`,
-`thought_level: <effort>`) and **Claude Opus 5.5** (`claudeAgent`,
-`effort: <effort>`) on an Advent of Code puzzle, archiving both `initial.py` and
-`refactored.py` per `(model, effort)` run in the local solutions repository.
+Run a controlled two-phase benchmark comparing **Claude Opus 5.5**
+(`claudeAgent`, `effort: medium | high | xhigh`) and **Gemini 4 Neon**
+(`antigravity`, `thought_level: medium | high | xhigh`) on an Advent of Code
+puzzle, archiving both `initial.py` and `refactored.py` per `(model, effort)`
+run in the local solutions repository.
 
 ## Constants
 
@@ -30,16 +34,22 @@ Run a controlled two-phase benchmark comparing **Gemini 4 Neon** (`antigravity`,
 - Layout and schema: solutions live under `<day_dir>/<model_dir>/<effort>/`
   (snake_case `<model_dir>`, lowercase `<effort>` matching the API option value)
   and metrics are keyed as `models.<model>.<effort>` in `results.json`
-- Default `<effort>`: `high` (override when running an alternative tier such as
-  `xhigh`)
-- Models (API `model` ID → snake_case `<model_dir>`):
-  - `gemini-4-neon` (`gemini_4_neon`) – `providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`, `options: {"thought_level": "<effort>"}`
-  - `claude-opus-5-5` (`claude_opus_5_5`) – `providerInstanceId: "claudeAgent"`, `model: "claude-opus-5-5"`, `options: {"effort": "<effort>"}`
+- Canonical benchmark matrix (`BENCHMARK_CONFIGS` in `aoc.py` – 6 active
+  `(model, effort)` configurations):
+  - `claude-opus-5-5` (`claude_opus_5_5`) – `providerInstanceId: "claudeAgent"`,
+    `model: "claude-opus-5-5"`, `options: {"effort": "<effort>"}` for `<effort>`
+    in `medium`, `high`, `xhigh`
+  - `gemini-4-neon` (`gemini_4_neon`) – `providerInstanceId: "antigravity"`,
+    `model: "gemini-4-neon"`, `options: {"thought_level": "<effort>"}` for
+    `<effort>` in `medium`, `high`, `xhigh`
+- Default single-tier `<effort>`: `high` (override with `medium` or `xhigh`, or
+  run the full 6-config matrix)
 
 ## Guardrails
 
 - **Coordinator owns all AoC HTTP traffic** – subagents never fetch from or
-  submit to `adventofcode.com`
+  submit to `adventofcode.com`; on backfills of already-solved days, the
+  coordinator stays completely offline too
 - **No cross-model peeking or Part 2 leakage** – Part 1 subagents read only
   `<day_dir>/problem_part1.txt`, `<day_dir>/input.txt`, and their own
   `<day_dir>/<model_dir>/<effort>/` folder (never `problem.txt`, `results.json`,
@@ -54,7 +64,9 @@ Run a controlled two-phase benchmark comparing **Gemini 4 Neon** (`antigravity`,
 - **Never overwrite `initial.py` during Phase 2** – Phase 2 writes exclusively
   to `refactored.py`
 
-## Stage 0: Fetch Puzzle and Check Auth
+## Stage 0: Fetch Puzzle or Prepare Offline Backfill
+
+### Fresh Day
 
 Run:
 
@@ -71,18 +83,37 @@ If this returns `auth_required` or `cookie_missing`:
    any temporary secret file if still present.
 3. Re-run `aoc.py fetch`.
 
+### Backfilling Already-Solved Days
+
+When `<day_dir>/problem.txt`, `<day_dir>/input.txt`, and `verified_answers` in
+`<day_dir>/results.json` already exist (for example when adding a new `(model,
+effort)` configuration such as `claude-opus-5-5/medium` or
+`gemini-4-neon/xhigh`), do **not** call `aoc.py fetch` or submit to
+`adventofcode.com`. Instead, regenerate `<day_dir>/problem_part1.txt` offline
+from `<day_dir>/problem.txt`:
+
+```bash
+uv run python .agents/skills/aoc-bench/scripts/aoc.py prepare-part1 --year <YEAR> [--day <DAY>] [--force]
+```
+
+`prepare-part1` splits `problem.txt` before the standalone `--- Part Two ---`
+header (or keeps the whole text if no Part Two header exists), preventing Part
+2 leakage to Part 1 delegates without touching `adventofcode.com`. It skips
+existing `problem_part1.txt` files unless `--force` is passed.
+
 Ensure `orchestrator_capabilities` has been called once in this thread before
 calling `delegate_task`. Create `<day_dir>/<model_dir>/<effort>` for each
-`(model, effort)` run (by default `<day_dir>/gemini_4_neon/high` and
-`<day_dir>/claude_opus_5_5/high`).
+`(model, effort)` configuration being run (for example
+`claude_opus_5_5/{medium,high,xhigh}` and `gemini_4_neon/{medium,high,xhigh}`).
 
 ## Stage 1: Phase 1 – Initial Working Solutions
 
 ### Part 1
 
-Dispatch both models in parallel with `delegate_task` (`mode: "async"`,
-`isolation: "shared"`, `role: "implementation"`). Note the start timestamp for
-each delegate so wall-clock duration can be recorded.
+Dispatch target `(model, effort)` configurations in parallel with
+`delegate_task` (`mode: "async"`, `isolation: "shared"`,
+`role: "implementation"`). Note the start timestamp for each delegate so
+wall-clock duration can be recorded.
 
 Prompt template for Part 1:
 
@@ -103,23 +134,34 @@ Prompt template for Part 1:
 
 When a delegate finishes Part 1:
 
-1. Run `aoc.py eval --script <day_dir>/<model_dir>/<effort>/initial.py --input <day_dir>/input.txt --part 1`.
-2. If Part 1 is not yet verified, submit via
+1. Run `aoc.py eval --script <day_dir>/<model_dir>/<effort>/initial.py --input <day_dir>/input.txt --part 1` (pass `--expected-1 <PART1_ANSWER>` when `verified_answers["1"]` is already known).
+2. If Part 1 is not yet verified in `results.json`, submit via
    `aoc.py submit --part 1 --answer <val>`.
    - If `correct`, `aoc.py` refreshes `problem.txt` with Part 2 automatically;
-     immediately launch that model's Part 2 delegate.
+     immediately launch that configuration's Part 2 delegate (unless this is a
+     Part 1-only finale day).
    - If `wrong`, record the attempt and AoC hint (`too_high`/`too_low`); let the
-     other model finish or give the failing model one follow-up `delegate_task`
-     with the hint (respecting `wait_seconds` before re-submitting).
-3. Once Part 1 is verified, grade the other model locally against the confirmed
-   answer. If its first attempt is wrong, give it one follow-up `delegate_task`
-   saying its answer was incorrect (plus `too_high`/`too_low` if comparable)
-   before moving it to Part 2.
+     other configurations finish or give the failing configuration one follow-up
+     `delegate_task` with the hint (respecting `wait_seconds` before
+     re-submitting).
+3. When `verified_answers["1"]` is already in `results.json` (on backfills or
+   for subsequent configurations on a fresh day), grade locally against
+   `verified_answers["1"]` without submitting to AoC. If a configuration's first
+   attempt is wrong, give it one follow-up `delegate_task` saying its answer was
+   incorrect (plus `too_high`/`too_low` if numeric and comparable) before moving
+   it to Part 2.
 
 ### Part 2
 
-As soon as a model passes Part 1 and `problem.txt` has Part 2 unlocked, launch a
-new `delegate_task` for that model (`mode: "async"`, `isolation: "shared"`,
+Skip this subsection on **Part 1-only finale days** (such as Day 12, where
+`results.json`'s `verified_answers` has only key `"1"` and the `--- Part Two ---`
+section in `problem.txt` is story text with no puzzle answer): keep
+`part_two(text: str)` returning `None`, record Phase 1 with `--attempts-p1 <n1>`
+only (omitting `--attempts-p2`), and move straight to Stage 2.
+
+On standard two-part days, as soon as a configuration passes Part 1 and
+`problem.txt` has Part 2 unlocked, launch a new `delegate_task` for that
+configuration (`mode: "async"`, `isolation: "shared"`,
 `role: "implementation"`):
 
 > Solve Advent of Code <YEAR> Day <DAY> Part 2.
@@ -135,8 +177,10 @@ new `delegate_task` for that model (`mode: "async"`, `isolation: "shared"`,
 > against any Part 2 examples in `problem.txt`, run it on `input.txt`, and
 > report your Part 2 answer and approach.
 
-Verify the first Part 2 candidate via `eval --part both` and `submit --part 2`,
-then grade the slower model locally (allowing one retry if wrong).
+Verify the first Part 2 candidate via `eval --part both` and `submit --part 2`
+when `verified_answers["2"]` is not yet known; on backfills and for remaining
+configurations once verified, grade locally against `verified_answers["2"]`
+(allowing one retry if wrong).
 
 `eval` and `record` run 1 warmup plus 20 timed iterations per part by default
 (`--warmup`, `--runs`), executing the script as a fresh module every time and
@@ -178,7 +222,8 @@ prescriptive style checklist:
 > `<day_dir>/<model_dir>/<effort>/refactored.py`, preserving the
 > `part_one(text: str)` and `part_two(text: str)` interface. Verify against
 > `<day_dir>/input.txt` that `part_one` returns `<PART1_ANSWER>` and `part_two`
-> returns `<PART2_ANSWER>`, and briefly summarise what you changed and why.
+> returns `<PART2_ANSWER>` (or `None` on Part 1-only finale days), and briefly
+> summarise what you changed and why.
 
 When each Phase 2 delegate finishes, verify and log it:
 
@@ -201,8 +246,9 @@ give one fix delegate if requested) rather than overwriting `initial.py`.
    runtime (ms), line count, and `ruff` diagnostics.
 2. Add brief, concrete observations contrasting their algorithms, style, and
    whether Phase 2 genuinely improved readability/speed or over-engineered it.
-3. Remove the temporary `<day_dir>/problem_part1.txt` (since `problem.txt` now
-   contains both parts), refresh `README.md` via
+3. Remove the temporary `<day_dir>/problem_part1.txt` once all target
+   configurations for the day are complete (since `problem.txt` already contains
+   the full statement), refresh `README.md` via
    `uv run python .agents/skills/aoc-bench/scripts/aoc.py summary --year <YEAR> --write`,
    then commit the day's files in the repository using conventional commits
    (e.g. `feat: Add 2026 day 01 benchmark solutions`), without pushing unless the
