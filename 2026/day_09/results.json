@@ -148,6 +148,75 @@
           "ruff_issues": 0,
           "wall_seconds": 334.0
         }
+      },
+      "medium": {
+        "provider": "claudeAgent",
+        "initial": {
+          "script": "claude_opus_5_5/medium/initial.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 137.005,
+            "ci95_ms": [
+              136.6251,
+              137.6959
+            ],
+            "mean_ms": 137.6084,
+            "min_ms": 136.4391,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 44.6691,
+            "ci95_ms": [
+              40.7684,
+              46.1511
+            ],
+            "mean_ms": 44.3548,
+            "min_ms": 40.378,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 181.6741,
+          "lines": 233,
+          "non_empty_lines": 209,
+          "ruff_issues": 0,
+          "wall_seconds": 84.02,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "claude_opus_5_5/medium/refactored.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 105.0691,
+            "ci95_ms": [
+              104.865,
+              105.9175
+            ],
+            "mean_ms": 105.3843,
+            "min_ms": 104.5015,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 42.9121,
+            "ci95_ms": [
+              42.3786,
+              43.176
+            ],
+            "mean_ms": 42.7807,
+            "min_ms": 41.6835,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 147.9812,
+          "lines": 276,
+          "non_empty_lines": 236,
+          "ruff_issues": 0,
+          "wall_seconds": 142.0
+        }
       }
     },
     "gemini-4-neon": {
@@ -287,6 +356,75 @@
           "non_empty_lines": 370,
           "ruff_issues": 0,
           "wall_seconds": 277.0
+        }
+      },
+      "xhigh": {
+        "provider": "antigravity",
+        "initial": {
+          "script": "gemini_4_neon/xhigh/initial.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 9.602,
+            "ci95_ms": [
+              9.5862,
+              9.6752
+            ],
+            "mean_ms": 9.6285,
+            "min_ms": 9.5709,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 26.4424,
+            "ci95_ms": [
+              23.2725,
+              28.5725
+            ],
+            "mean_ms": 26.3026,
+            "min_ms": 22.5677,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 36.0444,
+          "lines": 388,
+          "non_empty_lines": 330,
+          "ruff_issues": 0,
+          "wall_seconds": 1486.8,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "gemini_4_neon/xhigh/refactored.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 4.4141,
+            "ci95_ms": [
+              4.3537,
+              4.5007
+            ],
+            "mean_ms": 4.4469,
+            "min_ms": 4.294,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 7.3218,
+            "ci95_ms": [
+              7.3156,
+              7.3438
+            ],
+            "mean_ms": 7.329,
+            "min_ms": 7.2948,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 11.7359,
+          "lines": 563,
+          "non_empty_lines": 487,
+          "ruff_issues": 0,
+          "wall_seconds": 1531.41
         }
       }
     }
