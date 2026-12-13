@@ -2,8 +2,9 @@
 name: aoc-bench
 description: >
   Run a two-phase Advent of Code model benchmark comparing Claude Opus 5.5
-  (via claudeAgent at medium, high, and xhigh) and Gemini 4 Neon (via
-  antigravity at medium, high, and xhigh) on a puzzle day. Supports fresh days
+  (via claudeAgent at medium, high, and xhigh), Gemini 4 Neon (via
+  antigravity at medium, high, and xhigh), and GPT-6.3 Astra (via codex at
+  high) on a puzzle day. Supports fresh days
   (fetching problem and input, verifying against AoC) and offline backfills of
   already-solved days (regenerating problem_part1.txt locally without Part 2
   leakage and grading against verified_answers in results.json). Dispatches
@@ -18,10 +19,11 @@ argument-hint: "[DAY] [--year YYYY] [--effort medium|high|xhigh]"
 # Advent of Code Model Benchmark
 
 Run a controlled two-phase benchmark comparing **Claude Opus 5.5**
-(`claudeAgent`, `effort: medium | high | xhigh`) and **Gemini 4 Neon**
-(`antigravity`, `thought_level: medium | high | xhigh`) on an Advent of Code
-puzzle, archiving both `initial.py` and `refactored.py` per `(model, effort)`
-run in the local solutions repository.
+(`claudeAgent`, `effort: medium | high | xhigh`), **Gemini 4 Neon**
+(`antigravity`, `thought_level: medium | high | xhigh`), and **GPT-6.3 Astra**
+(`codex`, `reasoningEffort: high`) on an Advent of Code puzzle, archiving both
+`initial.py` and `refactored.py` per `(model, effort)` run in the local
+solutions repository.
 
 ## Constants
 
@@ -34,7 +36,7 @@ run in the local solutions repository.
 - Layout and schema: solutions live under `<day_dir>/<model_dir>/<effort>/`
   (snake_case `<model_dir>`, lowercase `<effort>` matching the API option value)
   and metrics are keyed as `models.<model>.<effort>` in `results.json`
-- Canonical benchmark matrix (`BENCHMARK_CONFIGS` in `aoc.py` – 6 active
+- Canonical benchmark matrix (`BENCHMARK_CONFIGS` in `aoc.py` – 7 active
   `(model, effort)` configurations):
   - `claude-opus-5-5` (`claude_opus_5_5`) – `providerInstanceId: "claudeAgent"`,
     `model: "claude-opus-5-5"`, `options: {"effort": "<effort>"}` for `<effort>`
@@ -42,8 +44,11 @@ run in the local solutions repository.
   - `gemini-4-neon` (`gemini_4_neon`) – `providerInstanceId: "antigravity"`,
     `model: "gemini-4-neon"`, `options: {"thought_level": "<effort>"}` for
     `<effort>` in `medium`, `high`, `xhigh`
+  - `gpt-6.3-astra` (`gpt_6_3_astra`) – `providerInstanceId: "codex"`,
+    `model: "gpt-6.3-astra"`, `options: {"reasoningEffort": "high"}` (directory
+    `gpt_6_3_astra/high`)
 - Default single-tier `<effort>`: `high` (override with `medium` or `xhigh`, or
-  run the full 6-config matrix)
+  run the full 7-config matrix)
 
 ## Guardrails
 
@@ -104,7 +109,8 @@ existing `problem_part1.txt` files unless `--force` is passed.
 Ensure `orchestrator_capabilities` has been called once in this thread before
 calling `delegate_task`. Create `<day_dir>/<model_dir>/<effort>` for each
 `(model, effort)` configuration being run (for example
-`claude_opus_5_5/{medium,high,xhigh}` and `gemini_4_neon/{medium,high,xhigh}`).
+`claude_opus_5_5/{medium,high,xhigh}`, `gemini_4_neon/{medium,high,xhigh}`,
+and `gpt_6_3_astra/high`).
 
 ## Stage 1: Phase 1 – Initial Working Solutions
 

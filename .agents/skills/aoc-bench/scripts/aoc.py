@@ -30,6 +30,7 @@ DEFAULT_EVAL_WARMUP = 1
 MODEL_LABELS: dict[str, tuple[str, str]] = {
     "claude-opus-5-5": ("Claude Opus 5.5", "Opus"),
     "gemini-4-neon": ("Gemini 4 Neon", "Gemini"),
+    "gpt-6.3-astra": ("GPT-6.3 Astra", "Astra"),
 }
 EFFORT_ORDER: dict[str, int] = {
     "low": 0,
@@ -93,6 +94,13 @@ BENCHMARK_CONFIGS: tuple[BenchmarkConfig, ...] = (
         effort="xhigh",
         provider="antigravity",
         option_key="thought_level",
+    ),
+    BenchmarkConfig(
+        model="gpt-6.3-astra",
+        model_dir="gpt_6_3_astra",
+        effort="high",
+        provider="codex",
+        option_key="reasoningEffort",
     ),
 )
 
