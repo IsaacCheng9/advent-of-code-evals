@@ -13,6 +13,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -37,6 +38,65 @@ EFFORT_ORDER: dict[str, int] = {
     "xhigh": 3,
     "max": 4,
 }
+
+
+@dataclass(frozen=True, slots=True)
+class BenchmarkConfig:
+    """Canonical configuration for a single (model, effort) benchmark run."""
+
+    model: str
+    model_dir: str
+    effort: str
+    provider: str
+    option_key: str
+
+
+BENCHMARK_CONFIGS: tuple[BenchmarkConfig, ...] = (
+    BenchmarkConfig(
+        model="claude-opus-5-5",
+        model_dir="claude_opus_5_5",
+        effort="medium",
+        provider="claudeAgent",
+        option_key="effort",
+    ),
+    BenchmarkConfig(
+        model="claude-opus-5-5",
+        model_dir="claude_opus_5_5",
+        effort="high",
+        provider="claudeAgent",
+        option_key="effort",
+    ),
+    BenchmarkConfig(
+        model="claude-opus-5-5",
+        model_dir="claude_opus_5_5",
+        effort="xhigh",
+        provider="claudeAgent",
+        option_key="effort",
+    ),
+    BenchmarkConfig(
+        model="gemini-4-neon",
+        model_dir="gemini_4_neon",
+        effort="medium",
+        provider="antigravity",
+        option_key="thought_level",
+    ),
+    BenchmarkConfig(
+        model="gemini-4-neon",
+        model_dir="gemini_4_neon",
+        effort="high",
+        provider="antigravity",
+        option_key="thought_level",
+    ),
+    BenchmarkConfig(
+        model="gemini-4-neon",
+        model_dir="gemini_4_neon",
+        effort="xhigh",
+        provider="antigravity",
+        option_key="thought_level",
+    ),
+)
+
+PART_TWO_HEADER_RE = re.compile(r"(?m)^--- Part Two ---\s*$")
 
 
 def median_ci95(sorted_values: list[float]) -> list[float] | None:
@@ -464,6 +524,114 @@ def fetch_day(repo: Path, year: int, day: int, refresh: bool = False) -> dict:
         "known_answers": results["verified_answers"],
         "input_bytes": input_path.stat().st_size,
     }
+
+
+def extract_part_one_text(problem_text: str) -> str:
+    """Return only the Part 1 statement from a combined problem.txt string.
+
+    Splits before a standalone `--- Part Two ---` header line when present, or
+    keeps the whole statement when no Part Two header exists.
+
+    Args:
+        problem_text: Raw contents of a cached `problem.txt` file.
+
+    Returns:
+        Trimmed Part 1 text terminated with a single trailing newline, or an
+        empty string when `problem_text` is blank.
+    """
+    match = PART_TWO_HEADER_RE.search(problem_text)
+    part_one = problem_text[: match.start()] if match is not None else problem_text
+    cleaned = part_one.strip()
+    return f"{cleaned}\n" if cleaned else ""
+
+
+def prepare_part1(
+    repo: Path,
+    year: int,
+    day: int | None = None,
+    force: bool = False,
+) -> dict:
+    """Generate problem_part1.txt locally from cached problem.txt files.
+
+    Validates every target `problem.txt` file up front before writing anything.
+    Existing `problem_part1.txt` files are left untouched unless `force` is
+    True.
+
+    Args:
+        repo: Path to the advent-of-code repository.
+        year: Puzzle year to prepare.
+        day: Single day to prepare, or None for every day in the year.
+        force: Overwrite existing `problem_part1.txt` files when True.
+
+    Returns:
+        A summary dict listing each day's path, status (`written` or
+        `skipped`), and whether a Part Two header was stripped.
+    """
+    if day is not None:
+        day_dir = day_dir_path(repo, year, day)
+        if not (day_dir / "problem.txt").is_file():
+            fail(
+                "problem_missing",
+                f"Problem file not found at {day_dir / 'problem.txt'}.",
+            )
+        targets = [(day, day_dir)]
+    else:
+        targets = []
+        year_dir = repo / str(year)
+        if year_dir.is_dir():
+            for path in year_dir.glob("day_??"):
+                match = re.fullmatch(r"day_(\d{2})", path.name, re.ASCII)
+                if (
+                    match
+                    and path.is_dir()
+                    and (
+                        (path / "problem.txt").is_file()
+                        or (path / "results.json").is_file()
+                    )
+                ):
+                    targets.append((int(match.group(1)), path))
+        targets.sort()
+        if not targets:
+            fail("problem_missing", f"No problem.txt files found for {year}.")
+
+    # Validate every target problem.txt before writing any file.
+    day_plans: list[tuple[int, Path, str | None, bool]] = []
+    for target_day, day_dir in targets:
+        problem_path = day_dir / "problem.txt"
+        if not problem_path.is_file():
+            fail("problem_missing", f"Problem file not found at {problem_path}.")
+        part1_path = day_dir / "problem_part1.txt"
+        if part1_path.is_file() and not force:
+            day_plans.append((target_day, part1_path, None, False))
+            continue
+        problem_text = problem_path.read_text(encoding="utf-8")
+        part1_text = extract_part_one_text(problem_text)
+        if not part1_text:
+            fail("problem_empty", f"Problem file is empty at {problem_path}.")
+        stripped = PART_TWO_HEADER_RE.search(problem_text) is not None
+        day_plans.append((target_day, part1_path, part1_text, stripped))
+
+    summary_days: list[dict[str, object]] = []
+    for target_day, part1_path, part1_text, stripped in day_plans:
+        if part1_text is None:
+            summary_days.append(
+                {
+                    "day": target_day,
+                    "problem_part1_path": str(part1_path),
+                    "status": "skipped",
+                }
+            )
+            continue
+        part1_path.write_text(part1_text, encoding="utf-8")
+        summary_days.append(
+            {
+                "day": target_day,
+                "problem_part1_path": str(part1_path),
+                "status": "written",
+                "stripped_part_two": stripped,
+            }
+        )
+    return {"year": year, "days": summary_days}
 
 
 def parse_wait_seconds(text: str) -> int | None:
@@ -1427,6 +1595,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Re-download input.txt even if already cached.",
     )
 
+    p_prep = sub.add_parser(
+        "prepare-part1",
+        help="Generate problem_part1.txt locally from cached problem.txt.",
+    )
+    p_prep.add_argument("--year", type=int, default=default_year)
+    p_prep.add_argument(
+        "--day",
+        type=int,
+        default=None,
+        help="Prepare a single day (default: every day in the year).",
+    )
+    p_prep.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite existing problem_part1.txt files.",
+    )
+
     p_sub = sub.add_parser("submit", help="Submit an answer to AoC.")
     p_sub.add_argument("--year", type=int, default=default_year)
     p_sub.add_argument("--day", type=int, default=default_day)
@@ -1504,6 +1689,8 @@ def main() -> None:
     args = build_parser().parse_args()
     if args.command == "fetch":
         out = fetch_day(args.repo, args.year, args.day, refresh=args.refresh)
+    elif args.command == "prepare-part1":
+        out = prepare_part1(args.repo, args.year, day=args.day, force=args.force)
     elif args.command == "submit":
         out = submit_answer(
             args.repo,
