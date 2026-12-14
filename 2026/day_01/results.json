@@ -566,6 +566,75 @@
           "ruff_issues": 0,
           "wall_seconds": 81.0
         }
+      },
+      "medium": {
+        "provider": "codex",
+        "initial": {
+          "script": "gpt_6_3_astra/medium/initial.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0862,
+            "ci95_ms": [
+              0.0853,
+              0.0887
+            ],
+            "mean_ms": 0.0886,
+            "min_ms": 0.0847,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.1,
+            "ci95_ms": [
+              0.0964,
+              0.1068
+            ],
+            "mean_ms": 0.1017,
+            "min_ms": 0.0913,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.1862,
+          "lines": 14,
+          "non_empty_lines": 10,
+          "ruff_issues": 0,
+          "wall_seconds": 56.0,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "gpt_6_3_astra/medium/refactored.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0895,
+            "ci95_ms": [
+              0.0884,
+              0.0904
+            ],
+            "mean_ms": 0.0898,
+            "min_ms": 0.088,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.0896,
+            "ci95_ms": [
+              0.0888,
+              0.0903
+            ],
+            "mean_ms": 0.0896,
+            "min_ms": 0.0876,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.1791,
+          "lines": 15,
+          "non_empty_lines": 11,
+          "ruff_issues": 0,
+          "wall_seconds": 42.0
+        }
       }
     }
   }
