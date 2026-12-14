@@ -102,6 +102,13 @@ BENCHMARK_CONFIGS: tuple[BenchmarkConfig, ...] = (
         provider="codex",
         option_key="reasoningEffort",
     ),
+    BenchmarkConfig(
+        model="gpt-6.3-astra",
+        model_dir="gpt_6_3_astra",
+        effort="xhigh",
+        provider="codex",
+        option_key="reasoningEffort",
+    ),
 )
 
 PART_TWO_HEADER_RE = re.compile(r"(?m)^--- Part Two ---\s*$")
