@@ -497,6 +497,75 @@
           "ruff_issues": 0,
           "wall_seconds": 282.0
         }
+      },
+      "xhigh": {
+        "provider": "codex",
+        "initial": {
+          "script": "gpt_6_3_astra/xhigh/initial.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 2.8615,
+            "ci95_ms": [
+              2.8433,
+              2.8908
+            ],
+            "mean_ms": 2.8681,
+            "min_ms": 2.7974,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 1.4404,
+            "ci95_ms": [
+              1.4342,
+              1.4496
+            ],
+            "mean_ms": 1.4419,
+            "min_ms": 1.4208,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 4.3019,
+          "lines": 23,
+          "non_empty_lines": 17,
+          "ruff_issues": 0,
+          "wall_seconds": 115.0,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "gpt_6_3_astra/xhigh/refactored.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 0.8938,
+            "ci95_ms": [
+              0.8795,
+              0.9063
+            ],
+            "mean_ms": 0.8977,
+            "min_ms": 0.8727,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 0.5638,
+            "ci95_ms": [
+              0.5584,
+              0.5744
+            ],
+            "mean_ms": 0.5691,
+            "min_ms": 0.5545,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 1.4576,
+          "lines": 45,
+          "non_empty_lines": 35,
+          "ruff_issues": 0,
+          "wall_seconds": 433.0
+        }
       }
     }
   }
