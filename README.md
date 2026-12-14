@@ -1,6 +1,6 @@
 # Advent of Code Evals
 
-Two-phase LLM evaluation archive on Advent of Code puzzles, comparing **Gemini 4 Neon** (`antigravity`, `thought_level: medium | high | xhigh`) and **Claude Opus 5.5** (`claudeAgent`, `effort: medium | high | xhigh`).
+Two-phase LLM evaluation archive on Advent of Code puzzles, comparing **Gemini 4 Neon** (`antigravity`, `thought_level: medium | high | xhigh`), **Claude Opus 5.5** (`claudeAgent`, `effort: medium | high | xhigh`), and **GPT-6.3 Astra** (`codex`, `reasoningEffort: high`).
 
 ## Methodology
 

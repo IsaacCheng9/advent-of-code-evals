@@ -906,7 +906,7 @@ def test_parser_summary_defaults() -> None:
     assert args.readme is None
 
 
-def test_benchmark_configs_cover_all_six_active_tiers() -> None:
+def test_benchmark_configs_cover_all_seven_active_tiers() -> None:
     configs = [
         (cfg.model, cfg.model_dir, cfg.effort, cfg.provider, cfg.option_key)
         for cfg in aoc.BENCHMARK_CONFIGS
@@ -919,7 +919,11 @@ def test_benchmark_configs_cover_all_six_active_tiers() -> None:
         ("gemini-4-neon", "gemini_4_neon", "medium", "antigravity", "thought_level"),
         ("gemini-4-neon", "gemini_4_neon", "high", "antigravity", "thought_level"),
         ("gemini-4-neon", "gemini_4_neon", "xhigh", "antigravity", "thought_level"),
+        ("gpt-6.3-astra", "gpt_6_3_astra", "high", "codex", "reasoningEffort"),
     ]
+    for cfg in aoc.BENCHMARK_CONFIGS:
+        assert cfg.model in aoc.MODEL_LABELS
+        assert cfg.effort in aoc.EFFORT_ORDER
 
 
 def test_extract_part_one_text_splits_before_part_two_header() -> None:
@@ -1096,7 +1100,7 @@ def test_parser_prepare_part1_defaults_and_flags() -> None:
     assert flagged_args.force is True
 
 
-def test_render_year_summary_orders_all_six_configs_with_partial_coverage(
+def test_render_year_summary_orders_all_seven_configs_with_partial_coverage(
     tmp_path: Path,
 ) -> None:
     def _pair(init_ms: float, ref_ms: float, lines: int) -> dict:
@@ -1114,6 +1118,9 @@ def test_render_year_summary_orders_all_six_configs_with_partial_coverage(
         tmp_path,
         1,
         {
+            "gpt-6.3-astra": {
+                "high": _pair(2.5, 1.5, 85),
+            },
             "gemini-4-neon": {
                 "xhigh": _pair(2.0, 1.0, 100),
                 "medium": _pair(4.0, 3.0, 80),
@@ -1126,7 +1133,7 @@ def test_render_year_summary_orders_all_six_configs_with_partial_coverage(
             },
         },
     )
-    # Day 2 omits the newly added Opus medium and Gemini xhigh configs.
+    # Day 2 omits Opus medium, Gemini xhigh, and Astra high for partial coverage.
     _write_summary_day(
         tmp_path,
         2,
@@ -1145,7 +1152,7 @@ def test_render_year_summary_orders_all_six_configs_with_partial_coverage(
     markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
 
     assert day_count == 2
-    assert config_count == 6
+    assert config_count == 7
     expected_leaderboard_prefixes = [
         "| Claude Opus 5.5 | `medium` | 2/2 | 6.00 ms | 6.00 ms |",
         "| Claude Opus 5.5 | `high` | 4/4 | 5.00 ms | 10.00 ms |",
@@ -1153,15 +1160,18 @@ def test_render_year_summary_orders_all_six_configs_with_partial_coverage(
         "| Gemini 4 Neon | `medium` | 4/4 | 3.00 ms | 6.00 ms |",
         "| Gemini 4 Neon | `high` | 4/4 | 2.00 ms | 4.00 ms |",
         "| Gemini 4 Neon | `xhigh` | 2/2 | 1.00 ms | 1.00 ms |",
+        "| GPT-6.3 Astra | `high` | 2/2 | 1.50 ms | 1.50 ms |",
     ]
     positions = [markdown.index(prefix) for prefix in expected_leaderboard_prefixes]
     assert positions == sorted(positions)
     assert (
         "| Day | Opus `medium` | Opus `high` | Opus `xhigh` "
-        "| Gemini `medium` | Gemini `high` | Gemini `xhigh` |" in markdown
-    )
-    assert (
-        "| 01 | 6.00 ms | 5.00 ms | 4.00 ms | 3.00 ms | 2.00 ms | **1.00 ms** |"
+        "| Gemini `medium` | Gemini `high` | Gemini `xhigh` | Astra `high` |"
         in markdown
     )
-    assert "| 02 | - | 5.00 ms | 4.00 ms | 3.00 ms | **2.00 ms** | - |" in markdown
+    assert (
+        "| 01 | 6.00 ms | 5.00 ms | 4.00 ms | 3.00 ms | 2.00 ms "
+        "| **1.00 ms** | 1.50 ms |" in markdown
+    )
+    assert "| 02 | - | 5.00 ms | 4.00 ms | 3.00 ms | **2.00 ms** | - | - |" in markdown
+    assert "| 01 | GPT-6.3 Astra | `high` | 2.50 | 1.50 |" in markdown
