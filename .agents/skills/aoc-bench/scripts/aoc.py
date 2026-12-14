@@ -98,6 +98,13 @@ BENCHMARK_CONFIGS: tuple[BenchmarkConfig, ...] = (
     BenchmarkConfig(
         model="gpt-6.3-astra",
         model_dir="gpt_6_3_astra",
+        effort="medium",
+        provider="codex",
+        option_key="reasoningEffort",
+    ),
+    BenchmarkConfig(
+        model="gpt-6.3-astra",
+        model_dir="gpt_6_3_astra",
         effort="high",
         provider="codex",
         option_key="reasoningEffort",
