@@ -388,6 +388,38 @@
           "non_empty_lines": 54,
           "ruff_issues": 0,
           "wall_seconds": 137.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/medium/maintainable.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 1.7172,
+            "ci95_ms": [
+              1.7058,
+              1.754
+            ],
+            "mean_ms": 1.7308,
+            "min_ms": 1.6805,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 16.2623,
+            "ci95_ms": [
+              16.1411,
+              16.3607
+            ],
+            "mean_ms": 16.3616,
+            "min_ms": 15.9796,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 17.9795,
+          "lines": 102,
+          "non_empty_lines": 77,
+          "ruff_issues": 0,
+          "wall_seconds": 240.46
         }
       },
       "xhigh": {
@@ -457,6 +489,38 @@
           "non_empty_lines": 213,
           "ruff_issues": 0,
           "wall_seconds": 1141.4
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/xhigh/maintainable.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 1.7306,
+            "ci95_ms": [
+              1.7083,
+              1.745
+            ],
+            "mean_ms": 1.7325,
+            "min_ms": 1.695,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 1.2802,
+            "ci95_ms": [
+              1.2614,
+              1.306
+            ],
+            "mean_ms": 1.2871,
+            "min_ms": 1.2417,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 3.0108,
+          "lines": 98,
+          "non_empty_lines": 70,
+          "ruff_issues": 0,
+          "wall_seconds": 452.33
         }
       }
     },
