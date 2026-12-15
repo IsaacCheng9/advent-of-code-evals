@@ -287,6 +287,38 @@
           "non_empty_lines": 57,
           "ruff_issues": 0,
           "wall_seconds": 323.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/high/maintainable.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.054,
+            "ci95_ms": [
+              0.0533,
+              0.0547
+            ],
+            "mean_ms": 0.0549,
+            "min_ms": 0.0531,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0324,
+            "ci95_ms": [
+              0.0323,
+              0.0333
+            ],
+            "mean_ms": 0.0333,
+            "min_ms": 0.032,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0864,
+          "lines": 111,
+          "non_empty_lines": 81,
+          "ruff_issues": 0,
+          "wall_seconds": 114.0
         }
       },
       "medium": {
