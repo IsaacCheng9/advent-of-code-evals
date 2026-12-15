@@ -78,6 +78,38 @@
           "non_empty_lines": 307,
           "ruff_issues": 0,
           "wall_seconds": 238.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/medium/maintainable.py",
+          "part_1": {
+            "answer": "2202994580",
+            "runtime_ms": 0.1354,
+            "ci95_ms": [
+              0.1322,
+              0.14
+            ],
+            "mean_ms": 0.1429,
+            "min_ms": 0.1293,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "192020677947256",
+            "runtime_ms": 105.8629,
+            "ci95_ms": [
+              104.7298,
+              107.7778
+            ],
+            "mean_ms": 106.1998,
+            "min_ms": 102.1733,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 105.9983,
+          "lines": 273,
+          "non_empty_lines": 209,
+          "ruff_issues": 0,
+          "wall_seconds": 93.0
         }
       },
       "high": {
@@ -248,6 +280,38 @@
           "non_empty_lines": 289,
           "ruff_issues": 0,
           "wall_seconds": 632.05
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/xhigh/maintainable.py",
+          "part_1": {
+            "answer": "2202994580",
+            "runtime_ms": 0.16,
+            "ci95_ms": [
+              0.1591,
+              0.1612
+            ],
+            "mean_ms": 0.1703,
+            "min_ms": 0.1538,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "192020677947256",
+            "runtime_ms": 1.1426,
+            "ci95_ms": [
+              1.1214,
+              1.1688
+            ],
+            "mean_ms": 1.1628,
+            "min_ms": 1.0911,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 1.3026,
+          "lines": 388,
+          "non_empty_lines": 300,
+          "ruff_issues": 0,
+          "wall_seconds": 238.0
         }
       }
     },
