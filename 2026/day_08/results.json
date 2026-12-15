@@ -287,6 +287,38 @@
           "non_empty_lines": 76,
           "ruff_issues": 0,
           "wall_seconds": 203.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/medium/maintainable.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0094,
+            "ci95_ms": [
+              0.0091,
+              0.0096
+            ],
+            "mean_ms": 0.0095,
+            "min_ms": 0.0089,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0147,
+            "ci95_ms": [
+              0.0142,
+              0.0154
+            ],
+            "mean_ms": 0.0165,
+            "min_ms": 0.0135,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0241,
+          "lines": 146,
+          "non_empty_lines": 108,
+          "ruff_issues": 0,
+          "wall_seconds": 90.0
         }
       },
       "high": {
@@ -457,6 +489,38 @@
           "non_empty_lines": 137,
           "ruff_issues": 0,
           "wall_seconds": 463.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/xhigh/maintainable.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0098,
+            "ci95_ms": [
+              0.0096,
+              0.0103
+            ],
+            "mean_ms": 0.0101,
+            "min_ms": 0.0093,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0155,
+            "ci95_ms": [
+              0.0151,
+              0.0159
+            ],
+            "mean_ms": 0.0159,
+            "min_ms": 0.0147,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0253,
+          "lines": 178,
+          "non_empty_lines": 136,
+          "ruff_issues": 0,
+          "wall_seconds": 235.0
         }
       }
     },
