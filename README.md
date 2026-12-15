@@ -40,6 +40,7 @@ To re-benchmark every recorded script for a year under the current harness (pres
 | Gemini 4 Neon | `medium` | 23/23 | 1.80 ms | 193.8 ms | 97.5m (57.0m + 40.6m) | 2,812 |
 | Gemini 4 Neon | `high` | 23/23 | 1.24 ms | 88.42 ms | 267.8m (130.8m + 137.0m) | 3,643 |
 | Gemini 4 Neon | `xhigh` | 23/23 | 0.94 ms | 73.95 ms | 310.7m (133.2m + 177.5m) | 4,122 |
+| GPT-6.3 Astra | `medium` | 23/23 | 2.29 ms | 326.5 ms | 37.0m (20.9m + 16.1m) | 799 |
 | GPT-6.3 Astra | `high` | 23/23 | 1.86 ms | 194.4 ms | 80.9m (39.5m + 41.3m) | 970 |
 | GPT-6.3 Astra | `xhigh` | 23/23 | 1.91 ms | 296.9 ms | 121.7m (57.0m + 64.7m) | 924 |
 
@@ -47,20 +48,20 @@ To re-benchmark every recorded script for a year under the current harness (pres
 
 Bold marks the fastest verified run on each day and any run whose summed per-part 95% CI bounds overlap it.
 
-| Day | Opus `medium` | Opus `high` | Opus `xhigh` | Gemini `medium` | Gemini `high` | Gemini `xhigh` | Astra `high` | Astra `xhigh` |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 01 | **0.17 ms** | 0.25 ms | 0.19 ms | 0.18 ms | **0.17 ms** | **0.17 ms** | 0.18 ms | 0.18 ms |
-| 02 | 0.047 ms | 0.048 ms | 0.018 ms | 0.023 ms | **0.011 ms** | 0.012 ms | 0.021 ms | 0.021 ms |
-| 03 | 41.59 ms | 12.57 ms | 12.76 ms | 12.63 ms | 6.67 ms | **2.35 ms** | 8.71 ms | 12.20 ms |
-| 04 | 4.94 ms | 3.44 ms | 2.85 ms | 3.06 ms | 1.51 ms | **1.15 ms** | 1.60 ms | 1.46 ms |
-| 05 | 5.69 ms | 4.58 ms | 4.78 ms | 3.39 ms | 2.17 ms | **2.06 ms** | 4.65 ms | 4.27 ms |
-| 06 | 2.63 ms | 2.24 ms | 1.97 ms | 1.64 ms | 1.96 ms | **1.30 ms** | 2.13 ms | 2.04 ms |
-| 07 | 33.73 ms | 35.69 ms | 2.34 ms | 1.74 ms | 2.34 ms | **1.29 ms** | 2.49 ms | 1.64 ms |
-| 08 | 0.021 ms | 0.018 ms | 0.017 ms | 0.017 ms | 0.011 ms | **0.008 ms** | 0.011 ms | **0.007 ms** |
-| 09 | 148.0 ms | 53.63 ms | 36.34 ms | 18.40 ms | 13.79 ms | **11.74 ms** | 22.68 ms | 25.20 ms |
-| 10 | 307.5 ms | 225.7 ms | 232.8 ms | 41.21 ms | 47.44 ms | **35.90 ms** | 84.64 ms | 160.0 ms |
-| 11 | 81.85 ms | 21.19 ms | 19.14 ms | 0.51 ms | 0.82 ms | **0.42 ms** | 0.92 ms | 0.92 ms |
-| 12 | 481.0 ms | 195.8 ms | 173.0 ms | 111.0 ms | **11.52 ms** | 17.55 ms | 66.40 ms | 88.95 ms |
+| Day | Opus `medium` | Opus `high` | Opus `xhigh` | Gemini `medium` | Gemini `high` | Gemini `xhigh` | Astra `medium` | Astra `high` | Astra `xhigh` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 | **0.17 ms** | 0.25 ms | 0.19 ms | 0.18 ms | **0.17 ms** | **0.17 ms** | 0.18 ms | 0.18 ms | 0.18 ms |
+| 02 | 0.047 ms | 0.048 ms | 0.018 ms | 0.023 ms | **0.011 ms** | 0.012 ms | 0.021 ms | 0.021 ms | 0.021 ms |
+| 03 | 41.59 ms | 12.57 ms | 12.76 ms | 12.63 ms | 6.67 ms | **2.35 ms** | 12.67 ms | 8.71 ms | 12.20 ms |
+| 04 | 4.94 ms | 3.44 ms | 2.85 ms | 3.06 ms | 1.51 ms | **1.15 ms** | 4.21 ms | 1.60 ms | 1.46 ms |
+| 05 | 5.69 ms | 4.58 ms | 4.78 ms | 3.39 ms | 2.17 ms | **2.06 ms** | 4.91 ms | 4.65 ms | 4.27 ms |
+| 06 | 2.63 ms | 2.24 ms | 1.97 ms | 1.64 ms | 1.96 ms | **1.30 ms** | 2.14 ms | 2.13 ms | 2.04 ms |
+| 07 | 33.73 ms | 35.69 ms | 2.34 ms | 1.74 ms | 2.34 ms | **1.29 ms** | 2.08 ms | 2.49 ms | 1.64 ms |
+| 08 | 0.021 ms | 0.018 ms | 0.017 ms | 0.017 ms | 0.011 ms | **0.008 ms** | 0.010 ms | 0.011 ms | **0.007 ms** |
+| 09 | 148.0 ms | 53.63 ms | 36.34 ms | 18.40 ms | 13.79 ms | **11.74 ms** | 18.27 ms | 22.68 ms | 25.20 ms |
+| 10 | 307.5 ms | 225.7 ms | 232.8 ms | 41.21 ms | 47.44 ms | **35.90 ms** | 199.3 ms | 84.64 ms | 160.0 ms |
+| 11 | 81.85 ms | 21.19 ms | 19.14 ms | 0.51 ms | 0.82 ms | **0.42 ms** | 1.60 ms | 0.92 ms | 0.92 ms |
+| 12 | 481.0 ms | 195.8 ms | 173.0 ms | 111.0 ms | **11.52 ms** | 17.55 ms | 81.14 ms | 66.40 ms | 88.95 ms |
 
 <details>
 <summary>Detailed Per-Day Metrics</summary>
@@ -75,6 +76,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 01 | Gemini 4 Neon | `medium` | 0.20 | 0.18 | [0.176, 0.185] | 1.13x | 58 -> 58 | 2m 47s / 1m 35s |
 | 01 | Gemini 4 Neon | `high` | 0.24 | 0.17 | [0.169, 0.185] | 1.39x | 46 -> 75 | 3m 58s / 2m 09s |
 | 01 | Gemini 4 Neon | `xhigh` | 0.21 | 0.17 | [0.169, 0.175] | 1.23x | 48 -> 80 | 5m 32s / 5m 54s |
+| 01 | GPT-6.3 Astra | `medium` | 0.19 | 0.18 | [0.177, 0.181] | 1.04x | 14 -> 15 | 56s / 42s |
 | 01 | GPT-6.3 Astra | `high` | 0.18 | 0.18 | [0.182, 0.185] | 1.01x | 22 -> 43 | 1m 19s / 1m 05s |
 | 01 | GPT-6.3 Astra | `xhigh` | 0.17 | 0.18 | [0.180, 0.185] | 0.94x | 24 -> 31 | 1m 07s / 1m 21s |
 | 02 | Claude Opus 5.5 | `medium` | 0.11 | 0.047 | [0.0469, 0.0477] | 2.38x | 50 -> 59 | 39s / 30s |
@@ -83,6 +85,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 02 | Gemini 4 Neon | `medium` | 0.048 | 0.023 | [0.0224, 0.0228] | 2.12x | 58 -> 70 | 2m 28s / 2m 08s |
 | 02 | Gemini 4 Neon | `high` | 0.055 | 0.011 | [0.0109, 0.0112] | 4.98x | 68 -> 72 | 7m 00s / 5m 23s |
 | 02 | Gemini 4 Neon | `xhigh` | 0.060 | 0.012 | [0.0116, 0.0120] | 5.22x | 84 -> 113 | 7m 02s / 11m 03s |
+| 02 | GPT-6.3 Astra | `medium` | 0.075 | 0.021 | [0.0214, 0.0217] | 3.51x | 26 -> 36 | 1m 09s / 29s |
 | 02 | GPT-6.3 Astra | `high` | 0.077 | 0.021 | [0.0205, 0.0223] | 3.68x | 30 -> 38 | 1m 08s / 19s |
 | 02 | GPT-6.3 Astra | `xhigh` | 0.071 | 0.021 | [0.0210, 0.0216] | 3.34x | 35 -> 38 | 1m 42s / 1m 05s |
 | 03 | Claude Opus 5.5 | `medium` | 66.92 | 41.59 | [41.45, 41.79] | 1.61x | 62 -> 78 | 54s / 41s |
@@ -91,6 +94,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 03 | Gemini 4 Neon | `medium` | 39.01 | 12.63 | [12.47, 12.92] | 3.09x | 84 -> 102 | 3m 26s / 2m 59s |
 | 03 | Gemini 4 Neon | `high` | 43.48 | 6.67 | [6.66, 6.68] | 6.52x | 85 -> 167 | 5m 43s / 8m 11s |
 | 03 | Gemini 4 Neon | `xhigh` | 32.30 | 2.35 | [2.31, 2.37] | 13.7x | 109 -> 250 | 4m 03s / 11m 39s |
+| 03 | GPT-6.3 Astra | `medium` | 57.42 | 12.67 | [12.59, 12.84] | 4.53x | 42 -> 49 | 58s / 45s |
 | 03 | GPT-6.3 Astra | `high` | 13.20 | 8.71 | [8.69, 8.74] | 1.51x | 60 -> 72 | 1m 12s / 7m 13s |
 | 03 | GPT-6.3 Astra | `xhigh` | 57.83 | 12.20 | [12.11, 12.31] | 4.74x | 58 -> 67 | 1m 55s / 2m 10s |
 | 04 | Claude Opus 5.5 | `medium` | 28.71 | 4.94 | [4.86, 4.97] | 5.82x | 35 -> 39 | 46s / 2m 03s |
@@ -99,6 +103,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 04 | Gemini 4 Neon | `medium` | 19.30 | 3.06 | [3.04, 3.11] | 6.30x | 69 -> 76 | 3m 35s / 2m 17s |
 | 04 | Gemini 4 Neon | `high` | 17.83 | 1.51 | [1.49, 1.54] | 11.8x | 67 -> 146 | 2m 48s / 8m 04s |
 | 04 | Gemini 4 Neon | `xhigh` | 2.01 | 1.15 | [1.14, 1.17] | 1.75x | 81 -> 272 | 8m 04s / 19m 01s |
+| 04 | GPT-6.3 Astra | `medium` | 16.04 | 4.21 | [4.16, 4.32] | 3.81x | 21 -> 34 | 1m 02s / 53s |
 | 04 | GPT-6.3 Astra | `high` | 5.62 | 1.60 | [1.59, 1.62] | 3.51x | 38 -> 47 | 1m 23s / 4m 42s |
 | 04 | GPT-6.3 Astra | `xhigh` | 4.30 | 1.46 | [1.44, 1.48] | 2.95x | 23 -> 45 | 1m 55s / 7m 13s |
 | 05 | Claude Opus 5.5 | `medium` | 6.31 | 5.69 | [5.61, 5.72] | 1.11x | 68 -> 80 | 42s / 31s |
@@ -107,6 +112,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 05 | Gemini 4 Neon | `medium` | 5.95 | 3.39 | [3.32, 3.43] | 1.76x | 164 -> 266 | 2m 57s / 3m 47s |
 | 05 | Gemini 4 Neon | `high` | 5.60 | 2.17 | [2.16, 2.19] | 2.58x | 124 -> 251 | 3m 07s / 7m 14s |
 | 05 | Gemini 4 Neon | `xhigh` | 4.82 | 2.06 | [2.05, 2.09] | 2.34x | 153 -> 333 | 8m 28s / 17m 56s |
+| 05 | GPT-6.3 Astra | `medium` | 8.27 | 4.91 | [4.86, 4.94] | 1.69x | 49 -> 58 | 1m 18s / 39s |
 | 05 | GPT-6.3 Astra | `high` | 8.51 | 4.65 | [4.64, 4.68] | 1.83x | 53 -> 65 | 6m 28s / 45s |
 | 05 | GPT-6.3 Astra | `xhigh` | 8.54 | 4.27 | [4.22, 4.60] | 2.00x | 49 -> 63 | 4m 27s / 6m 33s |
 | 06 | Claude Opus 5.5 | `medium` | 3.39 | 2.63 | [2.48, 3.01] | 1.29x | 102 -> 106 | 1m 04s / 2m 03s |
@@ -115,6 +121,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 06 | Gemini 4 Neon | `medium` | 4.14 | 1.64 | [1.63, 1.73] | 2.52x | 186 -> 240 | 2m 53s / 2m 23s |
 | 06 | Gemini 4 Neon | `high` | 11.06 | 1.96 | [1.90, 2.11] | 5.64x | 270 -> 306 | 11m 31s / 6m 18s |
 | 06 | Gemini 4 Neon | `xhigh` | 3.07 | 1.30 | [1.26, 1.33] | 2.36x | 244 -> 278 | 8m 55s / 9m 33s |
+| 06 | GPT-6.3 Astra | `medium` | 3.00 | 2.14 | [2.11, 2.19] | 1.40x | 79 -> 79 | 1m 21s / 56s |
 | 06 | GPT-6.3 Astra | `high` | 3.11 | 2.13 | [2.09, 2.20] | 1.46x | 76 -> 75 | 2m 08s / 1m 19s |
 | 06 | GPT-6.3 Astra | `xhigh` | 2.88 | 2.04 | [2.00, 2.10] | 1.41x | 78 -> 81 | 2m 35s / 2m 18s |
 | 07 | Claude Opus 5.5 | `medium` | 18.23 | 33.73 | [33.59, 33.96] | 0.54x | 143 -> 103 | 2m 49s / 52s |
@@ -123,6 +130,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 07 | Gemini 4 Neon | `medium` | 11.78 | 1.74 | [1.67, 2.00] | 6.77x | 282 -> 314 | 4m 26s / 4m 15s |
 | 07 | Gemini 4 Neon | `high` | 8.85 | 2.34 | [2.30, 2.47] | 3.78x | 251 -> 342 | 54m 43s / 31m 46s |
 | 07 | Gemini 4 Neon | `xhigh` | 5.82 | 1.29 | [1.27, 1.33] | 4.52x | 257 -> 285 | 16m 14s / 15m 25s |
+| 07 | GPT-6.3 Astra | `medium` | 8.27 | 2.08 | [2.06, 2.16] | 3.97x | 86 -> 109 | 6m 48s / 6m 07s |
 | 07 | GPT-6.3 Astra | `high` | 11.83 | 2.49 | [2.45, 2.58] | 4.75x | 81 -> 83 | 2m 22s / 7m 24s |
 | 07 | GPT-6.3 Astra | `xhigh` | 7.48 | 1.64 | [1.62, 1.66] | 4.56x | 63 -> 77 | 3m 11s / 2m 44s |
 | 08 | Claude Opus 5.5 | `medium` | 0.026 | 0.021 | [0.0212, 0.0218] | 1.21x | 62 -> 64 | 2m 01s / 29s |
@@ -131,6 +139,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 08 | Gemini 4 Neon | `medium` | 0.030 | 0.017 | [0.0165, 0.0186] | 1.71x | 102 -> 101 | 6m 53s / 3m 23s |
 | 08 | Gemini 4 Neon | `high` | 0.019 | 0.011 | [0.0109, 0.0127] | 1.62x | 117 -> 188 | 7m 25s / 9m 01s |
 | 08 | Gemini 4 Neon | `xhigh` | 0.018 | 0.008 | [0.0076, 0.0085] | 2.28x | 143 -> 172 | 8m 40s / 7m 43s |
+| 08 | GPT-6.3 Astra | `medium` | 0.017 | 0.010 | [0.0095, 0.0101] | 1.72x | 31 -> 42 | 54s / 43s |
 | 08 | GPT-6.3 Astra | `high` | 0.018 | 0.011 | [0.0091, 0.0154] | 1.62x | 33 -> 50 | 6m 20s / 1m 17s |
 | 08 | GPT-6.3 Astra | `xhigh` | 0.017 | 0.007 | [0.0073, 0.0080] | 2.31x | 42 -> 54 | 2m 25s / 7m 26s |
 | 09 | Claude Opus 5.5 | `medium` | 181.7 | 148.0 | [147.2, 149.1] | 1.23x | 233 -> 276 | 1m 24s / 2m 22s |
@@ -139,6 +148,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 09 | Gemini 4 Neon | `medium` | 38.27 | 18.40 | [18.34, 18.48] | 2.08x | 258 -> 424 | 8m 58s / 4m 37s |
 | 09 | Gemini 4 Neon | `high` | 26.17 | 13.79 | [13.74, 13.89] | 1.90x | 533 -> 548 | 8m 08s / 16m 04s |
 | 09 | Gemini 4 Neon | `xhigh` | 36.04 | 11.74 | [11.67, 11.84] | 3.07x | 388 -> 563 | 24m 47s / 25m 31s |
+| 09 | GPT-6.3 Astra | `medium` | 36.29 | 18.27 | [18.11, 18.36] | 1.99x | 139 -> 115 | 1m 42s / 57s |
 | 09 | GPT-6.3 Astra | `high` | 37.14 | 22.68 | [22.61, 22.75] | 1.64x | 112 -> 120 | 2m 53s / 2m 11s |
 | 09 | GPT-6.3 Astra | `xhigh` | 94.65 | 25.20 | [25.13, 25.29] | 3.76x | 98 -> 111 | 5m 00s / 12m 01s |
 | 10 | Claude Opus 5.5 | `medium` | 439.9 | 307.5 | [306.4, 308.0] | 1.43x | 164 -> 188 | 5m 17s / 2m 17s |
@@ -147,6 +157,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 10 | Gemini 4 Neon | `medium` | 294.8 | 41.21 | [41.12, 41.37] | 7.15x | 336 -> 564 | 8m 22s / 6m 57s |
 | 10 | Gemini 4 Neon | `high` | 228.5 | 47.44 | [47.22, 47.72] | 4.82x | 456 -> 754 | 8m 03s / 18m 41s |
 | 10 | Gemini 4 Neon | `xhigh` | 284.9 | 35.90 | [35.77, 35.98] | 7.94x | 622 -> 811 | 16m 30s / 28m 52s |
+| 10 | GPT-6.3 Astra | `medium` | 338.9 | 199.3 | [198.1, 201.5] | 1.70x | 76 -> 89 | 1m 45s / 1m 07s |
 | 10 | GPT-6.3 Astra | `high` | 374.2 | 84.64 | [84.28, 85.33] | 4.42x | 99 -> 168 | 2m 35s / 5m 28s |
 | 10 | GPT-6.3 Astra | `xhigh` | 851.6 | 160.0 | [159.0, 163.2] | 5.32x | 120 -> 142 | 14m 55s / 10m 48s |
 | 11 | Claude Opus 5.5 | `medium` | 64.15 | 81.85 | [81.66, 82.17] | 0.78x | 95 -> 100 | 6m 21s / 48s |
@@ -155,6 +166,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 11 | Gemini 4 Neon | `medium` | 65.98 | 0.51 | [0.495, 0.536] | 130.0x | 251 -> 385 | 4m 12s / 3m 58s |
 | 11 | Gemini 4 Neon | `high` | 25.55 | 0.82 | [0.799, 0.851] | 31.0x | 233 -> 244 | 10m 37s / 11m 34s |
 | 11 | Gemini 4 Neon | `xhigh` | 1.14 | 0.42 | [0.419, 0.437] | 2.69x | 285 -> 354 | 13m 51s / 10m 32s |
+| 11 | GPT-6.3 Astra | `medium` | 2.28 | 1.60 | [1.58, 1.61] | 1.43x | 68 -> 62 | 1m 27s / 1m 10s |
 | 11 | GPT-6.3 Astra | `high` | 1.96 | 0.92 | [0.915, 0.928] | 2.13x | 65 -> 80 | 7m 03s / 6m 54s |
 | 11 | GPT-6.3 Astra | `xhigh` | 3.14 | 0.92 | [0.912, 0.930] | 3.43x | 64 -> 76 | 10m 16s / 2m 31s |
 | 12 | Claude Opus 5.5 | `medium` | 704.9 | 481.0 | [480.5, 481.8] | 1.47x | 151 -> 211 | 3m 57s / 1m 34s |
@@ -163,6 +175,7 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 12 | Gemini 4 Neon | `medium` | 262.0 | 111.0 | [110.5, 111.7] | 2.36x | 147 -> 212 | 6m 02s / 2m 15s |
 | 12 | Gemini 4 Neon | `high` | 164.4 | 11.52 | [11.40, 11.61] | 14.3x | 285 -> 550 | 7m 46s / 12m 33s |
 | 12 | Gemini 4 Neon | `xhigh` | 173.7 | 17.55 | [17.50, 17.78] | 9.90x | 406 -> 611 | 11m 05s / 14m 21s |
+| 12 | GPT-6.3 Astra | `medium` | 222.7 | 81.14 | [80.91, 81.61] | 2.74x | 93 -> 111 | 1m 34s / 1m 39s |
 | 12 | GPT-6.3 Astra | `high` | 139.1 | 66.40 | [66.22, 66.83] | 2.09x | 85 -> 129 | 4m 41s / 2m 43s |
 | 12 | GPT-6.3 Astra | `xhigh` | 213.0 | 88.95 | [88.80, 89.15] | 2.39x | 116 -> 139 | 7m 31s / 8m 31s |
 
