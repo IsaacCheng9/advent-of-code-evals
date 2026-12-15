@@ -388,6 +388,38 @@
           "non_empty_lines": 262,
           "ruff_issues": 0,
           "wall_seconds": 255.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/medium/maintainable.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 2.8508,
+            "ci95_ms": [
+              2.8167,
+              2.9117
+            ],
+            "mean_ms": 2.8875,
+            "min_ms": 2.7397,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 6.1575,
+            "ci95_ms": [
+              6.1352,
+              6.2003
+            ],
+            "mean_ms": 6.2234,
+            "min_ms": 6.0573,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 9.0083,
+          "lines": 238,
+          "non_empty_lines": 187,
+          "ruff_issues": 0,
+          "wall_seconds": 120.83
         }
       },
       "xhigh": {
@@ -457,6 +489,38 @@
           "non_empty_lines": 227,
           "ruff_issues": 0,
           "wall_seconds": 925.0
+        },
+        "maintainable": {
+          "script": "gemini_4_neon/xhigh/maintainable.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 1.7229,
+            "ci95_ms": [
+              1.7128,
+              1.7337
+            ],
+            "mean_ms": 1.7929,
+            "min_ms": 1.6664,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 4.0574,
+            "ci95_ms": [
+              3.9892,
+              4.1403
+            ],
+            "mean_ms": 4.0615,
+            "min_ms": 3.8638,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 5.7803,
+          "lines": 291,
+          "non_empty_lines": 237,
+          "ruff_issues": 0,
+          "wall_seconds": 565.78
         }
       }
     },
