@@ -180,3 +180,54 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 | 12 | GPT-6.3 Astra | `xhigh` | 213.0 | 88.95 | [88.80, 89.15] | 2.39x | 116 -> 139 | 7m 31s / 8m 31s |
 
 </details>
+
+## Refactoring Prompt Ablation: Maintainability vs Performance
+
+In the standard Phase 2 benchmark, Gemini 4 Neon (`high`) produces the fastest code on the leaderboard (1.24 ms geomean, 88.4 ms total across 12 days) at the cost of heavy verbosity: 3,643 LOC compared to 1,388 LOC for Claude Opus 5.5 (`high`) and 970 LOC for GPT-6.3 Astra (`high`). Because Phase 2 asks models to refactor for 'clarity, readability, and performance', it was unclear whether Neon's expansion was driven by the `'performance'` instruction (encouraging bitboards, flat-array packing, and precomputed lookup tables) or by an underlying habit of over-engineering.
+
+### Setup
+
+To isolate the effect of the prompt, we ran a single-variable ablation on **Gemini 4 Neon (`high`)** across all 12 days of 2026:
+
+- Swapped only one word in the Phase 2 prompt – refactoring each day's `initial.py` for **clarity, readability, and maintainability** instead of **clarity, readability, and performance**
+- Isolated every fresh delegate to `problem.txt`, `input.txt`, and its own `initial.py` (forbidding reads of `refactored.py`, `results.json`, or sibling directories)
+- Archived each delegate's output verbatim as `2026/day_<dd>/gemini_4_neon/high/maintainable.py` and recorded its benchmark metrics under `models["gemini-4-neon"]["high"]["maintainable"]` in each day's `results.json`
+
+### Key Findings
+
+**Removing `'performance'` changes *what* Gemini 4 Neon over-engineers rather than *whether* it over-engineers.** Total line count fell by only 6.0% relative to `refactored.py` (3,643 to 3,423 LOC) and still grew by 35.0% over `initial.py` (expanding on 11 of 12 days, and exceeding `refactored.py` on Days 1, 2, 6, and 11).
+
+| Variant (12-Day Totals) | Total LOC | Code-Only | Docstrings | Comments | Funcs | Classes | `raise` | Geomean | Sum | Wall Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Gemini 4 Neon `high` (`initial.py`)** | 2,535 | 1,545 | 677 | 24 | 68 | 2 | 38 | 6.10 ms | 531.7 ms | 130.8m |
+| **Gemini 4 Neon `high` (`refactored.py`)** | 3,643 | 2,303 | 851 | 46 | 102 | 14 | 64 | 1.24 ms | 88.42 ms | 137.0m |
+| **Gemini 4 Neon `high` (`maintainable.py`)** | **3,423** | **1,791** | **1,133** | **31** | **126** | **23** | **69** | **8.41 ms** | **849.4 ms** | **54.3m** |
+| Claude Opus 5.5 `high` (`refactored.py`) | 1,388 | 853 | 298 | 32 | 68 | 4 | 12 | 4.85 ms | 555.1 ms | 21.8m |
+| GPT-6.3 Astra `high` (`refactored.py`) | 970 | 630 | 109 | 50 | 51 | 1 | 8 | 1.86 ms | 194.4 ms | 41.3m |
+
+Four patterns stand out across the 12 days:
+
+- **Speed hacks gave way to abstraction and docstring ceremony** – code-only lines dropped 22.2% from `refactored.py` (2,303 to 1,791) as Neon abandoned C-style bitboards and flat-array optimisations, yet classes rose from 14 to 23, functions from 102 to 126, `raise` statements from 64 to 69, and docstring lines from 851 to 1,133 (33.1% of the entire codebase). Even without `'performance'`, Neon remained 2.47x larger than Opus `high` and 3.53x larger than Astra `high`.
+- **Runtime regressed on 11 of 12 days** – wrapper allocations, enum dispatch, defensive parsing, and per-step helper calls made `maintainable.py` 1.38x slower than `initial.py` by geomean (8.41 ms vs 6.10 ms) and 6.76x slower than `refactored.py` (1.24 ms). Only Day 06 got faster than `initial.py` (11.06 ms to 3.68 ms), because Neon unified Part 1 onto Part 2's grid reconstruction.
+- **Wall time dropped by 60%** – total refactoring time fell from 137.0m to 54.3m because Neon skipped iterative profiling and micro-benchmarking loops.
+- **Concrete examples of the shift** – on [Day 05](2026/day_05/gemini_4_neon/high/maintainable.py), Neon replaced button lambdas with six frozen slotted dataclasses, a `type Button` union, `assert_never` dispatch, and a custom token validator (124 to 236 LOC; 5.60 ms to 12.54 ms). On [Day 11](2026/day_11/gemini_4_neon/high/maintainable.py), introducing `Interval`, `Op(StrEnum)`, `Comparison(StrEnum)`, `Guard`, and pure interval helpers expanded the file from 233 to 355 LOC and slowed Part 2 from 0.75 ms (`refactored.py`) and 25.45 ms (`initial.py`) to 97.33 ms. On [Day 12](2026/day_12/gemini_4_neon/high/maintainable.py), adding `Side(StrEnum)`, `Room`, `DoorNode`, and 16 `raise ValueError` branches nearly doubled `initial.py` (285 to 506 LOC) while slowing execution from 164.4 ms to 306.9 ms. The main wins were on [Day 09](2026/day_09/gemini_4_neon/high/maintainable.py) (the lone day shorter than `initial.py`, 533 to 499 LOC via unifying Part 1 and Part 2 into `CircuitState`) and [Day 10](2026/day_10/gemini_4_neon/high/maintainable.py) (239 lines shorter than `refactored.py`, 754 to 515 LOC).
+
+<details>
+<summary>Per-Day Ablation Breakdown (Gemini 4 Neon high)</summary>
+
+| Day | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
+| [01](2026/day_01/gemini_4_neon/high/maintainable.py) | 46 | 75 | 91 | 0.2419 | 0.1739 | 0.2662 | 2m 14s | 0 / 5 / 1 | – |
+| [02](2026/day_02/gemini_4_neon/high/maintainable.py) | 68 | 72 | 111 | 0.0548 | 0.0110 | 0.0864 | 1m 54s | 0 / 5 / 1 | – |
+| [03](2026/day_03/gemini_4_neon/high/maintainable.py) | 85 | 167 | 128 | 43.4813 | 6.6662 | 47.1021 | 3m 58s | 0 / 6 / 0 | – |
+| [04](2026/day_04/gemini_4_neon/high/maintainable.py) | 67 | 146 | 110 | 17.8306 | 1.5133 | 19.3800 | 2m 22s | 0 / 6 / 0 | – |
+| [05](2026/day_05/gemini_4_neon/high/maintainable.py) | 124 | 251 | 236 | 5.5960 | 2.1670 | 12.5448 | 2m 24s | 6 / 8 / 5 | `Append`, `Multiply`, `Divide`, `Replace`, `ToOctal`, `Backspace` |
+| [06](2026/day_06/gemini_4_neon/high/maintainable.py) | 270 | 306 | 355 | 11.0593 | 1.9623 | 3.6809 | 3m 54s | 1 / 10 / 12 | `RigidTransform` |
+| [07](2026/day_07/gemini_4_neon/high/maintainable.py) | 251 | 342 | 334 | 8.8479 | 2.3433 | 10.5203 | 5m 09s | 2 / 16 / 6 | `Equation`, `SparseLinearSystem` |
+| [08](2026/day_08/gemini_4_neon/high/maintainable.py) | 117 | 188 | 183 | 0.0186 | 0.0115 | 0.0264 | 7m 03s | 1 / 8 / 9 | `PuzzleInput` |
+| [09](2026/day_09/gemini_4_neon/high/maintainable.py) | 533 | 548 | 499 | 26.1694 | 13.7890 | 51.8433 | 5m 41s | 3 / 16 / 9 | `Direction`, `BoardLayout`, `CircuitState` |
+| [10](2026/day_10/gemini_4_neon/high/maintainable.py) | 456 | 754 | 515 | 228.4885 | 47.4356 | 299.5975 | 8m 11s | 2 / 15 / 7 | `_Component`, `_PairHeuristicTable` |
+| [11](2026/day_11/gemini_4_neon/high/maintainable.py) | 233 | 244 | 355 | 25.5529 | 0.8232 | 97.4657 | 3m 19s | 5 / 16 / 3 | `Interval`, `Op`, `Comparison`, `Guard`, `Instruction` |
+| [12](2026/day_12/gemini_4_neon/high/maintainable.py) | 285 | 550 | 506 | 164.3706 | 11.5220 | 306.9005 | 8m 10s | 3 / 15 / 16 | `Side`, `Room`, `DoorNode` |
+
+</details>
