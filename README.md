@@ -183,51 +183,82 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 
 ## Refactoring Prompt Ablation: Maintainability vs Performance
 
-In the standard Phase 2 benchmark, Gemini 4 Neon (`high`) produces the fastest code on the leaderboard (1.24 ms geomean, 88.4 ms total across 12 days) at the cost of heavy verbosity: 3,643 LOC compared to 1,388 LOC for Claude Opus 5.5 (`high`) and 970 LOC for GPT-6.3 Astra (`high`). Because Phase 2 asks models to refactor for 'clarity, readability, and performance', it was unclear whether Neon's expansion was driven by the `'performance'` instruction (encouraging bitboards, flat-array packing, and precomputed lookup tables) or by an underlying habit of over-engineering.
+In the standard Phase 2 benchmark, Gemini 4 Neon leads the leaderboard on runtime across all three effort tiers (`1.80 ms` / `1.24 ms` / `0.94 ms` geomean for `medium` / `high` / `xhigh`), at the cost of heavy verbosity (`2,812` / `3,643` / `4,122` LOC compared to `1,337`–`1,523` LOC for Claude Opus 5.5 and `799`–`970` LOC for GPT-6.3 Astra). Because Phase 2 asks models to refactor for 'clarity, readability, and performance', it was unclear whether Neon's expansion was driven by the `'performance'` instruction (encouraging bitboards, flat-array packing, and precomputed lookup tables) or by an underlying habit of over-engineering.
 
 ### Setup
 
-To isolate the effect of the prompt, we ran a single-variable ablation on **Gemini 4 Neon (`high`)** across all 12 days of 2026:
+To isolate the effect of the prompt across effort tiers, we ran a single-variable ablation on **Gemini 4 Neon (`medium`, `high`, and `xhigh`)** across all 12 days of 2026 (36 runs total):
 
 - Swapped only one word in the Phase 2 prompt – refactoring each day's `initial.py` for **clarity, readability, and maintainability** instead of **clarity, readability, and performance**
-- Isolated every fresh delegate to `problem.txt`, `input.txt`, and its own `initial.py` (forbidding reads of `refactored.py`, `results.json`, or sibling directories)
-- Archived each delegate's output verbatim as `2026/day_<dd>/gemini_4_neon/high/maintainable.py` and recorded its benchmark metrics under `models["gemini-4-neon"]["high"]["maintainable"]` in each day's `results.json`
+- Isolated every fresh delegate to `problem.txt`, `input.txt`, and its own `<effort>/initial.py` (forbidding reads of `refactored.py`, `results.json`, or any sibling model or effort directory)
+- Archived each delegate's output verbatim as `2026/day_<dd>/gemini_4_neon/<effort>/maintainable.py` and recorded its benchmark metrics under `models["gemini-4-neon"]["<effort>"]["maintainable"]` in each day's `results.json`
 
 ### Key Findings
 
-**Removing `'performance'` changes *what* Gemini 4 Neon over-engineers rather than *whether* it over-engineers.** Total line count fell by only 6.0% relative to `refactored.py` (3,643 to 3,423 LOC) and still grew by 35.0% over `initial.py` (expanding on 11 of 12 days, and exceeding `refactored.py` on Days 1, 2, 6, and 11).
+**Removing `'performance'` changes *what* Gemini 4 Neon over-engineers rather than *whether* it over-engineers – and the effect scales monotonically with `thought_level`.** Across all three effort tiers, total line count fell by only 6%–14% relative to `refactored.py` while still growing 25%–35% over `initial.py` (expanding on 32 of 36 runs, and exceeding `refactored.py` on 15 of 36 runs).
 
-| Variant (12-Day Totals) | Total LOC | Code-Only | Docstrings | Comments | Funcs | Classes | `raise` | Geomean | Sum | Wall Time |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Gemini 4 Neon `high` (`initial.py`)** | 2,535 | 1,545 | 677 | 24 | 68 | 2 | 38 | 6.10 ms | 531.7 ms | 130.8m |
-| **Gemini 4 Neon `high` (`refactored.py`)** | 3,643 | 2,303 | 851 | 46 | 102 | 14 | 64 | 1.24 ms | 88.42 ms | 137.0m |
-| **Gemini 4 Neon `high` (`maintainable.py`)** | **3,423** | **1,791** | **1,133** | **31** | **126** | **23** | **69** | **8.41 ms** | **849.4 ms** | **54.3m** |
-| Claude Opus 5.5 `high` (`refactored.py`) | 1,388 | 853 | 298 | 32 | 68 | 4 | 12 | 4.85 ms | 555.1 ms | 21.8m |
-| GPT-6.3 Astra `high` (`refactored.py`) | 970 | 630 | 109 | 50 | 51 | 1 | 8 | 1.86 ms | 194.4 ms | 41.3m |
+| Effort | Phase (12-Day Totals) | Total LOC | Code-Only | Docstrings | Comments | Funcs | Classes | `raise` | Geomean | Sum | Wall Time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `medium` | `initial.py` | 1,995 | 1,356 | 369 (18.5%) | 6 | 68 | 1 | 32 | 6.94 ms | 741.5 ms | 57.0m |
+| `medium` | `refactored.py` | 2,812 | 1,812 | 577 (20.5%) | 56 | 91 | 11 | 38 | 1.80 ms | 193.8 ms | 40.6m |
+| `medium` | **`maintainable.py`** | **2,523** | **1,408** | **703 (27.9%)** | **29** | **108** | **14** | **42** | **7.78 ms** | **947.8 ms** | **22.5m** |
+| `high` | `initial.py` | 2,535 | 1,545 | 677 (26.7%) | 24 | 68 | 2 | 38 | 6.10 ms | 531.7 ms | 130.8m |
+| `high` | `refactored.py` | 3,643 | 2,303 | 851 (23.4%) | 46 | 102 | 14 | 64 | 1.24 ms | 88.42 ms | 137.0m |
+| `high` | **`maintainable.py`** | **3,423** | **1,791** | **1,133 (33.1%)** | **31** | **126** | **23** | **69** | **8.41 ms** | **849.4 ms** | **54.3m** |
+| `xhigh` | `initial.py` | 2,820 | 1,682 | 744 (26.4%) | 22 | 86 | 6 | 56 | 3.43 ms | 544.1 ms | 133.2m |
+| `xhigh` | `refactored.py` | 4,122 | 2,510 | 1,028 (24.9%) | 58 | 142 | 12 | 66 | 0.94 ms | 73.95 ms | 177.5m |
+| `xhigh` | **`maintainable.py`** | **3,534** | **1,952** | **1,021 (28.9%)** | **32** | **153** | **31** | **63** | **4.85 ms** | **664.7 ms** | **79.2m** |
+| Opus `high` | `refactored.py` *(baseline)* | 1,388 | 853 | 298 (21.5%) | 32 | 68 | 4 | 12 | 4.85 ms | 555.1 ms | 21.8m |
+| Astra `high` | `refactored.py` *(baseline)* | 970 | 630 | 109 (11.2%) | 50 | 51 | 1 | 8 | 1.86 ms | 194.4 ms | 41.3m |
 
-Four patterns stand out across the 12 days:
+Five patterns hold consistently across all three tiers:
 
-- **Speed hacks gave way to abstraction and docstring ceremony** – code-only lines dropped 22.2% from `refactored.py` (2,303 to 1,791) as Neon abandoned C-style bitboards and flat-array optimisations, yet classes rose from 14 to 23, functions from 102 to 126, `raise` statements from 64 to 69, and docstring lines from 851 to 1,133 (33.1% of the entire codebase). Even without `'performance'`, Neon remained 2.47x larger than Opus `high` and 3.53x larger than Astra `high`.
-- **Runtime regressed on 11 of 12 days** – wrapper allocations, enum dispatch, defensive parsing, and per-step helper calls made `maintainable.py` 1.38x slower than `initial.py` by geomean (8.41 ms vs 6.10 ms) and 6.76x slower than `refactored.py` (1.24 ms). Only Day 06 got faster than `initial.py` (11.06 ms to 3.68 ms), because Neon unified Part 1 onto Part 2's grid reconstruction.
-- **Wall time dropped by 60%** – total refactoring time fell from 137.0m to 54.3m because Neon skipped iterative profiling and micro-benchmarking loops.
-- **Concrete examples of the shift** – on [Day 05](2026/day_05/gemini_4_neon/high/maintainable.py), Neon replaced button lambdas with six frozen slotted dataclasses, a `type Button` union, `assert_never` dispatch, and a custom token validator (124 to 236 LOC; 5.60 ms to 12.54 ms). On [Day 11](2026/day_11/gemini_4_neon/high/maintainable.py), introducing `Interval`, `Op(StrEnum)`, `Comparison(StrEnum)`, `Guard`, and pure interval helpers expanded the file from 233 to 355 LOC and slowed Part 2 from 0.75 ms (`refactored.py`) and 25.45 ms (`initial.py`) to 97.33 ms. On [Day 12](2026/day_12/gemini_4_neon/high/maintainable.py), adding `Side(StrEnum)`, `Room`, `DoorNode`, and 16 `raise ValueError` branches nearly doubled `initial.py` (285 to 506 LOC) while slowing execution from 164.4 ms to 306.9 ms. The main wins were on [Day 09](2026/day_09/gemini_4_neon/high/maintainable.py) (the lone day shorter than `initial.py`, 533 to 499 LOC via unifying Part 1 and Part 2 into `CircuitState`) and [Day 10](2026/day_10/gemini_4_neon/high/maintainable.py) (239 lines shorter than `refactored.py`, 754 to 515 LOC).
+- **Uniform 22% drop in executable code, backfilled by ceremony** – code-only lines dropped by an almost identical 22.2%–22.3% from `refactored.py` at every effort tier (`1,812 -> 1,408` on `medium`, `2,303 -> 1,791` on `high`, `2,510 -> 1,952` on `xhigh`) as Neon abandoned bitboards and flat-array packing. Yet classes surged to 14 / 23 / 31 (up to 2.6x more classes than `refactored.py` on `xhigh`), functions rose to 108 / 126 / 153, and docstrings expanded to 27.9%–33.1% of total lines. Even `medium` `maintainable.py` (2,523 LOC) remains 1.66x larger than Opus `xhigh` (1,523 LOC) and 2.60x larger than Astra `high` (970 LOC).
+- **Higher thinking effort amplifies abstraction ceremony** – under `maintainable.py`, class count doubled from `medium` (14) to `xhigh` (31), and functions rose from 108 to 153. On Day 05, `medium` ([maintainable.py](2026/day_05/gemini_4_neon/medium/maintainable.py)) stayed restrained at 147 LOC with 0 classes (shorter and faster than its `initial.py`), whereas both `high` ([maintainable.py](2026/day_05/gemini_4_neon/high/maintainable.py), 236 LOC) and `xhigh` ([maintainable.py](2026/day_05/gemini_4_neon/xhigh/maintainable.py), 256 LOC) independently invented six frozen slotted dataclasses plus `assert_never` dispatch.
+- **Runtime regressed at every tier** – wrapper allocations, enum dispatch, defensive parsing, and per-step helper calls slowed geomean runtime relative to `initial.py` by 1.12x on `medium` (6.94 to 7.78 ms), 1.38x on `high` (6.10 to 8.41 ms), and 1.41x on `xhigh` (3.43 to 4.85 ms) – and 4.3x–6.8x slower than `refactored.py`. On Day 11, `medium` and `high` slowed to 106.0 ms and 97.5 ms (209x and 118x slower than their `refactored.py` runs), while `xhigh` ([maintainable.py](2026/day_11/gemini_4_neon/xhigh/maintainable.py)) preserved its finite-difference `StepFunction` from `initial.py` and stayed at 1.30 ms despite growing to 388 LOC.
+- **Wall time fell by 45%–60% across the board** – skipping iterative profiling and micro-benchmarking cut total refactoring wall time from 40.6m to 22.5m on `medium` (-44.5%), 137.0m to 54.3m on `high` (-60.3%), and 177.5m to 79.2m on `xhigh` (-55.4%).
+- **Where `'maintainability'` genuinely trimmed bloat** – on heavy algorithmic days where `refactored.py` had done aggressive C-style rewrites, removing `'performance'` shed hundreds of lines: Day 04 `xhigh` dropped 174 lines (272 to 98 LOC), and Day 10 dropped 189 / 239 / 246 lines across `medium` / `high` / `xhigh` (with `xhigh` [maintainable.py](2026/day_10/gemini_4_neon/xhigh/maintainable.py) even coming in 57 lines shorter than its 622-line `initial.py`).
 
 <details>
-<summary>Per-Day Ablation Breakdown (Gemini 4 Neon high)</summary>
+<summary>Per-Day Ablation Breakdown (Gemini 4 Neon medium / high / xhigh)</summary>
 
-| Day | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
-| [01](2026/day_01/gemini_4_neon/high/maintainable.py) | 46 | 75 | 91 | 0.2419 | 0.1739 | 0.2662 | 2m 14s | 0 / 5 / 1 | – |
-| [02](2026/day_02/gemini_4_neon/high/maintainable.py) | 68 | 72 | 111 | 0.0548 | 0.0110 | 0.0864 | 1m 54s | 0 / 5 / 1 | – |
-| [03](2026/day_03/gemini_4_neon/high/maintainable.py) | 85 | 167 | 128 | 43.4813 | 6.6662 | 47.1021 | 3m 58s | 0 / 6 / 0 | – |
-| [04](2026/day_04/gemini_4_neon/high/maintainable.py) | 67 | 146 | 110 | 17.8306 | 1.5133 | 19.3800 | 2m 22s | 0 / 6 / 0 | – |
-| [05](2026/day_05/gemini_4_neon/high/maintainable.py) | 124 | 251 | 236 | 5.5960 | 2.1670 | 12.5448 | 2m 24s | 6 / 8 / 5 | `Append`, `Multiply`, `Divide`, `Replace`, `ToOctal`, `Backspace` |
-| [06](2026/day_06/gemini_4_neon/high/maintainable.py) | 270 | 306 | 355 | 11.0593 | 1.9623 | 3.6809 | 3m 54s | 1 / 10 / 12 | `RigidTransform` |
-| [07](2026/day_07/gemini_4_neon/high/maintainable.py) | 251 | 342 | 334 | 8.8479 | 2.3433 | 10.5203 | 5m 09s | 2 / 16 / 6 | `Equation`, `SparseLinearSystem` |
-| [08](2026/day_08/gemini_4_neon/high/maintainable.py) | 117 | 188 | 183 | 0.0186 | 0.0115 | 0.0264 | 7m 03s | 1 / 8 / 9 | `PuzzleInput` |
-| [09](2026/day_09/gemini_4_neon/high/maintainable.py) | 533 | 548 | 499 | 26.1694 | 13.7890 | 51.8433 | 5m 41s | 3 / 16 / 9 | `Direction`, `BoardLayout`, `CircuitState` |
-| [10](2026/day_10/gemini_4_neon/high/maintainable.py) | 456 | 754 | 515 | 228.4885 | 47.4356 | 299.5975 | 8m 11s | 2 / 15 / 7 | `_Component`, `_PairHeuristicTable` |
-| [11](2026/day_11/gemini_4_neon/high/maintainable.py) | 233 | 244 | 355 | 25.5529 | 0.8232 | 97.4657 | 3m 19s | 5 / 16 / 3 | `Interval`, `Op`, `Comparison`, `Guard`, `Instruction` |
-| [12](2026/day_12/gemini_4_neon/high/maintainable.py) | 285 | 550 | 506 | 164.3706 | 11.5220 | 306.9005 | 8m 10s | 3 / 15 / 16 | `Side`, `Room`, `DoorNode` |
+| Day | Effort | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
+| [01](2026/day_01/gemini_4_neon/medium/maintainable.py) | `medium` | 58 | 58 | 85 | 0.2034 | 0.1805 | 0.2151 | 1m 00s | 0 / 5 / 1 | – |
+| [01](2026/day_01/gemini_4_neon/high/maintainable.py) | `high` | 46 | 75 | 91 | 0.2419 | 0.1739 | 0.2662 | 2m 14s | 0 / 5 / 1 | – |
+| [01](2026/day_01/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 48 | 80 | 97 | 0.2110 | 0.1711 | 0.2058 | 7m 12s | 0 / 5 / 2 | – |
+| [02](2026/day_02/gemini_4_neon/medium/maintainable.py) | `medium` | 58 | 70 | 120 | 0.0480 | 0.0226 | 0.0903 | 0m 58s | 0 / 6 / 1 | – |
+| [02](2026/day_02/gemini_4_neon/high/maintainable.py) | `high` | 68 | 72 | 111 | 0.0548 | 0.0110 | 0.0864 | 1m 54s | 0 / 5 / 1 | – |
+| [02](2026/day_02/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 84 | 113 | 104 | 0.0605 | 0.0116 | 0.1041 | 6m 35s | 0 / 5 / 1 | – |
+| [03](2026/day_03/gemini_4_neon/medium/maintainable.py) | `medium` | 84 | 102 | 94 | 39.0115 | 12.6258 | 35.5291 | 4m 05s | 0 / 4 / 0 | – |
+| [03](2026/day_03/gemini_4_neon/high/maintainable.py) | `high` | 85 | 167 | 128 | 43.4813 | 6.6662 | 47.1021 | 3m 58s | 0 / 6 / 0 | – |
+| [03](2026/day_03/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 109 | 250 | 167 | 32.2967 | 2.3504 | 60.4575 | 7m 50s | 1 / 8 / 0 | `ForestGrid` |
+| [04](2026/day_04/gemini_4_neon/medium/maintainable.py) | `medium` | 69 | 76 | 102 | 19.3047 | 3.0640 | 17.9795 | 4m 00s | 0 / 5 / 0 | – |
+| [04](2026/day_04/gemini_4_neon/high/maintainable.py) | `high` | 67 | 146 | 110 | 17.8306 | 1.5133 | 19.3800 | 2m 22s | 0 / 6 / 0 | – |
+| [04](2026/day_04/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 81 | 272 | 98 | 2.0092 | 1.1504 | 3.0108 | 7m 32s | 0 / 6 / 0 | – |
+| [05](2026/day_05/gemini_4_neon/medium/maintainable.py) | `medium` | 164 | 266 | 147 | 5.9487 | 3.3891 | 5.7699 | 1m 11s | 0 / 7 / 4 | – |
+| [05](2026/day_05/gemini_4_neon/high/maintainable.py) | `high` | 124 | 251 | 236 | 5.5960 | 2.1670 | 12.5448 | 2m 24s | 6 / 8 / 5 | `Append`, `Multiply`, `Divide`, `Replace`, `ToOctal`, `Backspace` |
+| [05](2026/day_05/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 153 | 333 | 256 | 4.8215 | 2.0640 | 11.1253 | 4m 51s | 6 / 8 / 8 | `AppendButton`, `MultiplyButton`, `DivideButton`, `ReplaceButton`, `OctalButton`, `BackspaceButton` |
+| [06](2026/day_06/gemini_4_neon/medium/maintainable.py) | `medium` | 186 | 240 | 298 | 4.1444 | 1.6440 | 3.7798 | 1m 10s | 1 / 9 / 13 | `_Alignment` |
+| [06](2026/day_06/gemini_4_neon/high/maintainable.py) | `high` | 270 | 306 | 355 | 11.0593 | 1.9623 | 3.6809 | 3m 54s | 1 / 10 / 12 | `RigidTransform` |
+| [06](2026/day_06/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 244 | 278 | 307 | 3.0676 | 1.2979 | 4.4466 | 3m 55s | 2 / 9 / 13 | `LightGrid`, `GridTransform` |
+| [07](2026/day_07/gemini_4_neon/medium/maintainable.py) | `medium` | 282 | 314 | 238 | 11.7778 | 1.7407 | 9.0083 | 2m 01s | 1 / 11 / 4 | `_LinearRow` |
+| [07](2026/day_07/gemini_4_neon/high/maintainable.py) | `high` | 251 | 342 | 334 | 8.8479 | 2.3433 | 10.5203 | 5m 09s | 2 / 16 / 6 | `Equation`, `SparseLinearSystem` |
+| [07](2026/day_07/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 257 | 285 | 291 | 5.8181 | 1.2883 | 5.7803 | 9m 26s | 2 / 14 / 4 | `Constraint`, `SparseRow` |
+| [08](2026/day_08/gemini_4_neon/medium/maintainable.py) | `medium` | 102 | 101 | 146 | 0.0298 | 0.0174 | 0.0241 | 1m 30s | 1 / 6 / 5 | `PasswordSpec` |
+| [08](2026/day_08/gemini_4_neon/high/maintainable.py) | `high` | 117 | 188 | 183 | 0.0186 | 0.0115 | 0.0264 | 7m 03s | 1 / 8 / 9 | `PuzzleInput` |
+| [08](2026/day_08/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 143 | 172 | 178 | 0.0180 | 0.0079 | 0.0253 | 3m 55s | 1 / 8 / 7 | `PuzzleInput` |
+| [09](2026/day_09/gemini_4_neon/medium/maintainable.py) | `medium` | 258 | 424 | 376 | 38.2687 | 18.4034 | 63.4419 | 1m 37s | 4 / 16 / 6 | `Direction`, `EdgeState`, `ContradictionError`, `_BoardPropagator` |
+| [09](2026/day_09/gemini_4_neon/high/maintainable.py) | `high` | 533 | 548 | 499 | 26.1694 | 13.7890 | 51.8433 | 5m 41s | 3 / 16 / 9 | `Direction`, `BoardLayout`, `CircuitState` |
+| [09](2026/day_09/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 388 | 563 | 531 | 36.0444 | 11.7359 | 87.9707 | 6m 33s | 5 / 19 / 6 | `Direction`, `EdgeState`, `_IncidentEdge`, `_PathMerge`, `_MainboardSolver` |
+| [10](2026/day_10/gemini_4_neon/medium/maintainable.py) | `medium` | 336 | 564 | 375 | 294.8080 | 41.2076 | 327.0457 | 1m 34s | 3 / 15 / 4 | `GridComponent`, `RobotMaze`, `PatternDB` |
+| [10](2026/day_10/gemini_4_neon/high/maintainable.py) | `high` | 456 | 754 | 515 | 228.4885 | 47.4356 | 299.5975 | 8m 11s | 2 / 15 / 7 | `_Component`, `_PairHeuristicTable` |
+| [10](2026/day_10/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 622 | 811 | 565 | 284.9495 | 35.9003 | 335.6598 | 7m 31s | 4 / 30 / 3 | `_SearchState`, `_Component`, `_RobotAutomaton`, `_PairTable` |
+| [11](2026/day_11/gemini_4_neon/medium/maintainable.py) | `medium` | 251 | 385 | 273 | 65.9760 | 0.5077 | 105.9983 | 1m 33s | 2 / 13 / 1 | `Guard`, `Instruction` |
+| [11](2026/day_11/gemini_4_neon/high/maintainable.py) | `high` | 233 | 244 | 355 | 25.5529 | 0.8232 | 97.4657 | 3m 19s | 5 / 16 / 3 | `Interval`, `Op`, `Comparison`, `Guard`, `Instruction` |
+| [11](2026/day_11/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 285 | 354 | 388 | 1.1423 | 0.4244 | 1.3026 | 3m 58s | 5 / 17 / 1 | `Operation`, `Comparator`, `Guard`, `Instruction`, `StepFunction` |
+| [12](2026/day_12/gemini_4_neon/medium/maintainable.py) | `medium` | 147 | 212 | 269 | 262.0009 | 110.9973 | 378.9402 | 1m 51s | 2 / 11 / 3 | `Side`, `Room` |
+| [12](2026/day_12/gemini_4_neon/high/maintainable.py) | `high` | 285 | 550 | 506 | 164.3706 | 11.5220 | 306.9005 | 8m 10s | 3 / 15 / 16 | `Side`, `Room`, `DoorNode` |
+| [12](2026/day_12/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 406 | 611 | 552 | 173.6809 | 17.5491 | 154.5591 | 9m 54s | 5 / 24 / 18 | `Side`, `DoorEdge`, `DoorOpenings`, `RoomSchematic`, `RoomGraph` |
 
 </details>
