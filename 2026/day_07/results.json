@@ -78,6 +78,38 @@
           "non_empty_lines": 93,
           "ruff_issues": 0,
           "wall_seconds": 77.0
+        },
+        "maintainable": {
+          "script": "claude_opus_5_5/high/maintainable.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 30.4768,
+            "ci95_ms": [
+              30.4237,
+              30.6267
+            ],
+            "mean_ms": 30.7338,
+            "min_ms": 30.3457,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 30.6779,
+            "ci95_ms": [
+              30.5642,
+              30.7417
+            ],
+            "mean_ms": 30.7425,
+            "min_ms": 30.3622,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 61.1547,
+          "lines": 192,
+          "non_empty_lines": 140,
+          "ruff_issues": 0,
+          "wall_seconds": 143.0
         }
       },
       "xhigh": {
@@ -592,6 +624,38 @@
           "non_empty_lines": 68,
           "ruff_issues": 0,
           "wall_seconds": 444.19
+        },
+        "maintainable": {
+          "script": "gpt_6_3_astra/high/maintainable.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 4.4848,
+            "ci95_ms": [
+              4.4465,
+              4.6103
+            ],
+            "mean_ms": 4.5367,
+            "min_ms": 4.2981,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 4.4044,
+            "ci95_ms": [
+              4.3173,
+              4.524
+            ],
+            "mean_ms": 4.4199,
+            "min_ms": 4.2399,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 8.8892,
+          "lines": 93,
+          "non_empty_lines": 76,
+          "ruff_issues": 0,
+          "wall_seconds": 404.0
         }
       },
       "xhigh": {
