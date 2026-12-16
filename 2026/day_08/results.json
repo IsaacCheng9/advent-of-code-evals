@@ -78,6 +78,38 @@
           "non_empty_lines": 48,
           "ruff_issues": 0,
           "wall_seconds": 344.0
+        },
+        "maintainable": {
+          "script": "claude_opus_5_5/high/maintainable.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0156,
+            "ci95_ms": [
+              0.0154,
+              0.016
+            ],
+            "mean_ms": 0.0161,
+            "min_ms": 0.0152,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0128,
+            "ci95_ms": [
+              0.0125,
+              0.013
+            ],
+            "mean_ms": 0.0133,
+            "min_ms": 0.0123,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0284,
+          "lines": 90,
+          "non_empty_lines": 70,
+          "ruff_issues": 0,
+          "wall_seconds": 177.0
         }
       },
       "xhigh": {
@@ -592,6 +624,38 @@
           "non_empty_lines": 37,
           "ruff_issues": 0,
           "wall_seconds": 76.92
+        },
+        "maintainable": {
+          "script": "gpt_6_3_astra/high/maintainable.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0077,
+            "ci95_ms": [
+              0.0076,
+              0.0081
+            ],
+            "mean_ms": 0.0079,
+            "min_ms": 0.0075,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0126,
+            "ci95_ms": [
+              0.0126,
+              0.0129
+            ],
+            "mean_ms": 0.0127,
+            "min_ms": 0.0124,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0203,
+          "lines": 51,
+          "non_empty_lines": 36,
+          "ruff_issues": 0,
+          "wall_seconds": 55.0
         }
       },
       "xhigh": {
