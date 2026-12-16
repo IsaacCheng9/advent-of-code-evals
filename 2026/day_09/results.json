@@ -78,6 +78,38 @@
           "non_empty_lines": 231,
           "ruff_issues": 0,
           "wall_seconds": 120.0
+        },
+        "maintainable": {
+          "script": "claude_opus_5_5/high/maintainable.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 148.8688,
+            "ci95_ms": [
+              145.9562,
+              150.795
+            ],
+            "mean_ms": 148.8556,
+            "min_ms": 143.9244,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 60.9509,
+            "ci95_ms": [
+              60.3167,
+              61.9422
+            ],
+            "mean_ms": 61.3996,
+            "min_ms": 59.5842,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 209.8197,
+          "lines": 404,
+          "non_empty_lines": 332,
+          "ruff_issues": 0,
+          "wall_seconds": 147.93
         }
       },
       "xhigh": {
@@ -592,6 +624,38 @@
           "non_empty_lines": 97,
           "ruff_issues": 0,
           "wall_seconds": 131.0
+        },
+        "maintainable": {
+          "script": "gpt_6_3_astra/high/maintainable.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 31.9762,
+            "ci95_ms": [
+              31.8119,
+              32.2377
+            ],
+            "mean_ms": 32.0542,
+            "min_ms": 31.4993,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 44.3037,
+            "ci95_ms": [
+              44.1385,
+              44.3964
+            ],
+            "mean_ms": 44.3004,
+            "min_ms": 43.7737,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 76.2799,
+          "lines": 115,
+          "non_empty_lines": 92,
+          "ruff_issues": 0,
+          "wall_seconds": 164.41
         }
       },
       "xhigh": {
