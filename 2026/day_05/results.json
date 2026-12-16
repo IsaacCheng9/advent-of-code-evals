@@ -78,6 +78,38 @@
           "non_empty_lines": 70,
           "ruff_issues": 0,
           "wall_seconds": 31.0
+        },
+        "maintainable": {
+          "script": "claude_opus_5_5/high/maintainable.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.0191,
+            "ci95_ms": [
+              0.0189,
+              0.0202
+            ],
+            "mean_ms": 0.0201,
+            "min_ms": 0.0187,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 6.5734,
+            "ci95_ms": [
+              6.5201,
+              6.6119
+            ],
+            "mean_ms": 6.5843,
+            "min_ms": 6.5084,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 6.5925,
+          "lines": 137,
+          "non_empty_lines": 105,
+          "ruff_issues": 0,
+          "wall_seconds": 33.03
         }
       },
       "xhigh": {
@@ -592,6 +624,38 @@
           "non_empty_lines": 51,
           "ruff_issues": 0,
           "wall_seconds": 45.0
+        },
+        "maintainable": {
+          "script": "gpt_6_3_astra/high/maintainable.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.017,
+            "ci95_ms": [
+              0.0166,
+              0.0179
+            ],
+            "mean_ms": 0.022,
+            "min_ms": 0.0164,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 6.0017,
+            "ci95_ms": [
+              5.9818,
+              6.0489
+            ],
+            "mean_ms": 6.0227,
+            "min_ms": 5.9199,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 6.0187,
+          "lines": 74,
+          "non_empty_lines": 58,
+          "ruff_issues": 0,
+          "wall_seconds": 65.03
         }
       },
       "xhigh": {
