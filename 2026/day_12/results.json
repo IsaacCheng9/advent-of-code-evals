@@ -74,6 +74,37 @@
           "non_empty_lines": 159,
           "ruff_issues": 0,
           "wall_seconds": 96.0
+        },
+        "maintainable": {
+          "script": "claude_opus_5_5/high/maintainable.py",
+          "part_1": {
+            "answer": "835352787954866",
+            "runtime_ms": 250.6344,
+            "ci95_ms": [
+              248.6153,
+              256.4125
+            ],
+            "mean_ms": 253.1956,
+            "min_ms": 246.5032,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": null,
+            "runtime_ms": 0.0001,
+            "ci95_ms": [
+              0.0001,
+              0.0001
+            ],
+            "mean_ms": 0.0001,
+            "min_ms": 0.0,
+            "runs": 20
+          },
+          "total_runtime_ms": 250.6345,
+          "lines": 254,
+          "non_empty_lines": 210,
+          "ruff_issues": 0,
+          "wall_seconds": 76.0
         }
       },
       "xhigh": {
@@ -564,6 +595,37 @@
           "non_empty_lines": 107,
           "ruff_issues": 0,
           "wall_seconds": 163.34
+        },
+        "maintainable": {
+          "script": "gpt_6_3_astra/high/maintainable.py",
+          "part_1": {
+            "answer": "835352787954866",
+            "runtime_ms": 136.0768,
+            "ci95_ms": [
+              135.8967,
+              136.6053
+            ],
+            "mean_ms": 136.2477,
+            "min_ms": 134.7685,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": null,
+            "runtime_ms": 0.0001,
+            "ci95_ms": [
+              0.0,
+              0.0001
+            ],
+            "mean_ms": 0.0001,
+            "min_ms": 0.0,
+            "runs": 20
+          },
+          "total_runtime_ms": 136.0769,
+          "lines": 124,
+          "non_empty_lines": 98,
+          "ruff_issues": 0,
+          "wall_seconds": 104.0
         }
       },
       "xhigh": {
