@@ -183,41 +183,78 @@ Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on
 
 ## Refactoring Prompt Ablation: Maintainability vs Performance
 
-In the standard Phase 2 benchmark, Gemini 4 Neon leads the leaderboard on runtime across all three effort tiers (`1.80 ms` / `1.24 ms` / `0.94 ms` geomean for `medium` / `high` / `xhigh`), at the cost of heavy verbosity (`2,812` / `3,643` / `4,122` LOC compared to `1,337`–`1,523` LOC for Claude Opus 5.5 and `799`–`970` LOC for GPT-6.3 Astra). Because Phase 2 asks models to refactor for 'clarity, readability, and performance', it was unclear whether Neon's expansion was driven by the `'performance'` instruction (encouraging bitboards, flat-array packing, and precomputed lookup tables) or by an underlying habit of over-engineering.
+In the standard Phase 2 benchmark, Gemini 4 Neon leads the leaderboard on runtime across all three effort tiers (`1.80 ms` / `1.24 ms` / `0.94 ms` geomean for `medium` / `high` / `xhigh`), at the cost of heavy verbosity (`2,812` / `3,643` / `4,122` LOC compared to `1,337`–`1,523` LOC for Claude Opus 5.5 and `799`–`970` LOC for GPT-6.3 Astra). Because Phase 2 asks models to refactor for 'clarity, readability, and performance', it was unclear whether Neon's expansion was driven by the `'performance'` instruction (encouraging bitboards, flat-array packing, and precomputed lookup tables) or by an underlying habit of over-engineering – and how the other two models respond to the same prompt swap.
 
 ### Setup
 
-To isolate the effect of the prompt across effort tiers, we ran a single-variable ablation on **Gemini 4 Neon (`medium`, `high`, and `xhigh`)** across all 12 days of 2026 (36 runs total):
+To isolate the effect of the prompt across both effort tiers and model families, we ran a single-variable ablation across all 12 days of 2026 on five configurations (60 runs total): **Gemini 4 Neon (`medium`, `high`, and `xhigh`)**, **Claude Opus 5.5 (`high`)**, and **GPT-6.3 Astra (`high`)**:
 
 - Swapped only one word in the Phase 2 prompt – refactoring each day's `initial.py` for **clarity, readability, and maintainability** instead of **clarity, readability, and performance**
 - Isolated every fresh delegate to `problem.txt`, `input.txt`, and its own `<effort>/initial.py` (forbidding reads of `refactored.py`, `results.json`, or any sibling model or effort directory)
-- Archived each delegate's output verbatim as `2026/day_<dd>/gemini_4_neon/<effort>/maintainable.py` and recorded its benchmark metrics under `models["gemini-4-neon"]["<effort>"]["maintainable"]` in each day's `results.json`
+- Archived each delegate's output verbatim as `2026/day_<dd>/<model>/<effort>/maintainable.py` and recorded its benchmark metrics under `models["<model>"]["<effort>"]["maintainable"]` in each day's `results.json`
 
 ### Key Findings
 
-**Removing `'performance'` changes *what* Gemini 4 Neon over-engineers rather than *whether* it over-engineers – and the effect scales monotonically with `thought_level`.** Across all three effort tiers, total line count fell by only 6%–14% relative to `refactored.py` while still growing 25%–35% over `initial.py` (expanding on 32 of 36 runs, and exceeding `refactored.py` on 15 of 36 runs).
+**Every model regressed below `initial.py` on runtime when `'performance'` was removed, but the three model families diverged sharply on code size and abstraction ceremony:**
 
-| Effort | Phase (12-Day Totals) | Total LOC | Code-Only | Docstrings | Comments | Funcs | Classes | `raise` | Geomean | Sum | Wall Time |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `medium` | `initial.py` | 1,995 | 1,356 | 369 (18.5%) | 6 | 68 | 1 | 32 | 6.94 ms | 741.5 ms | 57.0m |
-| `medium` | `refactored.py` | 2,812 | 1,812 | 577 (20.5%) | 56 | 91 | 11 | 38 | 1.80 ms | 193.8 ms | 40.6m |
-| `medium` | **`maintainable.py`** | **2,523** | **1,408** | **703 (27.9%)** | **29** | **108** | **14** | **42** | **7.78 ms** | **947.8 ms** | **22.5m** |
-| `high` | `initial.py` | 2,535 | 1,545 | 677 (26.7%) | 24 | 68 | 2 | 38 | 6.10 ms | 531.7 ms | 130.8m |
-| `high` | `refactored.py` | 3,643 | 2,303 | 851 (23.4%) | 46 | 102 | 14 | 64 | 1.24 ms | 88.42 ms | 137.0m |
-| `high` | **`maintainable.py`** | **3,423** | **1,791** | **1,133 (33.1%)** | **31** | **126** | **23** | **69** | **8.41 ms** | **849.4 ms** | **54.3m** |
-| `xhigh` | `initial.py` | 2,820 | 1,682 | 744 (26.4%) | 22 | 86 | 6 | 56 | 3.43 ms | 544.1 ms | 133.2m |
-| `xhigh` | `refactored.py` | 4,122 | 2,510 | 1,028 (24.9%) | 58 | 142 | 12 | 66 | 0.94 ms | 73.95 ms | 177.5m |
-| `xhigh` | **`maintainable.py`** | **3,534** | **1,952** | **1,021 (28.9%)** | **32** | **153** | **31** | **63** | **4.85 ms** | **664.7 ms** | **79.2m** |
-| Opus `high` | `refactored.py` *(baseline)* | 1,388 | 853 | 298 (21.5%) | 32 | 68 | 4 | 12 | 4.85 ms | 555.1 ms | 21.8m |
-| Astra `high` | `refactored.py` *(baseline)* | 970 | 630 | 109 (11.2%) | 50 | 51 | 1 | 8 | 1.86 ms | 194.4 ms | 41.3m |
+| Model | Effort | Phase (12-Day Totals) | Total LOC | Code-Only | Docstrings | Comments | Funcs | Classes | `raise` | Geomean | Sum | Wall Time |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | `medium` | `initial.py` | 1,995 | 1,356 | 369 (18.5%) | 6 | 68 | 1 | 32 | 6.94 ms | 741.5 ms | 57.0m |
+| Gemini 4 Neon | `medium` | `refactored.py` | 2,812 | 1,828 | 577 (20.5%) | 40 | 91 | 11 | 38 | 1.80 ms | 193.8 ms | 40.6m |
+| Gemini 4 Neon | `medium` | **`maintainable.py`** | **2,523** | **1,408** | **703 (27.9%)** | **29** | **108** | **14** | **42** | **7.78 ms** | **947.8 ms** | **22.5m** |
+| Gemini 4 Neon | `high` | `initial.py` | 2,535 | 1,545 | 677 (26.7%) | 24 | 68 | 2 | 38 | 6.10 ms | 531.7 ms | 130.8m |
+| Gemini 4 Neon | `high` | `refactored.py` | 3,643 | 2,303 | 851 (23.4%) | 46 | 102 | 14 | 64 | 1.24 ms | 88.42 ms | 137.0m |
+| Gemini 4 Neon | `high` | **`maintainable.py`** | **3,423** | **1,791** | **1,133 (33.1%)** | **31** | **126** | **23** | **69** | **8.41 ms** | **849.4 ms** | **54.3m** |
+| Gemini 4 Neon | `xhigh` | `initial.py` | 2,820 | 1,682 | 744 (26.4%) | 22 | 86 | 6 | 56 | 3.43 ms | 544.1 ms | 133.2m |
+| Gemini 4 Neon | `xhigh` | `refactored.py` | 4,122 | 2,526 | 1,028 (24.9%) | 42 | 142 | 12 | 66 | 0.94 ms | 73.95 ms | 177.5m |
+| Gemini 4 Neon | `xhigh` | **`maintainable.py`** | **3,534** | **1,952** | **1,021 (28.9%)** | **32** | **153** | **31** | **63** | **4.85 ms** | **664.7 ms** | **79.2m** |
+| Claude Opus 5.5 | `high` | `initial.py` | 1,470 | 1,064 | 202 (13.7%) | 17 | 64 | 1 | 19 | 10.81 ms | 1,167.8 ms | 24.1m |
+| Claude Opus 5.5 | `high` | `refactored.py` | 1,388 | 853 | 298 (21.5%) | 32 | 68 | 4 | 12 | 4.85 ms | 555.1 ms | 21.8m |
+| Claude Opus 5.5 | `high` | **`maintainable.py`** | **2,005** | **1,142** | **487 (24.3%)** | **30** | **119** | **14** | **18** | **11.99 ms** | **1,621.5 ms** | **20.3m** |
+| GPT-6.3 Astra | `high` | `initial.py` | 754 | 510 | 69 (9.2%) | 29 | 48 | 0 | 6 | 4.10 ms | 594.9 ms | 39.5m |
+| GPT-6.3 Astra | `high` | `refactored.py` | 970 | 632 | 109 (11.2%) | 48 | 51 | 1 | 8 | 1.86 ms | 194.4 ms | 41.3m |
+| GPT-6.3 Astra | `high` | **`maintainable.py`** | **945** | **571** | **159 (16.8%)** | **28** | **57** | **4** | **7** | **4.71 ms** | **644.3 ms** | **31.6m** |
 
-Five patterns hold consistently across all three tiers:
+Six patterns stand out across all 60 runs (all 60 solved 23/23 parts with 0 Ruff issues):
 
-- **Uniform 22% drop in executable code, backfilled by ceremony** – code-only lines dropped by an almost identical 22.2%–22.3% from `refactored.py` at every effort tier (`1,812 -> 1,408` on `medium`, `2,303 -> 1,791` on `high`, `2,510 -> 1,952` on `xhigh`) as Neon abandoned bitboards and flat-array packing. Yet classes surged to 14 / 23 / 31 (up to 2.6x more classes than `refactored.py` on `xhigh`), functions rose to 108 / 126 / 153, and docstrings expanded to 27.9%–33.1% of total lines. Even `medium` `maintainable.py` (2,523 LOC) remains 1.66x larger than Opus `xhigh` (1,523 LOC) and 2.60x larger than Astra `high` (970 LOC).
-- **Higher thinking effort amplifies abstraction ceremony** – under `maintainable.py`, class count doubled from `medium` (14) to `xhigh` (31), and functions rose from 108 to 153. On Day 05, `medium` ([maintainable.py](2026/day_05/gemini_4_neon/medium/maintainable.py)) stayed restrained at 147 LOC with 0 classes (shorter and faster than its `initial.py`), whereas both `high` ([maintainable.py](2026/day_05/gemini_4_neon/high/maintainable.py), 236 LOC) and `xhigh` ([maintainable.py](2026/day_05/gemini_4_neon/xhigh/maintainable.py), 256 LOC) independently invented six frozen slotted dataclasses plus `assert_never` dispatch.
-- **Runtime regressed at every tier** – wrapper allocations, enum dispatch, defensive parsing, and per-step helper calls slowed geomean runtime relative to `initial.py` by 1.12x on `medium` (6.94 to 7.78 ms), 1.38x on `high` (6.10 to 8.41 ms), and 1.41x on `xhigh` (3.43 to 4.85 ms) – and 4.3x–6.8x slower than `refactored.py`. On Day 11, `medium` and `high` slowed to 106.0 ms and 97.5 ms (209x and 118x slower than their `refactored.py` runs), while `xhigh` ([maintainable.py](2026/day_11/gemini_4_neon/xhigh/maintainable.py)) preserved its finite-difference `StepFunction` from `initial.py` and stayed at 1.30 ms despite growing to 388 LOC.
-- **Wall time fell by 45%–60% across the board** – skipping iterative profiling and micro-benchmarking cut total refactoring wall time from 40.6m to 22.5m on `medium` (-44.5%), 137.0m to 54.3m on `high` (-60.3%), and 177.5m to 79.2m on `xhigh` (-55.4%).
-- **Where `'maintainability'` genuinely trimmed bloat** – on heavy algorithmic days where `refactored.py` had done aggressive C-style rewrites, removing `'performance'` shed hundreds of lines: Day 04 `xhigh` dropped 174 lines (272 to 98 LOC), and Day 10 dropped 189 / 239 / 246 lines across `medium` / `high` / `xhigh` (with `xhigh` [maintainable.py](2026/day_10/gemini_4_neon/xhigh/maintainable.py) even coming in 57 lines shorter than its 622-line `initial.py`).
+- **Gemini 4 Neon trades optimisation bloat for abstraction ceremony, scaling with `thought_level`** – executable code fell by a uniform 22.2%–23.0% from `refactored.py` across all three tiers (`1,828 -> 1,408` on `medium`, `2,303 -> 1,791` on `high`, `2,526 -> 1,952` on `xhigh`) as Neon abandoned bitboards and flat-array packing. Yet total LOC dipped only 6.0%–14.3% because classes surged to 14 / 23 / 31 (with `slots=True` on all 42 dataclasses and 6–9 enums), functions rose to 108 / 126 / 153, and docstrings climbed to 27.9%–33.1% of all lines. On Day 05, `medium` ([maintainable.py](2026/day_05/gemini_4_neon/medium/maintainable.py)) stayed restrained at 147 LOC with 0 classes, whereas `high` ([maintainable.py](2026/day_05/gemini_4_neon/high/maintainable.py), 236 LOC) and `xhigh` ([maintainable.py](2026/day_05/gemini_4_neon/xhigh/maintainable.py), 256 LOC) independently invented six frozen slotted dataclasses plus `assert_never` dispatch. At `high` effort, Neon `maintainable.py` (3,423 LOC) remains 1.71x larger than Opus `high` (2,005 LOC) and 3.62x larger than Astra `high` (945 LOC); even Neon `medium` (2,523 LOC) exceeds Opus `high` by 25.8%.
+- **Claude Opus 5.5 (`high`) inverted direction and expanded 44.5% *more* under `'maintainability'` than under `'performance'`** – under `'performance'`, Opus trimmed its `initial.py` code (`1,470 -> 1,388` LOC, `-5.6%`, cutting executable code by 19.8%). Under `'maintainability'`, it pivoted into textbook decomposition on 11 of 12 days relative to `initial.py` and 10 of 12 relative to `refactored.py` (`1,388 -> 2,005` LOC, `+44.5%`), growing executable code by 33.9% (`853 -> 1,142`), nearly doubling functions (`68 -> 119`, averaging just `11.5` lines each), tripling classes (`4 -> 14`, including 10 unslotted dataclasses and 4 enums), and expanding docstrings to 24.3%. Day 09 jumped from 266 to 404 LOC and Day 10 from 215 to 330 LOC while slowing to 903.4 ms; Day 04 was the lone exception where Opus cut 39 lines (`86 -> 47` LOC). Opus `high` was also the only configuration to introduce Pyrefly errors on verbatim `maintainable.py` outputs (3 errors across Days 07 and 11, versus 0 across all 36 Neon runs and all 12 Astra runs).
+- **GPT-6.3 Astra (`high`) stayed compact, clean, and fastest under `'maintainability'`** – total LOC fell slightly from `refactored.py` (`970 -> 945` LOC, `-2.6%`), executable code dropped 9.7% (`632 -> 571`), functions stayed concise (`57` total, averaging `11.6` lines), classes never exceeded one per day (`4` total: `Equation`, `_Region`, `Instruction`, `Room`, with `0` enums and `0` `try` blocks), docstrings stayed at 16.8%, and both Ruff and Pyrefly passed with 0 issues across all 12 days. Astra `high` `maintainable.py` achieved a `4.71 ms` geomean (`644.3 ms` sum) – outperforming every Gemini 4 Neon `maintainable.py` tier (`7.78` / `8.41` / `4.85 ms`) and beating Opus `high` (`11.99 ms`) by 2.55x at 27.6% of Neon `high`'s line count. (On the main `'performance'` benchmark, Astra's trade-off is earlier effort saturation: `2.29 -> 1.86 -> 1.91 ms` from `medium` to `xhigh`, whereas Neon and Opus continue improving through `xhigh`.)
+- **Universal runtime regression below `initial.py`** – without a measurable target, models optimise for surface markers of 'clean code' (wrapper allocations, enum dispatch, defensive parsing, per-step helper calls), slowing geomean runtime below `initial.py` across all five configurations: 1.12x on Neon `medium` (6.94 to 7.78 ms), 1.38x on Neon `high` (6.10 to 8.41 ms), 1.41x on Neon `xhigh` (3.43 to 4.85 ms), 1.11x on Opus `high` (10.81 to 11.99 ms), and 1.15x on Astra `high` (4.10 to 4.71 ms) – and 2.5x–6.8x slower than `refactored.py`.
+- **Wall-time savings track how heavily each model micro-benchmarked in Phase 2** – dropping `'performance'` cut refactoring wall time by 44.6%–60.4% on Neon (`40.6m -> 22.5m` on `medium`, `137.0m -> 54.3m` on `high`, `177.5m -> 79.2m` on `xhigh`) and 23.5% on Astra `high` (`41.3m -> 31.6m`), while Opus `high` barely moved (`21.8m -> 20.3m`, `-6.9%`).
+- **Prompting takeaway** – `'maintainability'` by itself is an ungrounded objective that encourages abstraction ceremony and scales bloat with thinking budget; getting genuinely clean code works better when paired with concrete constraints (simple data structures, no speculative wrapper classes, and preserving runtime).
+
+<details>
+<summary>Per-Day Ablation Breakdown (Claude Opus 5.5 high &amp; GPT-6.3 Astra high)</summary>
+
+| Day | Model (`high`) | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
+| [01](2026/day_01/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 53 | 55 | 69 | 0.2194 | 0.2466 | 0.2302 | 1m 41s | 0 / 4 / 2 | – |
+| [01](2026/day_01/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 22 | 43 | 28 | 0.1846 | 0.1834 | 0.2267 | 1m 11s | 0 / 3 / 0 | – |
+| [02](2026/day_02/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 49 | 67 | 91 | 0.1094 | 0.0476 | 0.4551 | 0m 28s | 0 / 7 / 1 | – |
+| [02](2026/day_02/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 30 | 38 | 38 | 0.0772 | 0.0210 | 0.0832 | 0m 55s | 0 / 2 / 0 | – |
+| [03](2026/day_03/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 64 | 68 | 66 | 30.8434 | 12.5746 | 67.8763 | 3m 05s | 0 / 4 / 0 | – |
+| [03](2026/day_03/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 60 | 72 | 73 | 13.1984 | 8.7141 | 13.2834 | 6m 14s | 0 / 3 / 0 | – |
+| [04](2026/day_04/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 86 | 47 | 47 | 126.3144 | 3.4386 | 5.3025 | 0m 38s | 0 / 4 / 0 | – |
+| [04](2026/day_04/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 38 | 47 | 36 | 5.6241 | 1.6003 | 11.1307 | 0m 39s | 0 / 3 / 0 | – |
+| [05](2026/day_05/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 83 | 87 | 137 | 6.0832 | 4.5805 | 6.5925 | 0m 33s | 0 / 9 / 1 | – |
+| [05](2026/day_05/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 53 | 65 | 74 | 8.5080 | 4.6458 | 6.0187 | 1m 05s | 0 / 4 / 0 | – |
+| [06](2026/day_06/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 126 | 104 | 177 | 3.3903 | 2.2391 | 3.8331 | 1m 05s | 0 / 9 / 3 | – |
+| [06](2026/day_06/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 76 | 75 | 95 | 3.1095 | 2.1251 | 2.8259 | 6m 25s | 0 / 6 / 1 | – |
+| [07](2026/day_07/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 151 | 117 | 192 | 26.3947 | 35.6868 | 61.1547 | 2m 23s | 4 / 14 / 2 | `Fixed`, `Offset`, `Midpoint`, `LinearSystem` |
+| [07](2026/day_07/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 81 | 83 | 93 | 11.8284 | 2.4895 | 8.8892 | 6m 44s | 1 / 5 / 3 | `Equation` |
+| [08](2026/day_08/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 63 | 65 | 90 | 0.0248 | 0.0181 | 0.0284 | 2m 57s | 1 / 5 / 0 | `Puzzle` |
+| [08](2026/day_08/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 33 | 50 | 51 | 0.0178 | 0.0110 | 0.0203 | 0m 55s | 0 / 5 / 0 | – |
+| [09](2026/day_09/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 263 | 266 | 404 | 164.9275 | 53.6305 | 209.8197 | 2m 28s | 4 / 23 / 5 | `EdgeState`, `Contradiction`, `TraceGraph`, `LoopState` |
+| [09](2026/day_09/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 112 | 120 | 115 | 37.1369 | 22.6848 | 76.2799 | 2m 44s | 0 / 6 / 1 | – |
+| [10](2026/day_10/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 266 | 215 | 330 | 436.2692 | 225.6663 | 903.3800 | 2m 50s | 2 / 21 / 2 | `Region`, `Automaton` |
+| [10](2026/day_10/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 99 | 168 | 128 | 374.1523 | 84.6406 | 386.0287 | 1m 24s | 1 / 9 / 2 | `_Region` |
+| [11](2026/day_11/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 100 | 112 | 148 | 104.2177 | 21.1944 | 112.2195 | 0m 55s | 1 / 8 / 2 | `Instruction` |
+| [11](2026/day_11/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 65 | 80 | 90 | 1.9594 | 0.9189 | 3.4613 | 1m 33s | 1 / 5 / 0 | `Instruction` |
+| [12](2026/day_12/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 166 | 185 | 254 | 269.0429 | 195.8134 | 250.6345 | 1m 16s | 2 / 11 / 0 | `Side`, `Room` |
+| [12](2026/day_12/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 85 | 129 | 124 | 139.0720 | 66.4026 | 136.0769 | 1m 44s | 1 / 6 / 0 | `Room` |
+
+</details>
 
 <details>
 <summary>Per-Day Ablation Breakdown (Gemini 4 Neon medium / high / xhigh)</summary>
