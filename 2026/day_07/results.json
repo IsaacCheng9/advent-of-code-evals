@@ -999,6 +999,107 @@
           "ruff_issues": 0,
           "wall_seconds": 209.41
         }
+      },
+      "medium": {
+        "provider": "claudeAgent",
+        "initial": {
+          "script": "claude_opus_5_6/medium/initial.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 0.7296,
+            "ci95_ms": [
+              0.717,
+              0.7412
+            ],
+            "mean_ms": 0.7335,
+            "min_ms": 0.7095,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 5.7286,
+            "ci95_ms": [
+              5.6718,
+              5.7665
+            ],
+            "mean_ms": 5.7571,
+            "min_ms": 5.5798,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 6.4582,
+          "lines": 151,
+          "non_empty_lines": 124,
+          "ruff_issues": 0,
+          "wall_seconds": 146.16,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "claude_opus_5_6/medium/refactored.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 1.1522,
+            "ci95_ms": [
+              1.1433,
+              1.1802
+            ],
+            "mean_ms": 1.1664,
+            "min_ms": 1.1002,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 2.3828,
+            "ci95_ms": [
+              2.3616,
+              2.4331
+            ],
+            "mean_ms": 2.416,
+            "min_ms": 2.3038,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 3.535,
+          "lines": 135,
+          "non_empty_lines": 109,
+          "ruff_issues": 0,
+          "wall_seconds": 58.1
+        },
+        "maintainable": {
+          "script": "claude_opus_5_6/medium/maintainable.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 7.9899,
+            "ci95_ms": [
+              7.9536,
+              8.1061
+            ],
+            "mean_ms": 8.0532,
+            "min_ms": 7.7934,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 7.8897,
+            "ci95_ms": [
+              7.8457,
+              7.9762
+            ],
+            "mean_ms": 7.9078,
+            "min_ms": 7.7495,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 15.8796,
+          "lines": 137,
+          "non_empty_lines": 107,
+          "ruff_issues": 0,
+          "wall_seconds": 34.44
+        }
       }
     }
   }
