@@ -999,6 +999,107 @@
           "ruff_issues": 0,
           "wall_seconds": 74.66
         }
+      },
+      "medium": {
+        "provider": "claudeAgent",
+        "initial": {
+          "script": "claude_opus_5_6/medium/initial.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.0209,
+            "ci95_ms": [
+              0.0205,
+              0.0212
+            ],
+            "mean_ms": 0.0213,
+            "min_ms": 0.0197,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 8.4471,
+            "ci95_ms": [
+              8.4204,
+              8.5636
+            ],
+            "mean_ms": 8.5238,
+            "min_ms": 8.3679,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 8.468,
+          "lines": 57,
+          "non_empty_lines": 47,
+          "ruff_issues": 0,
+          "wall_seconds": 55.27,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "claude_opus_5_6/medium/refactored.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.0158,
+            "ci95_ms": [
+              0.0148,
+              0.0177
+            ],
+            "mean_ms": 0.0214,
+            "min_ms": 0.0145,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 6.3924,
+            "ci95_ms": [
+              6.3135,
+              6.6465
+            ],
+            "mean_ms": 6.5494,
+            "min_ms": 6.1679,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 6.4082,
+          "lines": 73,
+          "non_empty_lines": 57,
+          "ruff_issues": 0,
+          "wall_seconds": 53.84
+        },
+        "maintainable": {
+          "script": "claude_opus_5_6/medium/maintainable.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.0198,
+            "ci95_ms": [
+              0.019,
+              0.025
+            ],
+            "mean_ms": 0.026,
+            "min_ms": 0.0184,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 8.6656,
+            "ci95_ms": [
+              8.5987,
+              8.9162
+            ],
+            "mean_ms": 8.8148,
+            "min_ms": 8.439,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 8.6854,
+          "lines": 72,
+          "non_empty_lines": 57,
+          "ruff_issues": 0,
+          "wall_seconds": 43.95
+        }
       }
     }
   }
