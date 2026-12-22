@@ -1171,7 +1171,7 @@ def test_render_year_summary_orders_all_nine_configs_with_partial_coverage(
     positions = [markdown.index(prefix) for prefix in expected_leaderboard_prefixes]
     assert positions == sorted(positions)
     assert (
-        "| Day | Opus `medium` | Opus `high` | Opus `xhigh` "
+        "| Day | Opus 5.5 `medium` | Opus 5.5 `high` | Opus 5.5 `xhigh` "
         "| Gemini `medium` | Gemini `high` | Gemini `xhigh` "
         "| Astra `medium` | Astra `high` | Astra `xhigh` |" in markdown
     )
@@ -1186,3 +1186,8 @@ def test_render_year_summary_orders_all_nine_configs_with_partial_coverage(
     assert "| 01 | GPT-6.3 Astra | `medium` | 2.80 | 1.80 |" in markdown
     assert "| 01 | GPT-6.3 Astra | `high` | 2.50 | 1.50 |" in markdown
     assert "| 01 | GPT-6.3 Astra | `xhigh` | 2.20 | 1.20 |" in markdown
+
+
+def test_model_labels_include_claude_opus_5_6() -> None:
+    assert aoc._model_labels("claude-opus-5-5") == ("Claude Opus 5.5", "Opus 5.5")
+    assert aoc._model_labels("claude-opus-5-6") == ("Claude Opus 5.6", "Opus 5.6")
