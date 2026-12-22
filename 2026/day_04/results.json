@@ -999,6 +999,107 @@
           "ruff_issues": 0,
           "wall_seconds": 172.46
         }
+      },
+      "medium": {
+        "provider": "claudeAgent",
+        "initial": {
+          "script": "claude_opus_5_6/medium/initial.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 2.8568,
+            "ci95_ms": [
+              2.8357,
+              2.8804
+            ],
+            "mean_ms": 2.8547,
+            "min_ms": 2.7735,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 1.4298,
+            "ci95_ms": [
+              1.4161,
+              1.4627
+            ],
+            "mean_ms": 1.4411,
+            "min_ms": 1.3713,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 4.2866,
+          "lines": 31,
+          "non_empty_lines": 22,
+          "ruff_issues": 0,
+          "wall_seconds": 42.0,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "claude_opus_5_6/medium/refactored.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 1.605,
+            "ci95_ms": [
+              1.5956,
+              1.6281
+            ],
+            "mean_ms": 1.6334,
+            "min_ms": 1.5679,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 1.1597,
+            "ci95_ms": [
+              1.1552,
+              1.1683
+            ],
+            "mean_ms": 1.1677,
+            "min_ms": 1.1473,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 2.7647,
+          "lines": 40,
+          "non_empty_lines": 28,
+          "ruff_issues": 0,
+          "wall_seconds": 37.59
+        },
+        "maintainable": {
+          "script": "claude_opus_5_6/medium/maintainable.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 3.6371,
+            "ci95_ms": [
+              3.6193,
+              3.6595
+            ],
+            "mean_ms": 3.6425,
+            "min_ms": 3.5787,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 1.5106,
+            "ci95_ms": [
+              1.4965,
+              1.5287
+            ],
+            "mean_ms": 1.5147,
+            "min_ms": 1.4798,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 5.1477,
+          "lines": 49,
+          "non_empty_lines": 34,
+          "ruff_issues": 0,
+          "wall_seconds": 24.12
+        }
       }
     }
   }
