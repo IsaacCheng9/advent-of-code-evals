@@ -999,6 +999,107 @@
           "ruff_issues": 0,
           "wall_seconds": 36.44
         }
+      },
+      "medium": {
+        "provider": "claudeAgent",
+        "initial": {
+          "script": "claude_opus_5_6/medium/initial.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0848,
+            "ci95_ms": [
+              0.0843,
+              0.0866
+            ],
+            "mean_ms": 0.086,
+            "min_ms": 0.0838,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.0912,
+            "ci95_ms": [
+              0.0902,
+              0.093
+            ],
+            "mean_ms": 0.0916,
+            "min_ms": 0.0889,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.176,
+          "lines": 23,
+          "non_empty_lines": 16,
+          "ruff_issues": 0,
+          "wall_seconds": 53.47,
+          "attempts_part_1": 1,
+          "attempts_part_2": 1
+        },
+        "refactored": {
+          "script": "claude_opus_5_6/medium/refactored.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0932,
+            "ci95_ms": [
+              0.0927,
+              0.0941
+            ],
+            "mean_ms": 0.0939,
+            "min_ms": 0.092,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.0926,
+            "ci95_ms": [
+              0.0923,
+              0.093
+            ],
+            "mean_ms": 0.0928,
+            "min_ms": 0.0921,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.1858,
+          "lines": 26,
+          "non_empty_lines": 18,
+          "ruff_issues": 0,
+          "wall_seconds": 45.38
+        },
+        "maintainable": {
+          "script": "claude_opus_5_6/medium/maintainable.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0917,
+            "ci95_ms": [
+              0.0908,
+              0.093
+            ],
+            "mean_ms": 0.0923,
+            "min_ms": 0.0898,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.09,
+            "ci95_ms": [
+              0.0898,
+              0.0911
+            ],
+            "mean_ms": 0.0903,
+            "min_ms": 0.0895,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.1817,
+          "lines": 37,
+          "non_empty_lines": 25,
+          "ruff_issues": 0,
+          "wall_seconds": 34.8
+        }
       }
     }
   }
