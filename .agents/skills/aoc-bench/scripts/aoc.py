@@ -28,7 +28,8 @@ DEFAULT_EVAL_RUNS = 20
 DEFAULT_EVAL_WARMUP = 1
 
 MODEL_LABELS: dict[str, tuple[str, str]] = {
-    "claude-opus-5-5": ("Claude Opus 5.5", "Opus"),
+    "claude-opus-5-5": ("Claude Opus 5.5", "Opus 5.5"),
+    "claude-opus-5-6": ("Claude Opus 5.6", "Opus 5.6"),
     "gemini-4-neon": ("Gemini 4 Neon", "Gemini"),
     "gpt-6.3-astra": ("GPT-6.3 Astra", "Astra"),
 }
