@@ -591,7 +591,7 @@ def test_render_year_summary_ranks_by_geomean_and_details_hide_attempts(
                         runtime_ms=2.0, lines=80, wall_seconds=90.0
                     ),
                     "refactored": _make_summary_entry(
-                        runtime_ms=2.0, lines=100, wall_seconds=60.0
+                        runtime_ms=8.0, lines=100, wall_seconds=60.0
                     ),
                 }
             },
@@ -633,15 +633,15 @@ def test_render_year_summary_ranks_by_geomean_and_details_hide_attempts(
     opus_row = (
         "| Claude Opus 5.5 | `high` | 4/4 | 2.00 ms | 5.00 ms | 100 | 1.0m | 1.0m |"
     )
-    # Gemini geomean = sqrt(2 * 0.02) = 0.20 ms and sum = 2.02 ms.
+    # Gemini geomean = sqrt(8 * 0.02) = 0.40 ms and sum = 8.02 ms.
     gemini_row = (
-        "| Gemini 4 Neon | `medium` | 4/4 | 0.20 ms | 2.02 ms | 190 | 2.0m | 1.5m |"
+        "| Gemini 4 Neon | `medium` | 4/4 | 0.40 ms | 8.02 ms | 190 | 2.0m | 1.5m |"
     )
-    # The faster Gemini run ranks first despite sorting last by model ID.
+    # Gemini ranks first on geomean despite its larger sum and later model ID.
     assert f"{gemini_row}\n{opus_row}\n" in markdown
     assert "(2026/README.md)" in markdown
     # Matrix bolds the fastest verified run on each day.
-    assert "| 01 | **1.00 ms** | 2.00 ms |" in details
+    assert "| 01 | **1.00 ms** | 8.00 ms |" in details
     assert "| 02 | 4.00 ms | **0.020 ms** |" in details
     # Attempts column is omitted when every run passed on the first attempt.
     assert "Attempts (P1/P2)" not in details

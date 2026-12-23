@@ -75,7 +75,7 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
 - Each script runs in its own subprocess, and each part gets one untimed warmup call followed by 20 timed calls
 - Every call uses a freshly executed module, so caches and other module-level state start cold
 - The reported runtime is the median, stored in `results.json` with its mean, minimum, and an exact 95% confidence interval where there are enough runs to compute one
-- Slow solutions get fewer runs: at most three when the first takes over 500 ms, and none after a call that exceeds 2 s
+- Slow solutions get fewer runs: at most three when the first takes over 500 ms, and none after a call that exceeds 2 s (if that call is the warmup, it becomes the only sample)
 
 ## Repository Layout
 

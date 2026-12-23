@@ -72,7 +72,7 @@ In the tables below, 'Initial' is `initial.py`, 'Performance' is `refactored.py`
 ### Gemini 4 Neon: Swapped Optimisation for Abstraction
 
 - Executable code fell by 22.2% to 23.0% from the performance version at every effort level, as Neon cut back on bitboards and flat-array packing
-- Total lines fell by only 6.0% to 14.3%, because it added functions and classes. Docstrings rose to between 27.9% and 33.1% of all lines.
+- Total lines fell by only 6.0% to 14.3%. Neon added functions and classes at every effort level, and docstrings rose to between 27.9% and 33.1% of all lines.
 - Abstraction rose with effort, from 14 classes at `medium` to 23 at `high` and 31 at `xhigh`
 - Day 05 shows the pattern clearly. [`medium`](day_05/gemini_4_neon/medium/maintainable.py) used 147 lines and no classes, while [`high`](day_05/gemini_4_neon/high/maintainable.py) and [`xhigh`](day_05/gemini_4_neon/xhigh/maintainable.py) each defined six dataclasses, one per button type, and needed 236 and 256 lines.
 - At `high` effort, Neon still wrote 1.71x as many lines as Opus 5.5, 2.16x as many as Opus 5.6, and 3.62x as many as Astra
