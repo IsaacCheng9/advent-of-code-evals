@@ -568,7 +568,7 @@ def _write_summary_day(repo: Path, day: int, models: dict) -> None:
     )
 
 
-def test_render_year_summary_computes_geomean_matrix_and_hides_attempts(
+def test_render_year_summary_ranks_by_geomean_and_details_hide_attempts(
     tmp_path: Path,
 ) -> None:
     _write_summary_day(
@@ -591,7 +591,7 @@ def test_render_year_summary_computes_geomean_matrix_and_hides_attempts(
                         runtime_ms=2.0, lines=80, wall_seconds=90.0
                     ),
                     "refactored": _make_summary_entry(
-                        runtime_ms=2.0, lines=100, wall_seconds=60.0
+                        runtime_ms=8.0, lines=100, wall_seconds=60.0
                     ),
                 }
             },
@@ -625,29 +625,30 @@ def test_render_year_summary_computes_geomean_matrix_and_hides_attempts(
     )
 
     markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
+    details = aoc.render_year_details(tmp_path, 2026)
 
     assert day_count == 2
     assert config_count == 2
-    # Opus geomean = sqrt(1 * 4) = 2.00 ms, sum = 5.00 ms, wall = 2.0m (1.0m + 1.0m).
-    assert (
-        "| Claude Opus 5.5 | `high` | 4/4 | 2.00 ms | 5.00 ms | 2.0m (1.0m + 1.0m) | 100 |"
-        in markdown
+    # Opus geomean = sqrt(1 * 4) = 2.00 ms and sum = 5.00 ms.
+    opus_row = (
+        "| Claude Opus 5.5 | `high` | 4/4 | 2.00 ms | 5.00 ms | 100 | 1.0m | 1.0m |"
     )
-    # Gemini geomean = sqrt(2 * 0.02) = 0.20 ms, sum = 2.02 ms.
-    assert (
-        "| Gemini 4 Neon | `medium` | 4/4 | 0.20 ms | 2.02 ms | 3.5m (2.0m + 1.5m) | 190 |"
-        in markdown
+    # Gemini geomean = sqrt(8 * 0.02) = 0.40 ms and sum = 8.02 ms.
+    gemini_row = (
+        "| Gemini 4 Neon | `medium` | 4/4 | 0.40 ms | 8.02 ms | 190 | 2.0m | 1.5m |"
     )
+    # Gemini ranks first on geomean despite its larger sum and later model ID.
+    assert f"{gemini_row}\n{opus_row}\n" in markdown
+    assert "(2026/README.md)" in markdown
     # Matrix bolds the fastest verified run on each day.
-    assert "| 01 | **1.00 ms** | 2.00 ms |" in markdown
-    assert "| 02 | 4.00 ms | **0.020 ms** |" in markdown
+    assert "| 01 | **1.00 ms** | 8.00 ms |" in details
+    assert "| 02 | 4.00 ms | **0.020 ms** |" in details
     # Attempts column is omitted when every run passed on the first attempt.
-    assert "Attempts (P1/P2)" not in markdown
-    assert "<details>\n<summary>Detailed Per-Day Metrics</summary>\n\n" in markdown
-    assert "| Ref Bounds (ms) |" in markdown
+    assert "Attempts (P1/P2)" not in details
+    assert "| Ref Bounds (ms) |" in details
 
 
-def test_render_year_summary_bolds_overlapping_ci_and_formats_bounds(
+def test_render_year_details_bolds_overlapping_ci_and_formats_bounds(
     tmp_path: Path,
 ) -> None:
     _write_summary_day(
@@ -685,14 +686,14 @@ def test_render_year_summary_bolds_overlapping_ci_and_formats_bounds(
         },
     )
 
-    markdown, _, _ = aoc.render_year_summary(tmp_path, 2026)
+    details = aoc.render_year_details(tmp_path, 2026)
 
     # Gemini high ([0.164, 0.184]) overlaps Opus high ([0.172, 0.188]),
     # while Opus xhigh ([0.196, 0.204]) is cleanly separated.
-    assert "| 01 | **0.18 ms** | 0.20 ms | **0.17 ms** |" in markdown
-    assert "[0.164, 0.184]" in markdown
-    assert "[0.172, 0.188]" in markdown
-    assert "[0.196, 0.204]" in markdown
+    assert "| 01 | **0.18 ms** | 0.20 ms | **0.17 ms** |" in details
+    assert "[0.164, 0.184]" in details
+    assert "[0.172, 0.188]" in details
+    assert "[0.196, 0.204]" in details
 
 
 def test_render_year_summary_flags_failed_refactors_and_shows_retries(
@@ -733,12 +734,16 @@ def test_render_year_summary_flags_failed_refactors_and_shows_retries(
     )
 
     markdown, _, _ = aoc.render_year_summary(tmp_path, 2026)
+    details = aoc.render_year_details(tmp_path, 2026)
 
     # Failed refactor is excluded from winning/geomean and labelled (fail).
-    assert "| 01 | 0.50 ms (fail) | **3.00 ms** |" in markdown
-    assert "| Claude Opus 5.5 | `high` | 1/2 | - | - |" in markdown
-    assert "Attempts (P1/P2)" in markdown
-    assert "| 2 / 1 |" in markdown
+    assert "| 01 | 0.50 ms (fail) | **3.00 ms** |" in details
+    opus_row = "| Claude Opus 5.5 | `high` | 1/2 | - | - |"
+    assert opus_row in markdown
+    # A configuration without a verified refactored runtime ranks last.
+    assert markdown.index("| Gemini 4 Neon |") < markdown.index(opus_row)
+    assert "Attempts (P1/P2)" in details
+    assert "| 2 / 1 |" in details
 
 
 def test_render_year_summary_handles_part_one_only_finale_day(
@@ -813,18 +818,19 @@ def test_render_year_summary_handles_part_one_only_finale_day(
     )
 
     markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
+    details = aoc.render_year_details(tmp_path, 2026)
 
     assert day_count == 1
     assert config_count == 3
     assert "| Claude Opus 5.5 | `high` | 1/1 | 10.00 ms | 10.00 ms |" in markdown
     assert "| Claude Opus 5.5 | `xhigh` | 1/1 | 10.80 ms | 10.80 ms |" in markdown
     assert "| Gemini 4 Neon | `high` | 1/1 | 15.00 ms | 15.00 ms |" in markdown
-    assert "(fail)" not in markdown
-    assert "| 12 | **10.00 ms** | **10.80 ms** | 15.00 ms |" in markdown
-    assert "[9.50, 10.50]" in markdown
-    assert "[10.20, 11.40]" in markdown
-    assert "[14.50, 15.50]" in markdown
-    assert "Attempts (P1/P2)" not in markdown
+    assert "(fail)" not in details
+    assert "| 12 | **10.00 ms** | **10.80 ms** | 15.00 ms |" in details
+    assert "[9.50, 10.50]" in details
+    assert "[10.20, 11.40]" in details
+    assert "[14.50, 15.50]" in details
+    assert "Attempts (P1/P2)" not in details
 
 
 def test_update_readme_summary_replaces_section_and_preserves_siblings(
@@ -854,11 +860,19 @@ def test_update_readme_summary_replaces_section_and_preserves_siblings(
 
     result = aoc.update_readme_summary(tmp_path, 2026)
 
-    assert result == {"readme": str(readme), "year": 2026, "days": 1, "configs": 1}
+    details = tmp_path / "2026" / "README.md"
+    assert result == {
+        "readme": str(readme),
+        "details": str(details),
+        "year": 2026,
+        "days": 1,
+        "configs": 1,
+    }
+    assert details.read_text(encoding="utf-8").startswith("# 2026 Per-Day Results\n")
     text = readme.read_text(encoding="utf-8")
     assert text.startswith("# Title\n\n## 2026 Summary\n")
     assert "old stale table" not in text
-    assert "</details>\n\n## Appendix\n\nKeep me.\n" in text
+    assert "model time.\n\n## Appendix\n\nKeep me.\n" in text
 
 
 def test_update_readme_summary_appends_when_section_absent(tmp_path: Path) -> None:
@@ -882,7 +896,8 @@ def test_update_readme_summary_appends_when_section_absent(tmp_path: Path) -> No
 
     text = readme.read_text(encoding="utf-8")
     assert text.startswith("# Title\n\nIntro.\n\n## 2026 Summary\n")
-    assert "| 01 | - |" in text
+    details = (tmp_path / "2026" / "README.md").read_text(encoding="utf-8")
+    assert "| 01 | - |" in details
 
 
 def test_update_readme_summary_fails_cleanly_without_readme(
@@ -1102,7 +1117,7 @@ def test_parser_prepare_part1_defaults_and_flags() -> None:
     assert flagged_args.force is True
 
 
-def test_render_year_summary_orders_all_nine_configs_with_partial_coverage(
+def test_render_year_orders_all_nine_configs_with_partial_coverage(
     tmp_path: Path,
 ) -> None:
     def _pair(init_ms: float, ref_ms: float, lines: int) -> dict:
@@ -1115,7 +1130,8 @@ def test_render_year_summary_orders_all_nine_configs_with_partial_coverage(
             ),
         }
 
-    # Insert models and efforts out of order to verify deterministic sorting.
+    # Insert models and efforts out of order to verify that row ranking and
+    # column order do not depend on it.
     _write_summary_day(
         tmp_path,
         1,
@@ -1154,38 +1170,39 @@ def test_render_year_summary_orders_all_nine_configs_with_partial_coverage(
     )
 
     markdown, day_count, config_count = aoc.render_year_summary(tmp_path, 2026)
+    details = aoc.render_year_details(tmp_path, 2026)
 
     assert day_count == 2
     assert config_count == 9
     expected_leaderboard_prefixes = [
-        "| Claude Opus 5.5 | `medium` | 2/2 | 6.00 ms | 6.00 ms |",
-        "| Claude Opus 5.5 | `high` | 4/4 | 5.00 ms | 10.00 ms |",
-        "| Claude Opus 5.5 | `xhigh` | 4/4 | 4.00 ms | 8.00 ms |",
-        "| Gemini 4 Neon | `medium` | 4/4 | 3.00 ms | 6.00 ms |",
-        "| Gemini 4 Neon | `high` | 4/4 | 2.00 ms | 4.00 ms |",
         "| Gemini 4 Neon | `xhigh` | 2/2 | 1.00 ms | 1.00 ms |",
-        "| GPT-6.3 Astra | `medium` | 2/2 | 1.80 ms | 1.80 ms |",
-        "| GPT-6.3 Astra | `high` | 2/2 | 1.50 ms | 1.50 ms |",
         "| GPT-6.3 Astra | `xhigh` | 2/2 | 1.20 ms | 1.20 ms |",
+        "| GPT-6.3 Astra | `high` | 2/2 | 1.50 ms | 1.50 ms |",
+        "| GPT-6.3 Astra | `medium` | 2/2 | 1.80 ms | 1.80 ms |",
+        "| Gemini 4 Neon | `high` | 4/4 | 2.00 ms | 4.00 ms |",
+        "| Gemini 4 Neon | `medium` | 4/4 | 3.00 ms | 6.00 ms |",
+        "| Claude Opus 5.5 | `xhigh` | 4/4 | 4.00 ms | 8.00 ms |",
+        "| Claude Opus 5.5 | `high` | 4/4 | 5.00 ms | 10.00 ms |",
+        "| Claude Opus 5.5 | `medium` | 2/2 | 6.00 ms | 6.00 ms |",
     ]
     positions = [markdown.index(prefix) for prefix in expected_leaderboard_prefixes]
     assert positions == sorted(positions)
     assert (
         "| Day | Opus 5.5 `medium` | Opus 5.5 `high` | Opus 5.5 `xhigh` "
         "| Gemini `medium` | Gemini `high` | Gemini `xhigh` "
-        "| Astra `medium` | Astra `high` | Astra `xhigh` |" in markdown
+        "| Astra `medium` | Astra `high` | Astra `xhigh` |" in details
     )
     assert (
         "| 01 | 6.00 ms | 5.00 ms | 4.00 ms | 3.00 ms | 2.00 ms "
-        "| **1.00 ms** | 1.80 ms | 1.50 ms | 1.20 ms |" in markdown
+        "| **1.00 ms** | 1.80 ms | 1.50 ms | 1.20 ms |" in details
     )
     assert (
         "| 02 | - | 5.00 ms | 4.00 ms | 3.00 ms | **2.00 ms** | - | - | - | - |"
-        in markdown
+        in details
     )
-    assert "| 01 | GPT-6.3 Astra | `medium` | 2.80 | 1.80 |" in markdown
-    assert "| 01 | GPT-6.3 Astra | `high` | 2.50 | 1.50 |" in markdown
-    assert "| 01 | GPT-6.3 Astra | `xhigh` | 2.20 | 1.20 |" in markdown
+    assert "| 01 | GPT-6.3 Astra | `medium` | 2.80 | 1.80 |" in details
+    assert "| 01 | GPT-6.3 Astra | `high` | 2.50 | 1.50 |" in details
+    assert "| 01 | GPT-6.3 Astra | `xhigh` | 2.20 | 1.20 |" in details
 
 
 def test_model_labels_include_claude_opus_5_6() -> None:
