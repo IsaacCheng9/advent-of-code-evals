@@ -1273,13 +1273,22 @@ def _discover_year_results(repo: Path, year: int) -> list[tuple[int, dict]]:
     return [(day, load_results(day_dir, year, day)) for day, day_dir in targets]
 
 
-def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
-    """Render the Markdown `## <YEAR> Summary` section from results.json.
+def _discover_configs(day_results: list[tuple[int, dict]]) -> list[tuple[str, str]]:
+    """Return every recorded `(model, effort)` pair in display order."""
+    configs = {
+        (model, effort)
+        for _, results in day_results
+        for model, efforts in results.get("models", {}).items()
+        for effort in efforts
+    }
+    return sorted(configs, key=_config_sort_key)
 
-    Produces three blocks: an aggregate leaderboard across all recorded days,
-    a pivoted per-day refactored runtime matrix (bolding each day's fastest
-    verified run), and a collapsible `<details>` table with full initial and
-    refactored metrics.
+
+def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
+    """Render the Markdown `## <YEAR> Summary` leaderboard from results.json.
+
+    Rank configurations by refactored geomean runtime, fastest first, and place
+    any configuration without a verified refactored runtime last.
 
     Args:
         repo: Path to the advent-of-code repository.
@@ -1289,16 +1298,10 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
         A tuple of `(markdown, day_count, config_count)`.
     """
     day_results = _discover_year_results(repo, year)
+    configs = _discover_configs(day_results)
 
-    config_set: set[tuple[str, str]] = set()
-    for _, results in day_results:
-        for model, efforts in results.get("models", {}).items():
-            for effort in efforts:
-                config_set.add((model, effort))
-    configs = sorted(config_set, key=_config_sort_key)
-
-    # Collect leaderboard aggregates per (model, effort).
-    leaderboard_rows: list[str] = []
+    # Pair each row with its geomean so rows can be ranked once collected.
+    ranked_rows: list[tuple[float, str]] = []
     for model, effort in configs:
         full_name, _ = _model_labels(model)
         first_try = 0
@@ -1351,24 +1354,51 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
             geomean_cell = _format_ms(geomean)
             sum_cell = _format_ms(sum(ref_runtimes))
         else:
+            geomean = math.inf
             geomean_cell = "-"
             sum_cell = "-"
 
-        if has_init_wall or has_ref_wall:
-            total_wall = init_wall_sum + ref_wall_sum
-            init_part = _format_duration_total(init_wall_sum) if has_init_wall else "-"
-            ref_part = _format_duration_total(ref_wall_sum) if has_ref_wall else "-"
-            wall_cell = (
-                f"{_format_duration_total(total_wall)} ({init_part} + {ref_part})"
-            )
-        else:
-            wall_cell = "-"
-
+        init_cell = _format_duration_total(init_wall_sum) if has_init_wall else "-"
+        ref_cell = _format_duration_total(ref_wall_sum) if has_ref_wall else "-"
         loc_cell = f"{ref_loc_sum:,}" if has_ref_loc else "-"
-        leaderboard_rows.append(
+        row = (
             f"| {full_name} | `{effort}` | {pass_cell} | {geomean_cell} "
-            f"| {sum_cell} | {wall_cell} | {loc_cell} |"
+            f"| {sum_cell} | {loc_cell} | {init_cell} | {ref_cell} |"
         )
+        ranked_rows.append((geomean, row))
+
+    # Sort on the geomean alone so ties keep the display order of configs.
+    ranked_rows.sort(key=lambda ranked: ranked[0])
+
+    lines = [
+        f"## {year} Summary",
+        "",
+        "Ranked by geometric mean runtime of the refactored solutions, fastest first.",
+        "",
+        "| Model | Effort | First-Try Parts | Geomean Runtime | Total Runtime | Lines of Code | Solve Time | Refactor Time |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        *(row for _, row in ranked_rows),
+        "",
+        f"See [{year} per-day results]({year}/README.md) for every day's runtimes, confidence intervals, line counts, and model time.",
+    ]
+    return ("\n".join(lines) + "\n", len(day_results), len(configs))
+
+
+def render_year_details(repo: Path, year: int) -> str:
+    """Render the Markdown page of per-day results for a year.
+
+    Produces a pivoted refactored runtime matrix (bolding each day's fastest
+    verified run) followed by a table of full initial and refactored metrics.
+
+    Args:
+        repo: Path to the advent-of-code repository.
+        year: Puzzle year to render.
+
+    Returns:
+        The complete Markdown page.
+    """
+    day_results = _discover_year_results(repo, year)
+    configs = _discover_configs(day_results)
 
     # Build the pivoted per-day refactored runtime matrix.
     matrix_headers = ["Day"] + [f"{_model_labels(m)[1]} `{e}`" for m, e in configs]
@@ -1528,15 +1558,11 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
             detail_rows.append("| " + " | ".join(cells) + " |")
 
     lines = [
-        f"## {year} Summary",
+        f"# {year} Per-Day Results",
         "",
-        "### Aggregate Leaderboard",
+        "Generated from each day's `results.json` by `aoc.py summary --write`, so do not edit it by hand. See the [main README](../README.md) for the leaderboard and methodology.",
         "",
-        "| Model | Effort | 1st-Try Pass | Refactored Geomean | Refactored Sum | Total Wall (Init + Ref) | Refactored LOC |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
-        *leaderboard_rows,
-        "",
-        "### Per-Day Refactored Runtime",
+        "## Refactored Runtime",
         "",
         "Bold marks the fastest verified run on each day and any run whose summed per-part 95% CI bounds overlap it.",
         "",
@@ -1544,24 +1570,24 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
         "| " + " | ".join(matrix_align) + " |",
         *matrix_rows,
         "",
-        "<details>",
-        "<summary>Detailed Per-Day Metrics</summary>",
+        "## Detailed Metrics",
         "",
-        "Ref Bounds sums each part's exact 95% median CI endpoints (conservative bound on P1 + P2).",
+        "`Init` is `initial.py` and `Ref` is `refactored.py`. `Ref Bounds` sums each part's exact 95% median CI endpoints, a conservative bound on Part 1 + Part 2. `Wall` is the time the model took to write the script.",
         "",
         "| " + " | ".join(detail_headers) + " |",
         "| " + " | ".join(detail_align) + " |",
         *detail_rows,
-        "",
-        "</details>",
     ]
-    return ("\n".join(lines) + "\n", len(day_results), len(configs))
+    return "\n".join(lines) + "\n"
 
 
 def update_readme_summary(
     repo: Path, year: int, readme_path: Path | None = None
 ) -> dict:
-    """Replace or append the `## <YEAR> Summary` section in README.md.
+    """Refresh the README leaderboard and the year's per-day results page.
+
+    Replace or append the `## <YEAR> Summary` section in the README, then
+    overwrite `<YEAR>/README.md` beside it.
 
     Args:
         repo: Path to the advent-of-code repository.
@@ -1569,7 +1595,7 @@ def update_readme_summary(
         readme_path: Optional override path for the README file.
 
     Returns:
-        Summary metadata about the updated README section.
+        Summary metadata about the updated files.
     """
     target = readme_path or (repo / "README.md")
     if not target.is_file():
@@ -1586,9 +1612,14 @@ def update_readme_summary(
     else:
         sep = "\n\n" if existing.strip() else ""
         updated = existing.rstrip() + sep + section
+    details_path = target.parent / str(year) / "README.md"
+    details = render_year_details(repo, year)
+    details_path.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(updated, encoding="utf-8")
+    details_path.write_text(details, encoding="utf-8")
     return {
         "readme": str(target),
+        "details": str(details_path),
         "year": year,
         "days": day_count,
         "configs": config_count,
@@ -1689,13 +1720,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_retime.add_argument("--timeout", type=int, default=60)
 
     p_summary = sub.add_parser(
-        "summary", help="Render or update the README summary tables for a year."
+        "summary",
+        help="Render or update the leaderboard and per-day results for a year.",
     )
     p_summary.add_argument("--year", type=int, default=default_year)
     p_summary.add_argument(
         "--write",
         action="store_true",
-        help="Update the `## <YEAR> Summary` section of README.md in place.",
+        help="Update the README leaderboard and <YEAR>/README.md in place.",
     )
     p_summary.add_argument(
         "--readme",
@@ -1766,7 +1798,7 @@ def main() -> None:
             out = update_readme_summary(args.repo, args.year, readme_path=args.readme)
         else:
             markdown, _, _ = render_year_summary(args.repo, args.year)
-            print(markdown, end="")
+            print(markdown, render_year_details(args.repo, args.year), sep="\n", end="")
             return
     else:
         fail("unknown_command", f"Unsupported command: {args.command}")

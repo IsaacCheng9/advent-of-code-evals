@@ -255,7 +255,8 @@ give one fix delegate if requested) rather than overwriting `initial.py`.
    whether Phase 2 genuinely improved readability/speed or over-engineered it.
 3. Remove the temporary `<day_dir>/problem_part1.txt` once all target
    configurations for the day are complete (since `problem.txt` already contains
-   the full statement), refresh `README.md` via
+   the full statement), refresh the leaderboard in `README.md` and
+   the per-day tables in `<YEAR>/README.md` via
    `uv run python .agents/skills/aoc-bench/scripts/aoc.py summary --year <YEAR> --write`,
    then commit the day's files in the repository using conventional commits
    (e.g. `feat: Add 2026 day 01 benchmark solutions`), without pushing unless the
