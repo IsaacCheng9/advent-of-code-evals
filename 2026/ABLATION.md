@@ -6,8 +6,8 @@ Gemini 4 Neon prompted the question. It writes the fastest refactored code on th
 
 ## Summary
 
-- Removing 'performance' made every combination slower than the `initial.py` it started from, by 1.11x to 1.54x
-- Neon dropped its low-level optimisations but replaced them with classes and helper functions, so its code stayed long
+- Removing 'performance' left every combination with a slower geomean runtime than the `initial.py` scripts it started from, by 1.11x to 1.54x
+- Neon dropped many of its low-level optimisations but replaced them with classes and helper functions, so its code stayed long
 - Both Claude models wrote more code under 'maintainability' than under 'performance'
 - GPT-6.3 Astra changed the least, and produced both the shortest and the fastest `maintainable.py` scripts
 - 'Maintainability' alone gives a model nothing to measure. Concrete constraints such as simple data structures, no speculative wrapper classes, and no runtime regression may work better, though this ablation did not test them.
@@ -34,7 +34,8 @@ In the tables below, 'Initial' is `initial.py`, 'Performance' is `refactored.py`
 | Claude Opus 5.6 | `xhigh` | 7.13 ms | 2.66 ms | 8.54 ms | 943.5 ms | 260.5 ms | 1,350.1 ms | 35.3m | 20.5m |
 | GPT-6.3 Astra | `high` | 4.10 ms | 1.86 ms | 4.71 ms | 594.9 ms | 194.4 ms | 644.3 ms | 41.3m | 31.6m |
 
-- **Runtime regressed everywhere** – maintainability refactors ran 1.11x to 1.54x slower than `initial.py` and 2.5x to 6.8x slower than the performance refactors. The likely causes are wrapper objects, enum dispatch, defensive parsing, and small helper calls on hot paths.
+- **Geomean runtime regressed for every combination** – maintainability refactors were 1.11x to 1.54x slower than `initial.py` and 2.5x to 6.8x slower than the performance refactors. Individual days varied: 23 of the 96 scripts beat their initial version, and five beat their performance refactor.
+- **The cause was not isolated** – wrapper objects, enum dispatch, defensive parsing, and small helper calls on hot paths are plausible reasons, but the ablation did not measure them separately
 - **Model time fell most for Neon** – refactoring took 44.5% to 60.3% less time on Neon, 23.1% to 42.1% less on Opus 5.6, 23.7% less on Astra, and only 6.7% less on Opus 5.5
 
 ## Code Size and Structure
@@ -70,7 +71,7 @@ In the tables below, 'Initial' is `initial.py`, 'Performance' is `refactored.py`
 
 ### Gemini 4 Neon: Swapped Optimisation for Abstraction
 
-- Executable code fell by 22.2% to 23.0% from the performance version at every effort level, as Neon abandoned bitboards and flat-array packing
+- Executable code fell by 22.2% to 23.0% from the performance version at every effort level, as Neon cut back on bitboards and flat-array packing
 - Total lines fell by only 6.0% to 14.3%, because it added functions and classes. Docstrings rose to between 27.9% and 33.1% of all lines.
 - Abstraction rose with effort, from 14 classes at `medium` to 23 at `high` and 31 at `xhigh`
 - Day 05 shows the pattern clearly. [`medium`](day_05/gemini_4_neon/medium/maintainable.py) used 147 lines and no classes, while [`high`](day_05/gemini_4_neon/high/maintainable.py) and [`xhigh`](day_05/gemini_4_neon/xhigh/maintainable.py) each defined six dataclasses, one per button type, and needed 236 and 256 lines.
@@ -103,7 +104,7 @@ Each day links to its `maintainable.py`. 'Maint Wall' is the time the model took
 <details>
 <summary>Claude Opus 5.6 medium / high / xhigh</summary>
 
-| Day | Effort | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
+| Day | Effort | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Classes Defined (`maintainable.py`) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
 | [01](day_01/claude_opus_5_6/medium/maintainable.py) | `medium` | 23 | 26 | 37 | 0.1760 | 0.1858 | 0.1817 | 0m 35s | 0 / 4 / 0 | – |
 | [01](day_01/claude_opus_5_6/high/maintainable.py) | `high` | 23 | 29 | 35 | 0.1866 | 0.1835 | 0.2144 | 0m 34s | 0 / 4 / 0 | – |
@@ -147,7 +148,7 @@ Each day links to its `maintainable.py`. 'Maint Wall' is the time the model took
 <details>
 <summary>Claude Opus 5.5 high &amp; GPT-6.3 Astra high</summary>
 
-| Day | Model (`high`) | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
+| Day | Model (`high`) | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Classes Defined (`maintainable.py`) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
 | [01](day_01/claude_opus_5_5/high/maintainable.py) | Claude Opus 5.5 | 53 | 55 | 69 | 0.2194 | 0.2466 | 0.2302 | 1m 41s | 0 / 4 / 2 | – |
 | [01](day_01/gpt_6_3_astra/high/maintainable.py) | GPT-6.3 Astra | 22 | 43 | 28 | 0.1846 | 0.1834 | 0.2267 | 1m 11s | 0 / 3 / 0 | – |
@@ -179,7 +180,7 @@ Each day links to its `maintainable.py`. 'Maint Wall' is the time the model took
 <details>
 <summary>Gemini 4 Neon medium / high / xhigh</summary>
 
-| Day | Effort | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Added Types (`maintainable.py`) |
+| Day | Effort | Init LOC | Ref LOC | Maint LOC | Init (ms) | Ref (ms) | Maint (ms) | Maint Wall | Classes / Funcs / `raise` | Classes Defined (`maintainable.py`) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
 | [01](day_01/gemini_4_neon/medium/maintainable.py) | `medium` | 58 | 58 | 85 | 0.2034 | 0.1805 | 0.2151 | 1m 00s | 0 / 5 / 1 | – |
 | [01](day_01/gemini_4_neon/high/maintainable.py) | `high` | 46 | 75 | 91 | 0.2419 | 0.1739 | 0.2662 | 2m 14s | 0 / 5 / 1 | – |

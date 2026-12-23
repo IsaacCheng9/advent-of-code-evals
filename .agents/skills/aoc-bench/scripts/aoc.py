@@ -1373,7 +1373,7 @@ def render_year_summary(repo: Path, year: int) -> tuple[str, int, int]:
     lines = [
         f"## {year} Summary",
         "",
-        "Ranked by geometric mean runtime of the refactored solutions, fastest first.",
+        "Ranked by the geometric mean of each day's refactored runtime, fastest first. A day's runtime is its Part 1 and Part 2 medians added together. Solve and refactor times are how long the model spent writing the code across all days.",
         "",
         "| Model | Effort | First-Try Parts | Geomean Runtime | Total Runtime | Lines of Code | Solve Time | Refactor Time |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",

@@ -6,7 +6,7 @@ All 12 model and effort combinations solved all 23 parts of Advent of Code 2026 
 
 ## 2026 Summary
 
-Ranked by geometric mean runtime of the refactored solutions, fastest first.
+Ranked by the geometric mean of each day's refactored runtime, fastest first. A day's runtime is its Part 1 and Part 2 medians added together. Solve and refactor times are how long the model spent writing the code across all days.
 
 | Model | Effort | First-Try Parts | Geomean Runtime | Total Runtime | Lines of Code | Solve Time | Refactor Time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -49,8 +49,8 @@ The refactoring prompt asks for 'clarity, readability, and performance'. To see 
 | Claude Opus 5.6 | `high` | 6.77 ms | 3.20 ms | 9.80 ms | 1,256 | 1,583 |
 | Claude Opus 5.5 | `high` | 10.81 ms | 4.85 ms | 11.99 ms | 1,388 | 2,005 |
 
-- **Every combination ended up slower than the code it started from** – by 1.1x to 1.5x, where the performance prompt had made all of them faster
-- **'Maintainability' produced more structure, not always less code** – every combination added functions and classes, and both Claude models wrote 21% to 45% more lines than under the performance prompt
+- **Every combination ended up with a slower geomean than the code it started from** – by 1.1x to 1.5x, where the performance prompt had made every geomean faster
+- **'Maintainability' produced more structure, not always less code** – every combination added functions and classes, and both Claude models wrote 21% to 44% more lines than under the performance prompt
 - **Refactoring took less model time** – by 7% to 60%, with the largest savings on Neon
 
 The [full ablation write-up](2026/ABLATION.md) covers the setup, findings per model, and per-day results.
@@ -74,7 +74,7 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
 
 - Each script runs in its own subprocess, and each part gets one untimed warmup call followed by 20 timed calls
 - Every call uses a freshly executed module, so caches and other module-level state start cold
-- The reported runtime is the median, stored in `results.json` with its mean, minimum, and an exact 95% confidence interval
+- The reported runtime is the median, stored in `results.json` with its mean, minimum, and an exact 95% confidence interval where there are enough runs to compute one
 - Slow solutions get fewer runs: at most three when the first takes over 500 ms, and none after a call that exceeds 2 s
 
 ## Repository Layout
@@ -110,7 +110,7 @@ uv run python .agents/skills/aoc-bench/scripts/aoc.py eval \
   --script 2026/day_01/claude_opus_5_5/high/initial.py \
   --input 2026/day_01/input.txt
 
-# Re-time every recorded script for a year, or add --day <D> for one day.
+# Re-time all initial and refactored solutions for a year (--day <D> for one day).
 uv run python .agents/skills/aoc-bench/scripts/aoc.py retime --year 2026
 
 # Regenerate the leaderboard above and 2026/README.md from results.json.
