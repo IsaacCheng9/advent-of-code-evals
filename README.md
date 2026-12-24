@@ -28,11 +28,26 @@ See [2026 per-day results](2026/README.md) for every day's runtimes, confidence 
 ## Key Takeaways
 
 - **Gemini 4 Neon writes the fastest code, and the most of it** – it takes the top three places, but needs 2.1x to 4.5x as many lines as other models at the same effort, and over five hours of model time at `xhigh`
-- **GPT-6.3 Astra writes the shortest code** – it stays under 1,000 lines at every effort level and runs second only to Neon, though going from `high` to `xhigh` adds model time without making the code faster
-- **Claude Opus 5.6 beats Opus 5.5 overall, but a few days drive much of the gap** – at the same effort level its geomean is 1.2x to 2.2x faster and its code is shorter in total, but it was faster on nine of the 12 days at `medium`, seven at `high`, and only four at `xhigh`, where its lead comes from Days 11 and 12
+- **GPT-6.3 Astra writes the shortest code** – it stays under 1,000 lines at every effort level and holds second place on the single-run leaderboard, though going from `high` to `xhigh` adds model time without making the code faster, and Claude Opus 5.6 matched it in repeat refactors at `high`
+- **Claude Opus 5.6 beats Opus 5.5 overall, with high run-to-run variance** – on the main leaderboard its geomean is 1.2x to 2.2x faster at the same effort and its code is shorter in total, though it was faster on nine of the 12 days at `medium`, seven at `high`, and only four at `xhigh` (where Days 11 and 12 drive the lead). In the repeat refactors at `high`, the two Opus 5.6 repeats beat Opus 5.5 `high` on 10 and 11 of 12 days and beat Opus 5.6 `xhigh`'s single run on nine and 12 of 12 days.
 - **Neon's code was faster at `xhigh` than at `medium` on all 12 days, Opus 5.6's on only three** – over the same step, Neon's code grew from 2,812 to 4,122 lines while Opus 5.6's shrank from 1,295 to 1,198
 
-Each combination has one recorded run per day, so treat small gaps as noise.
+Nine combinations have one recorded run per day; the three `high` combinations for Neon, Astra, and Opus 5.6 have three recorded refactors per day (see below), and the leaderboard above uses the first (`refactored.py`). Treat small single-run gaps as noise.
+
+## How Much Does One Run Vary?
+
+To separate model differences from run-to-run variance, Gemini 4 Neon, GPT-6.3 Astra, and Claude Opus 5.6 each refactored the same `initial.py` two more times at `high` effort across all 12 days (`refactored_2.py` and `refactored_3.py`, 72 runs in total). Every repeat passed all verified answers and was timed sequentially after all agents finished.
+
+| Model (`high`) | Geomean (Orig) | Geomean (Run 2) | Geomean (Run 3) | Lines (Orig / R2 / R3) | Median Spread (All 3) | Median Spread (R2 vs R3) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | 1.24 ms | 1.37 ms | 1.43 ms | 3,643 / 3,420 / 3,470 | 1.21x | 1.12x |
+| GPT-6.3 Astra | 1.86 ms | 2.12 ms | 2.04 ms | 970 / 876 / 934 | 1.23x | 1.10x |
+| Claude Opus 5.6 | 3.20 ms | 1.76 ms | 2.06 ms | 1,256 / 1,216 / 1,309 | 1.90x | 1.46x |
+
+- **Neon stayed fastest in every run, and code length held steady** – Neon led on geomean in all three runs (1.34 ms across all 36 scripts, against 2.00 ms for Astra and 2.26 ms for Opus 5.6) and beat Astra on 10 to 11 of 12 days in every run. Total lines stayed within 11% across runs for every model, so Neon's 3.7x to 3.9x line-count gap over Astra is consistent rather than a one-off.
+- **One run cannot reliably rank Opus 5.6 against Astra at `high`** – Astra led on the original run (1.86 ms vs 3.20 ms), Opus 5.6 led on run 2 (1.76 ms vs 2.12 ms), and run 3 was level (2.06 ms vs 2.04 ms), with their three-run ranges overlapping on nine of 12 days. Both Opus 5.6 repeats also beat Opus 5.6 `xhigh`'s single run (2.66 ms); effort-level gaps inside a model family can sit within single-run noise.
+- **Opus 5.6 varied most, and some of its fastest repeats narrowed generality** – its original run was its slowest on 11 of 12 days (against three of 12 for Neon and Astra), and even comparing run 2 against run 3 on the same day it showed a 1.46x median daily spread versus 1.10x for Astra and 1.12x for Neon. Part of its gain came from stricter assumptions that the original did not make: Day 09 run 2 dropped its backtracking fallback (raising `ValueError` if deduction stalls), and Day 12 runs 2 and 3 assumed rooms connect only through middle doors (7.79x spread on Day 12).
+- **Repeat wall times are not directly comparable** – 32 of the 72 repeat runs lost wall time to API capacity errors or dropped and stalled connections (recorded under `notes` in `results.json`), and the original runs were not audited for similar delays. Execution runtimes were unaffected because all 72 repeats were timed sequentially on an idle machine afterwards.
 
 ## Does the Refactoring Prompt Matter?
 
@@ -91,6 +106,8 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
         └── high/
             ├── initial.py
             ├── refactored.py
+            ├── refactored_2.py   # Repeat runs (high only)
+            ├── refactored_3.py   # Repeat runs (high only)
             └── maintainable.py   # Ablation runs only
 .agents/skills/aoc-bench/   # Orchestration skill and helper script
 tests/                      # Tests for the helper script
