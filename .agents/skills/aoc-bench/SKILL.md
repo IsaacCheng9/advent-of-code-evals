@@ -246,6 +246,26 @@ uv run python .agents/skills/aoc-bench/scripts/aoc.py record \
 If `refactored.py` regresses on either part, report the regression clearly (or
 give one fix delegate if requested) rather than overwriting `initial.py`.
 
+### Repeat Refactors (Optional)
+
+To measure how much one configuration varies between runs, repeat Phase 2 from
+the same `initial.py` with the same prompt and record the results as
+`refactored_2` and `refactored_3`:
+
+1. Stage each repeat in its own directory outside the repository, containing
+   only `problem.txt`, `input.txt`, and the configuration's `initial.py`, so no
+   run can see an earlier refactor. Point the prompt's paths at that directory
+   and add: 'Do not read any other solution files, including those in the
+   repository's `<YEAR>/` directory.'
+2. Archive the outputs verbatim as `refactored_2.py` and `refactored_3.py`
+   beside the original `refactored.py`.
+3. Record them one at a time with `--phase refactored_2` and
+   `--phase refactored_3` while no delegates are running, since other load on
+   the machine skews the timings.
+
+Repeats are included in `retime` but never change the leaderboard, which always
+uses `refactored`.
+
 ## Stage 3: Compare and Commit
 
 1. Present a compact summary table comparing each `(model, effort)` run across

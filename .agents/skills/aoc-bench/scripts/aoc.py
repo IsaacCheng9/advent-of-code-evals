@@ -27,6 +27,9 @@ MAX_WRONG_SUBMISSIONS = 2
 DEFAULT_EVAL_RUNS = 20
 DEFAULT_EVAL_WARMUP = 1
 
+# Repeat refactors measure run-to-run variance and never affect the summary.
+RECORDED_PHASES = ("initial", "refactored", "refactored_2", "refactored_3")
+
 MODEL_LABELS: dict[str, tuple[str, str]] = {
     "claude-opus-5-5": ("Claude Opus 5.5", "Opus 5.5"),
     "claude-opus-5-6": ("Claude Opus 5.6", "Opus 5.6"),
@@ -1070,7 +1073,7 @@ def retime_days(
                         "invalid_effort",
                         f"Effort must match [a-z0-9_-]+, got {effort!r}.",
                     )
-                for phase in ("initial", "refactored"):
+                for phase in RECORDED_PHASES:
                     existing = run_entry.get(phase)
                     if existing is None:
                         continue
@@ -1691,7 +1694,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--day", type=int, default=default_day)
     p_rec.add_argument("--model", type=str, required=True)
     p_rec.add_argument("--effort", type=str, required=True)
-    p_rec.add_argument("--phase", choices=("initial", "refactored"), required=True)
+    p_rec.add_argument("--phase", choices=RECORDED_PHASES, required=True)
     p_rec.add_argument("--script", type=Path, required=True)
     p_rec.add_argument("--provider", type=str, default=None)
     p_rec.add_argument("--runs", type=int, default=DEFAULT_EVAL_RUNS)

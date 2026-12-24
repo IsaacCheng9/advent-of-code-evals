@@ -316,7 +316,7 @@ def make_recorded_day(repo: Path, day: int) -> dict:
         "answer": "stale",
     }
     phases = {}
-    for phase in ("initial", "refactored"):
+    for phase in aoc.RECORDED_PHASES:
         (script_dir / f"{phase}.py").write_text(
             textwrap.dedent(TWO_PART_SOLUTION), encoding="utf-8"
         )
@@ -350,7 +350,7 @@ def assert_retimed(before: dict, after: dict) -> None:
     assert after["wrong_submissions"] == before["wrong_submissions"]
     run_entry = after["models"]["model_a"]["high"]
     assert run_entry["provider"] == "prov"
-    for phase in ("initial", "refactored"):
+    for phase in aoc.RECORDED_PHASES:
         entry = run_entry[phase]
         assert entry["script"] == f"model_a/high/{phase}.py"
         for field, value in PRESERVED_RUN_FIELDS.items():
@@ -405,7 +405,7 @@ def test_retime_whole_year_refreshes_every_phase(tmp_path: Path) -> None:
                 "part_1_correct": True,
                 "part_2_correct": True,
             }
-            for phase in ("initial", "refactored")
+            for phase in aoc.RECORDED_PHASES
         ]
 
 
@@ -831,6 +831,30 @@ def test_render_year_summary_handles_part_one_only_finale_day(
     assert "[10.20, 11.40]" in details
     assert "[14.50, 15.50]" in details
     assert "Attempts (P1/P2)" not in details
+
+
+def test_summary_ignores_repeat_refactors(tmp_path: Path) -> None:
+    run_entry = {
+        "initial": _make_summary_entry(runtime_ms=2.0, lines=50, wall_seconds=30.0),
+        "refactored": _make_summary_entry(runtime_ms=1.0, lines=48, wall_seconds=25.0),
+    }
+    models = {"gemini-4-neon": {"high": run_entry}}
+    _write_summary_day(tmp_path, 1, models)
+    before = (
+        aoc.render_year_summary(tmp_path, 2026),
+        aoc.render_year_details(tmp_path, 2026),
+    )
+
+    for phase in ("refactored_2", "refactored_3"):
+        run_entry[phase] = _make_summary_entry(
+            runtime_ms=0.1, lines=10, wall_seconds=5.0
+        )
+    _write_summary_day(tmp_path, 1, models)
+
+    assert before == (
+        aoc.render_year_summary(tmp_path, 2026),
+        aoc.render_year_details(tmp_path, 2026),
+    )
 
 
 def test_update_readme_summary_replaces_section_and_preserves_siblings(
