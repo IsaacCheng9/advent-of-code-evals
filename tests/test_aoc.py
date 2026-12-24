@@ -900,7 +900,7 @@ def test_update_readme_summary_appends_when_section_absent(tmp_path: Path) -> No
     assert "| 01 | - |" in details
 
 
-@pytest.mark.parametrize("ending", ["", "  ", "\n"])
+@pytest.mark.parametrize("ending", ["", "  ", "\n", "\u00a0\n"])
 def test_update_readme_summary_replaces_bare_heading_at_end_of_file(
     tmp_path: Path, ending: str
 ) -> None:

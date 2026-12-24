@@ -1599,7 +1599,7 @@ def update_readme_summary(repo: Path, year: int) -> dict:
         fail("readme_missing", f"README not found at {target}")
     section, day_count, config_count = render_year_summary(repo, year)
     existing = target.read_text(encoding="utf-8")
-    pattern = re.compile(rf"(?ms)^## {year} Summary[ \t]*(?:\n.*?)?(?=^## |\Z)")
+    pattern = re.compile(rf"(?ms)^## {year} Summary[^\S\n]*(?:\n.*?)?(?=^## |\Z)")
     match = pattern.search(existing)
     if match is not None:
         trailing = "\n" if match.end() < len(existing) else ""
