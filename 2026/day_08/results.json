@@ -452,6 +452,72 @@
           "non_empty_lines": 141,
           "ruff_issues": 0,
           "wall_seconds": 422.88
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0038,
+            "ci95_ms": [
+              0.0037,
+              0.0044
+            ],
+            "mean_ms": 0.0042,
+            "min_ms": 0.0035,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0044,
+            "ci95_ms": [
+              0.0043,
+              0.0045
+            ],
+            "mean_ms": 0.0045,
+            "min_ms": 0.0042,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0082,
+          "lines": 181,
+          "non_empty_lines": 143,
+          "ruff_issues": 0,
+          "wall_seconds": 239.3,
+          "notes": "wall_seconds includes up to 51 s of failed API calls and retries (4 capacity errors and 1 connection failure)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0037,
+            "ci95_ms": [
+              0.0036,
+              0.0042
+            ],
+            "mean_ms": 0.0042,
+            "min_ms": 0.0035,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0042,
+            "ci95_ms": [
+              0.0041,
+              0.0042
+            ],
+            "mean_ms": 0.0042,
+            "min_ms": 0.004,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0079,
+          "lines": 170,
+          "non_empty_lines": 132,
+          "ruff_issues": 0,
+          "wall_seconds": 412.6,
+          "notes": "wall_seconds includes up to 228 s of failed API calls and retries (6 capacity errors and 1 connection failure)"
         }
       },
       "xhigh": {
