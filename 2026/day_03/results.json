@@ -110,6 +110,72 @@
           "non_empty_lines": 93,
           "ruff_issues": 0,
           "wall_seconds": 238.0
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "366",
+            "runtime_ms": 0.246,
+            "ci95_ms": [
+              0.2445,
+              0.249
+            ],
+            "mean_ms": 0.2491,
+            "min_ms": 0.2424,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1696",
+            "runtime_ms": 6.8122,
+            "ci95_ms": [
+              6.7527,
+              6.9393
+            ],
+            "mean_ms": 6.8732,
+            "min_ms": 6.6003,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 7.0582,
+          "lines": 131,
+          "non_empty_lines": 99,
+          "ruff_issues": 0,
+          "wall_seconds": 653.6,
+          "notes": "wall_seconds includes up to 337 s of failed API calls and retries (2 connection failures)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "366",
+            "runtime_ms": 0.2409,
+            "ci95_ms": [
+              0.2386,
+              0.2447
+            ],
+            "mean_ms": 0.2481,
+            "min_ms": 0.2373,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1696",
+            "runtime_ms": 10.4363,
+            "ci95_ms": [
+              10.4075,
+              10.4805
+            ],
+            "mean_ms": 10.4605,
+            "min_ms": 10.3711,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 10.6772,
+          "lines": 112,
+          "non_empty_lines": 87,
+          "ruff_issues": 0,
+          "wall_seconds": 474.7,
+          "notes": "wall_seconds includes up to 128 s of failed API calls and retries (3 capacity errors)"
         }
       },
       "medium": {
