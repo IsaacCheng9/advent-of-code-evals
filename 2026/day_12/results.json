@@ -430,6 +430,70 @@
           "non_empty_lines": 405,
           "ruff_issues": 0,
           "wall_seconds": 489.75
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "835352787954866",
+            "runtime_ms": 28.7872,
+            "ci95_ms": [
+              28.6139,
+              29.0577
+            ],
+            "mean_ms": 28.9241,
+            "min_ms": 28.3066,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": null,
+            "runtime_ms": 0.0001,
+            "ci95_ms": [
+              0.0,
+              0.0001
+            ],
+            "mean_ms": 0.0001,
+            "min_ms": 0.0,
+            "runs": 20
+          },
+          "total_runtime_ms": 28.7873,
+          "lines": 572,
+          "non_empty_lines": 484,
+          "ruff_issues": 0,
+          "wall_seconds": 736.7,
+          "notes": "wall_seconds includes up to 286 s of failed API calls and retries (3 capacity errors and 1 connection failure)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "835352787954866",
+            "runtime_ms": 30.7722,
+            "ci95_ms": [
+              30.578,
+              31.0646
+            ],
+            "mean_ms": 30.8991,
+            "min_ms": 30.3952,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": null,
+            "runtime_ms": 0.0001,
+            "ci95_ms": [
+              0.0,
+              0.0001
+            ],
+            "mean_ms": 0.0001,
+            "min_ms": 0.0,
+            "runs": 20
+          },
+          "total_runtime_ms": 30.7723,
+          "lines": 581,
+          "non_empty_lines": 486,
+          "ruff_issues": 0,
+          "wall_seconds": 511.1,
+          "notes": "wall_seconds includes up to 78 s of failed API calls and retries (5 capacity errors and 2 connection failures)"
         }
       },
       "xhigh": {
