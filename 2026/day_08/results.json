@@ -897,6 +897,71 @@
           "non_empty_lines": 37,
           "ruff_issues": 0,
           "wall_seconds": 184.1
+        },
+        "refactored_2": {
+          "script": "claude_opus_5_6/high/refactored_2.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0062,
+            "ci95_ms": [
+              0.0062,
+              0.0064
+            ],
+            "mean_ms": 0.0064,
+            "min_ms": 0.006,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0101,
+            "ci95_ms": [
+              0.01,
+              0.0102
+            ],
+            "mean_ms": 0.0102,
+            "min_ms": 0.01,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0163,
+          "lines": 55,
+          "non_empty_lines": 40,
+          "ruff_issues": 0,
+          "wall_seconds": 167.1,
+          "notes": "wall_seconds includes about 11 s lost to a dropped connection"
+        },
+        "refactored_3": {
+          "script": "claude_opus_5_6/high/refactored_3.py",
+          "part_1": {
+            "answer": "sdpbwhcbpghcssbw",
+            "runtime_ms": 0.0063,
+            "ci95_ms": [
+              0.0062,
+              0.0065
+            ],
+            "mean_ms": 0.0066,
+            "min_ms": 0.006,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "dppcsdpghwbsdpgc",
+            "runtime_ms": 0.0101,
+            "ci95_ms": [
+              0.01,
+              0.0103
+            ],
+            "mean_ms": 0.0102,
+            "min_ms": 0.01,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0164,
+          "lines": 54,
+          "non_empty_lines": 38,
+          "ruff_issues": 0,
+          "wall_seconds": 167.9
         }
       },
       "xhigh": {
