@@ -351,6 +351,72 @@
           "non_empty_lines": 177,
           "ruff_issues": 0,
           "wall_seconds": 144.0
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.0216,
+            "ci95_ms": [
+              0.0207,
+              0.0235
+            ],
+            "mean_ms": 0.0227,
+            "min_ms": 0.0199,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 2.5292,
+            "ci95_ms": [
+              2.4653,
+              2.5747
+            ],
+            "mean_ms": 2.5528,
+            "min_ms": 2.379,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 2.5508,
+          "lines": 248,
+          "non_empty_lines": 200,
+          "ruff_issues": 0,
+          "wall_seconds": 559.6,
+          "notes": "wall_seconds includes up to 206 s of failed API calls and retries (6 capacity errors)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "25282",
+            "runtime_ms": 0.0236,
+            "ci95_ms": [
+              0.0207,
+              0.0298
+            ],
+            "mean_ms": 0.0265,
+            "min_ms": 0.0187,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "43083850",
+            "runtime_ms": 2.2361,
+            "ci95_ms": [
+              2.1958,
+              2.3041
+            ],
+            "mean_ms": 2.2548,
+            "min_ms": 2.1475,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 2.2597,
+          "lines": 278,
+          "non_empty_lines": 228,
+          "ruff_issues": 0,
+          "wall_seconds": 377.4,
+          "notes": "wall_seconds includes up to 61 s of failed API calls and retries (1 capacity error)"
         }
       },
       "medium": {
