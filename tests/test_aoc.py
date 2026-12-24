@@ -303,6 +303,9 @@ PRESERVED_RUN_FIELDS = {
 }
 
 
+PHASES = ("initial", "refactored", "refactored_2", "refactored_3")
+
+
 def make_recorded_day(repo: Path, day: int) -> dict:
     """Create a day directory with stale results.json and solution scripts."""
     day_dir = aoc.day_dir_path(repo, 2026, day)
@@ -316,7 +319,7 @@ def make_recorded_day(repo: Path, day: int) -> dict:
         "answer": "stale",
     }
     phases = {}
-    for phase in aoc.RECORDED_PHASES:
+    for phase in PHASES:
         (script_dir / f"{phase}.py").write_text(
             textwrap.dedent(TWO_PART_SOLUTION), encoding="utf-8"
         )
@@ -350,7 +353,7 @@ def assert_retimed(before: dict, after: dict) -> None:
     assert after["wrong_submissions"] == before["wrong_submissions"]
     run_entry = after["models"]["model_a"]["high"]
     assert run_entry["provider"] == "prov"
-    for phase in aoc.RECORDED_PHASES:
+    for phase in PHASES:
         entry = run_entry[phase]
         assert entry["script"] == f"model_a/high/{phase}.py"
         for field, value in PRESERVED_RUN_FIELDS.items():
@@ -405,8 +408,74 @@ def test_retime_whole_year_refreshes_every_phase(tmp_path: Path) -> None:
                 "part_1_correct": True,
                 "part_2_correct": True,
             }
-            for phase in aoc.RECORDED_PHASES
+            for phase in PHASES
         ]
+
+
+def test_retime_skips_absent_repeats_and_maintainable(tmp_path: Path) -> None:
+    before = make_recorded_day(tmp_path, 1)
+    run_entry = before["models"]["model_a"]["high"]
+    del run_entry["refactored_2"], run_entry["refactored_3"]
+    run_entry["maintainable"] = {"script": "model_a/high/maintainable.py"}
+    aoc.save_results(aoc.day_dir_path(tmp_path, 2026, 1), before)
+
+    summary = aoc.retime_days(tmp_path, 2026, day=1, runs=6, warmup=0, timeout=30)
+
+    after = read_results(tmp_path, 1)["models"]["model_a"]["high"]
+    assert [e["phase"] for e in summary["days"][0]["entries"]] == [
+        "initial",
+        "refactored",
+    ]
+    assert after["maintainable"] == run_entry["maintainable"]
+    assert set(after) == {"provider", "initial", "refactored", "maintainable"}
+
+
+def test_record_adds_repeat_beside_existing_refactor(tmp_path: Path) -> None:
+    before = make_recorded_day(tmp_path, 1)["models"]["model_a"]["high"]
+    day_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+
+    aoc.record_phase(
+        tmp_path,
+        2026,
+        1,
+        "model_a",
+        "high",
+        "refactored_2",
+        day_dir / "model_a" / "high" / "refactored_2.py",
+        runs=6,
+        timeout=30,
+        wall_seconds=12.0,
+    )
+
+    after = read_results(tmp_path, 1)["models"]["model_a"]["high"]
+    assert after["refactored"] == before["refactored"]
+    assert after["refactored_2"]["script"] == "model_a/high/refactored_2.py"
+    assert after["refactored_2"]["part_2"]["correct"] is True
+    assert after["refactored_2"]["wall_seconds"] == 12.0
+
+
+def test_record_rejects_repeat_without_original_refactor(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = make_recorded_day(tmp_path, 1)
+    script = aoc.day_dir_path(tmp_path, 2026, 1) / "model_a/high/refactored_2.py"
+
+    with pytest.raises(SystemExit):
+        aoc.record_phase(
+            tmp_path,
+            2026,
+            1,
+            "model_b",
+            "high",
+            "refactored_2",
+            script,
+            runs=6,
+            timeout=30,
+        )
+
+    assert json.loads(capsys.readouterr().out)["error"] == "baseline_missing"
+    assert read_results(tmp_path, 1) == before
 
 
 def test_retime_preserves_existing_entry_when_script_errors(tmp_path: Path) -> None:

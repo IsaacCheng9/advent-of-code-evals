@@ -28,7 +28,8 @@ DEFAULT_EVAL_RUNS = 20
 DEFAULT_EVAL_WARMUP = 1
 
 # Repeat refactors measure run-to-run variance and never affect the summary.
-RECORDED_PHASES = ("initial", "refactored", "refactored_2", "refactored_3")
+REPEAT_PHASES = ("refactored_2", "refactored_3")
+RECORDED_PHASES = ("initial", "refactored", *REPEAT_PHASES)
 
 MODEL_LABELS: dict[str, tuple[str, str]] = {
     "claude-opus-5-5": ("Claude Opus 5.5", "Opus 5.5"),
@@ -973,6 +974,12 @@ def record_phase(
         )
     day_dir = day_dir_path(repo, year, day)
     results = load_results(day_dir, year, day)
+    recorded = results.get("models", {}).get(model, {}).get(clean_effort, {})
+    if phase in REPEAT_PHASES and "refactored" not in recorded:
+        fail(
+            "baseline_missing",
+            f"Record {model}/{clean_effort} refactored before {phase}.",
+        )
     verified = results.get("verified_answers", {})
     metrics = eval_script(
         script_path=script_path,
