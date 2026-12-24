@@ -351,6 +351,71 @@
           "non_empty_lines": 81,
           "ruff_issues": 0,
           "wall_seconds": 114.0
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0115,
+            "ci95_ms": [
+              0.0113,
+              0.0119
+            ],
+            "mean_ms": 0.0119,
+            "min_ms": 0.0108,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0004,
+            "ci95_ms": [
+              0.0004,
+              0.0004
+            ],
+            "mean_ms": 0.0004,
+            "min_ms": 0.0003,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0119,
+          "lines": 72,
+          "non_empty_lines": 56,
+          "ruff_issues": 0,
+          "wall_seconds": 151.4,
+          "notes": "wall_seconds includes up to 6 s of failed API calls and retries (1 capacity error)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0106,
+            "ci95_ms": [
+              0.0105,
+              0.0108
+            ],
+            "mean_ms": 0.011,
+            "min_ms": 0.0105,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0003,
+            "ci95_ms": [
+              0.0003,
+              0.0003
+            ],
+            "mean_ms": 0.0041,
+            "min_ms": 0.0003,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0109,
+          "lines": 70,
+          "non_empty_lines": 55,
+          "ruff_issues": 0,
+          "wall_seconds": 161.8
         }
       },
       "medium": {
