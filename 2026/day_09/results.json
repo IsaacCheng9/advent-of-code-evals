@@ -897,6 +897,72 @@
           "non_empty_lines": 270,
           "ruff_issues": 0,
           "wall_seconds": 90.71
+        },
+        "refactored_2": {
+          "script": "claude_opus_5_6/high/refactored_2.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 6.5395,
+            "ci95_ms": [
+              6.4549,
+              6.62
+            ],
+            "mean_ms": 6.5772,
+            "min_ms": 6.3146,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 9.4533,
+            "ci95_ms": [
+              9.327,
+              9.6707
+            ],
+            "mean_ms": 9.6115,
+            "min_ms": 9.0994,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 15.9928,
+          "lines": 154,
+          "non_empty_lines": 132,
+          "ruff_issues": 0,
+          "wall_seconds": 208.7,
+          "notes": "wall_seconds includes about 96 s lost to a dropped connection"
+        },
+        "refactored_3": {
+          "script": "claude_opus_5_6/high/refactored_3.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 11.1548,
+            "ci95_ms": [
+              11.081,
+              11.256
+            ],
+            "mean_ms": 11.2102,
+            "min_ms": 10.9643,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 14.415,
+            "ci95_ms": [
+              14.35,
+              14.5223
+            ],
+            "mean_ms": 14.4158,
+            "min_ms": 14.1956,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 25.5698,
+          "lines": 200,
+          "non_empty_lines": 174,
+          "ruff_issues": 0,
+          "wall_seconds": 177.5,
+          "notes": "wall_seconds includes about 99 s lost to a dropped connection"
         }
       },
       "xhigh": {
