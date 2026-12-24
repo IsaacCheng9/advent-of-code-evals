@@ -351,6 +351,72 @@
           "non_empty_lines": 264,
           "ruff_issues": 0,
           "wall_seconds": 309.3
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 0.5804,
+            "ci95_ms": [
+              0.568,
+              0.6085
+            ],
+            "mean_ms": 0.5938,
+            "min_ms": 0.5488,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 1.2995,
+            "ci95_ms": [
+              1.2334,
+              1.3325
+            ],
+            "mean_ms": 1.3375,
+            "min_ms": 1.178,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 1.8799,
+          "lines": 284,
+          "non_empty_lines": 232,
+          "ruff_issues": 0,
+          "wall_seconds": 474.7,
+          "notes": "wall_seconds includes up to 198 s of failed API calls and retries (2 capacity errors and 1 connection failure)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "17193,13857",
+            "runtime_ms": 0.7181,
+            "ci95_ms": [
+              0.6998,
+              0.7401
+            ],
+            "mean_ms": 0.7673,
+            "min_ms": 0.672,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "10066,19624",
+            "runtime_ms": 1.5819,
+            "ci95_ms": [
+              1.5503,
+              1.6095
+            ],
+            "mean_ms": 1.5982,
+            "min_ms": 1.4736,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 2.3,
+          "lines": 376,
+          "non_empty_lines": 315,
+          "ruff_issues": 0,
+          "wall_seconds": 495.6,
+          "notes": "wall_seconds includes up to 187 s of failed API calls and retries (1 capacity error and 1 connection failure)"
         }
       },
       "medium": {
