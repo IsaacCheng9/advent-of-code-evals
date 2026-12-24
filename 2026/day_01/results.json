@@ -897,6 +897,72 @@
           "non_empty_lines": 23,
           "ruff_issues": 0,
           "wall_seconds": 34.46
+        },
+        "refactored_2": {
+          "script": "claude_opus_5_6/high/refactored_2.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0853,
+            "ci95_ms": [
+              0.0839,
+              0.0948
+            ],
+            "mean_ms": 0.0975,
+            "min_ms": 0.0833,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.0834,
+            "ci95_ms": [
+              0.0831,
+              0.0845
+            ],
+            "mean_ms": 0.0846,
+            "min_ms": 0.0828,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.1687,
+          "lines": 28,
+          "non_empty_lines": 19,
+          "ruff_issues": 0,
+          "wall_seconds": 102.8,
+          "notes": "wall_seconds includes about 73 s lost to a dropped connection"
+        },
+        "refactored_3": {
+          "script": "claude_opus_5_6/high/refactored_3.py",
+          "part_1": {
+            "answer": "112105312",
+            "runtime_ms": 0.0838,
+            "ci95_ms": [
+              0.0828,
+              0.0848
+            ],
+            "mean_ms": 0.0928,
+            "min_ms": 0.0821,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "142554384",
+            "runtime_ms": 0.0831,
+            "ci95_ms": [
+              0.0829,
+              0.0835
+            ],
+            "mean_ms": 0.0834,
+            "min_ms": 0.0826,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.1669,
+          "lines": 29,
+          "non_empty_lines": 20,
+          "ruff_issues": 0,
+          "wall_seconds": 115.0,
+          "notes": "wall_seconds includes about 72 s lost to a dropped connection"
         }
       },
       "xhigh": {
