@@ -29,8 +29,8 @@ See [2026 per-day results](2026/README.md) for every day's runtimes, confidence 
 
 - **Gemini 4 Neon writes the fastest code, and the most of it** – it takes the top three places, but needs 2.1x to 4.5x as many lines as other models at the same effort, and over five hours of model time at `xhigh`
 - **GPT-6.3 Astra writes the shortest code** – it stays under 1,000 lines at every effort level and runs second only to Neon, though going from `high` to `xhigh` adds model time without making the code faster
-- **Claude Opus 5.6 beats Opus 5.5 overall, but a few days drive much of the gap** – its geomean is 1.2x to 2.2x faster and its code is shorter in total, but it was faster on nine of the 12 days at `medium`, seven at `high`, and only four at `xhigh`, where its lead comes from Days 11 and 12
-- **More effort reliably speeds up Neon, but not Opus 5.6** – going from `medium` to `xhigh` made Neon's code faster on all 12 days and grew it from 2,812 to 4,122 lines, while Opus 5.6's got faster on only three days and shrank from 1,295 to 1,198 lines
+- **Claude Opus 5.6 beats Opus 5.5 overall, but a few days drive much of the gap** – at the same effort level its geomean is 1.2x to 2.2x faster and its code is shorter in total, but it was faster on nine of the 12 days at `medium`, seven at `high`, and only four at `xhigh`, where its lead comes from Days 11 and 12
+- **Neon's code was faster at `xhigh` than at `medium` on all 12 days, Opus 5.6's on only three** – over the same step, Neon's code grew from 2,812 to 4,122 lines while Opus 5.6's shrank from 1,295 to 1,198
 
 Each combination has one recorded run per day, so treat small gaps as noise.
 
