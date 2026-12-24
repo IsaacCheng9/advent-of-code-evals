@@ -1581,9 +1581,7 @@ def render_year_details(repo: Path, year: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def update_readme_summary(
-    repo: Path, year: int, readme_path: Path | None = None
-) -> dict:
+def update_readme_summary(repo: Path, year: int) -> dict:
     """Refresh the README leaderboard and the year's per-day results page.
 
     Replace or append the `## <YEAR> Summary` section in the README, then
@@ -1592,17 +1590,16 @@ def update_readme_summary(
     Args:
         repo: Path to the advent-of-code repository.
         year: Puzzle year to summarise.
-        readme_path: Optional override path for the README file.
 
     Returns:
         Summary metadata about the updated files.
     """
-    target = readme_path or (repo / "README.md")
+    target = repo / "README.md"
     if not target.is_file():
         fail("readme_missing", f"README not found at {target}")
     section, day_count, config_count = render_year_summary(repo, year)
     existing = target.read_text(encoding="utf-8")
-    pattern = re.compile(rf"(?ms)^## {year} Summary\s*\n.*?(?=^## |\Z)")
+    pattern = re.compile(rf"(?ms)^## {year} Summary[^\S\n]*(?:\n.*?)?(?=^## |\Z)")
     match = pattern.search(existing)
     if match is not None:
         trailing = "\n" if match.end() < len(existing) else ""
@@ -1612,7 +1609,7 @@ def update_readme_summary(
     else:
         sep = "\n\n" if existing.strip() else ""
         updated = existing.rstrip() + sep + section
-    details_path = target.parent / str(year) / "README.md"
+    details_path = repo / str(year) / "README.md"
     details = render_year_details(repo, year)
     details_path.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(updated, encoding="utf-8")
@@ -1729,12 +1726,6 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Update the README leaderboard and <YEAR>/README.md in place.",
     )
-    p_summary.add_argument(
-        "--readme",
-        type=Path,
-        default=None,
-        help="Override the README.md path when using --write.",
-    )
 
     return parser
 
@@ -1795,7 +1786,7 @@ def main() -> None:
         )
     elif args.command == "summary":
         if args.write:
-            out = update_readme_summary(args.repo, args.year, readme_path=args.readme)
+            out = update_readme_summary(args.repo, args.year)
         else:
             markdown, _, _ = render_year_summary(args.repo, args.year)
             print(markdown, render_year_details(args.repo, args.year), sep="\n", end="")

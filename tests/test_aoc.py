@@ -900,6 +900,21 @@ def test_update_readme_summary_appends_when_section_absent(tmp_path: Path) -> No
     assert "| 01 | - |" in details
 
 
+@pytest.mark.parametrize("ending", ["", "  ", "\n", "\u00a0\n"])
+def test_update_readme_summary_replaces_bare_heading_at_end_of_file(
+    tmp_path: Path, ending: str
+) -> None:
+    _write_summary_day(tmp_path, 1, {})
+    readme = tmp_path / "README.md"
+    readme.write_text(f"# Title\n\n## 2026 Summary{ending}", encoding="utf-8")
+
+    aoc.update_readme_summary(tmp_path, 2026)
+
+    text = readme.read_text(encoding="utf-8")
+    assert text.startswith("# Title\n\n## 2026 Summary\n")
+    assert text.count("## 2026 Summary") == 1
+
+
 def test_update_readme_summary_fails_cleanly_without_readme(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -918,7 +933,6 @@ def test_parser_summary_defaults() -> None:
 
     assert args.year == 2026
     assert args.write is False
-    assert args.readme is None
 
 
 def test_benchmark_configs_cover_all_nine_active_tiers() -> None:
