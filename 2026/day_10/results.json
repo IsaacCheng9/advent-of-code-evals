@@ -110,6 +110,72 @@
           "non_empty_lines": 415,
           "ruff_issues": 0,
           "wall_seconds": 491.0
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "32286965760",
+            "runtime_ms": 1.993,
+            "ci95_ms": [
+              1.9569,
+              2.0128
+            ],
+            "mean_ms": 1.9815,
+            "min_ms": 1.8986,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "669222000",
+            "runtime_ms": 45.801,
+            "ci95_ms": [
+              45.116,
+              46.7467
+            ],
+            "mean_ms": 45.9965,
+            "min_ms": 44.4924,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 47.794,
+          "lines": 705,
+          "non_empty_lines": 585,
+          "ruff_issues": 0,
+          "wall_seconds": 664.5,
+          "notes": "wall_seconds includes up to 64 s of failed API calls and retries (2 capacity errors)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "32286965760",
+            "runtime_ms": 1.5538,
+            "ci95_ms": [
+              1.5142,
+              1.5644
+            ],
+            "mean_ms": 1.5392,
+            "min_ms": 1.4633,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "669222000",
+            "runtime_ms": 39.9742,
+            "ci95_ms": [
+              39.5985,
+              40.9483
+            ],
+            "mean_ms": 40.2581,
+            "min_ms": 39.2326,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 41.528,
+          "lines": 723,
+          "non_empty_lines": 608,
+          "ruff_issues": 0,
+          "wall_seconds": 1176.5,
+          "notes": "wall_seconds includes up to 442 s of failed API calls and retries (8 capacity errors and 1 connection failure)"
         }
       },
       "medium": {
