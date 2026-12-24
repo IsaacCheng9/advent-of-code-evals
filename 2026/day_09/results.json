@@ -722,6 +722,72 @@
           "non_empty_lines": 92,
           "ruff_issues": 0,
           "wall_seconds": 164.41
+        },
+        "refactored_2": {
+          "script": "gpt_6_3_astra/high/refactored_2.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 7.0415,
+            "ci95_ms": [
+              6.9765,
+              7.1586
+            ],
+            "mean_ms": 7.084,
+            "min_ms": 6.8286,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 12.5475,
+            "ci95_ms": [
+              12.4693,
+              12.6265
+            ],
+            "mean_ms": 12.5591,
+            "min_ms": 12.3518,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 19.589,
+          "lines": 118,
+          "non_empty_lines": 97,
+          "ruff_issues": 0,
+          "wall_seconds": 458.4,
+          "notes": "wall_seconds includes about 302 s lost to a stalled connection"
+        },
+        "refactored_3": {
+          "script": "gpt_6_3_astra/high/refactored_3.py",
+          "part_1": {
+            "answer": "7983854902",
+            "runtime_ms": 8.5483,
+            "ci95_ms": [
+              8.5235,
+              8.6142
+            ],
+            "mean_ms": 8.5771,
+            "min_ms": 8.4432,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "8670422589",
+            "runtime_ms": 14.1508,
+            "ci95_ms": [
+              14.0941,
+              14.259
+            ],
+            "mean_ms": 14.228,
+            "min_ms": 13.9501,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 22.6991,
+          "lines": 123,
+          "non_empty_lines": 100,
+          "ruff_issues": 0,
+          "wall_seconds": 423.7,
+          "notes": "wall_seconds includes about 302 s lost to a stalled connection"
         }
       },
       "xhigh": {
