@@ -351,6 +351,72 @@
           "non_empty_lines": 82,
           "ruff_issues": 0,
           "wall_seconds": 142.0
+        },
+        "refactored_2": {
+          "script": "gemini_4_neon/high/refactored_2.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 1.0232,
+            "ci95_ms": [
+              0.9944,
+              1.055
+            ],
+            "mean_ms": 1.0398,
+            "min_ms": 0.9572,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 0.4999,
+            "ci95_ms": [
+              0.4896,
+              0.5226
+            ],
+            "mean_ms": 0.5078,
+            "min_ms": 0.4748,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 1.5231,
+          "lines": 87,
+          "non_empty_lines": 63,
+          "ruff_issues": 0,
+          "wall_seconds": 241.2,
+          "notes": "wall_seconds includes up to 14 s of failed API calls and retries (2 capacity errors)"
+        },
+        "refactored_3": {
+          "script": "gemini_4_neon/high/refactored_3.py",
+          "part_1": {
+            "answer": "7843",
+            "runtime_ms": 1.247,
+            "ci95_ms": [
+              1.2227,
+              1.2648
+            ],
+            "mean_ms": 1.2604,
+            "min_ms": 1.2007,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "1581",
+            "runtime_ms": 1.3558,
+            "ci95_ms": [
+              1.301,
+              1.4514
+            ],
+            "mean_ms": 1.3743,
+            "min_ms": 1.2455,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 2.6028,
+          "lines": 83,
+          "non_empty_lines": 60,
+          "ruff_issues": 0,
+          "wall_seconds": 189.1,
+          "notes": "wall_seconds includes up to 5 s of failed API calls and retries (1 capacity error)"
         }
       },
       "medium": {
