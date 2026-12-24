@@ -989,6 +989,72 @@
           "non_empty_lines": 99,
           "ruff_issues": 0,
           "wall_seconds": 247.63
+        },
+        "refactored_2": {
+          "script": "claude_opus_5_6/high/refactored_2.py",
+          "part_1": {
+            "answer": "32286965760",
+            "runtime_ms": 1.079,
+            "ci95_ms": [
+              1.0543,
+              1.148
+            ],
+            "mean_ms": 1.13,
+            "min_ms": 1.0217,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "669222000",
+            "runtime_ms": 101.8126,
+            "ci95_ms": [
+              101.0999,
+              103.6441
+            ],
+            "mean_ms": 102.7953,
+            "min_ms": 98.9546,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 102.8916,
+          "lines": 250,
+          "non_empty_lines": 206,
+          "ruff_issues": 0,
+          "wall_seconds": 230.7,
+          "notes": "wall_seconds includes about 19 s lost to a dropped connection"
+        },
+        "refactored_3": {
+          "script": "claude_opus_5_6/high/refactored_3.py",
+          "part_1": {
+            "answer": "32286965760",
+            "runtime_ms": 1.7673,
+            "ci95_ms": [
+              1.7505,
+              1.7818
+            ],
+            "mean_ms": 1.7911,
+            "min_ms": 1.6828,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "669222000",
+            "runtime_ms": 108.0302,
+            "ci95_ms": [
+              105.0642,
+              109.117
+            ],
+            "mean_ms": 107.5896,
+            "min_ms": 103.2751,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 109.7975,
+          "lines": 206,
+          "non_empty_lines": 165,
+          "ruff_issues": 0,
+          "wall_seconds": 312.5,
+          "notes": "wall_seconds includes about 71 s lost to a dropped connection"
         }
       },
       "medium": {
