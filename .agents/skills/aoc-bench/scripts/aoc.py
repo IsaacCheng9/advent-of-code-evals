@@ -27,9 +27,40 @@ MAX_WRONG_SUBMISSIONS = 2
 DEFAULT_EVAL_RUNS = 20
 DEFAULT_EVAL_WARMUP = 1
 
-# Repeat refactors measure run-to-run variance and never affect the summary.
+# Repeat and cross-model swap refactors never affect the summary.
 REPEAT_PHASES = ("refactored_2", "refactored_3")
 RECORDED_PHASES = ("initial", "refactored", *REPEAT_PHASES)
+SWAP_PHASE_PREFIX = "refactored_from_"
+SWAP_SOURCE_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$", re.ASCII)
+
+
+def model_slug(model: str) -> str:
+    """Normalise a canonical model ID into its snake_case directory slug."""
+    return re.sub(r"[^a-z0-9]+", "_", model.strip().lower()).strip("_")
+
+
+def is_swap_phase(phase: str) -> bool:
+    """Return True if phase names a cross-model swap refactor."""
+    if not phase.startswith(SWAP_PHASE_PREFIX):
+        return False
+    source = phase.removeprefix(SWAP_PHASE_PREFIX)
+    return bool(SWAP_SOURCE_RE.fullmatch(source))
+
+
+def is_valid_phase(phase: str) -> bool:
+    """Return True if phase is accepted by record and retime."""
+    return phase in RECORDED_PHASES or is_swap_phase(phase)
+
+
+def _parse_phase_arg(value: str) -> str:
+    """Validate the --phase CLI argument for record."""
+    if not is_valid_phase(value):
+        allowed = ", ".join((*RECORDED_PHASES, f"{SWAP_PHASE_PREFIX}<source>"))
+        raise argparse.ArgumentTypeError(
+            f"invalid phase {value!r} (expected one of: {allowed})"
+        )
+    return value
+
 
 MODEL_LABELS: dict[str, tuple[str, str]] = {
     "claude-opus-5-5": ("Claude Opus 5.5", "Opus 5.5"),
@@ -972,14 +1003,35 @@ def record_phase(
             "invalid_effort",
             f"Effort must match [a-z0-9_-]+, got {effort!r}.",
         )
+    if not is_valid_phase(phase):
+        fail("invalid_phase", f"Unsupported phase {phase!r}.")
     day_dir = day_dir_path(repo, year, day)
     results = load_results(day_dir, year, day)
     recorded = results.get("models", {}).get(model, {}).get(clean_effort, {})
-    if phase in REPEAT_PHASES and "refactored" not in recorded:
+    if (phase in REPEAT_PHASES or is_swap_phase(phase)) and (
+        "refactored" not in recorded
+    ):
         fail(
             "baseline_missing",
             f"Record {model}/{clean_effort} refactored before {phase}.",
         )
+    if is_swap_phase(phase):
+        source_slug = phase.removeprefix(SWAP_PHASE_PREFIX)
+        if source_slug == model_slug(model):
+            fail(
+                "invalid_swap",
+                f"Swap source {source_slug!r} must differ from model {model!r}.",
+            )
+        has_source = any(
+            model_slug(candidate) == source_slug
+            and "initial" in efforts.get(clean_effort, {})
+            for candidate, efforts in results.get("models", {}).items()
+        )
+        if not has_source:
+            fail(
+                "source_missing",
+                f"No {source_slug}/{clean_effort} initial entry found for {phase}.",
+            )
     verified = results.get("verified_answers", {})
     metrics = eval_script(
         script_path=script_path,
@@ -1080,7 +1132,11 @@ def retime_days(
                         "invalid_effort",
                         f"Effort must match [a-z0-9_-]+, got {effort!r}.",
                     )
-                for phase in RECORDED_PHASES:
+                phases = (
+                    *RECORDED_PHASES,
+                    *sorted(p for p in run_entry if is_swap_phase(p)),
+                )
+                for phase in phases:
                     existing = run_entry.get(phase)
                     if existing is None:
                         continue
@@ -1701,7 +1757,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--day", type=int, default=default_day)
     p_rec.add_argument("--model", type=str, required=True)
     p_rec.add_argument("--effort", type=str, required=True)
-    p_rec.add_argument("--phase", choices=RECORDED_PHASES, required=True)
+    p_rec.add_argument("--phase", type=_parse_phase_arg, required=True)
     p_rec.add_argument("--script", type=Path, required=True)
     p_rec.add_argument("--provider", type=str, default=None)
     p_rec.add_argument("--runs", type=int, default=DEFAULT_EVAL_RUNS)

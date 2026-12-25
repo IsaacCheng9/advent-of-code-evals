@@ -266,6 +266,27 @@ the same `initial.py` with the same prompt and record the results as
 Repeats are included in `retime` but never change the leaderboard, which always
 uses `refactored`.
 
+### Cross-Model Swap Refactors (Optional)
+
+To separate refactorer skill from starting-code anchoring, have each model
+refactor another model's `initial.py` at the same effort using the standard
+Phase 2 prompt and record the result as `refactored_from_<source_model_dir>`:
+
+1. Stage each swap in an opaque directory outside the repository containing
+   only `problem.txt`, `input.txt`, and the source model's `initial.py`, with
+   no model names in the directory path or prompt so the refactorer is blind to
+   whose code it is editing. Add: 'Do not read any other solution files,
+   including those in the repository's `<YEAR>/` directory.'
+2. Archive the output verbatim under the refactoring model's directory as
+   `refactored_from_<source_model_dir>.py` beside its own `refactored.py`.
+3. Record runs sequentially while no delegates are running with
+   `--phase refactored_from_<source_model_dir>`. `record` requires both the
+   refactorer's own `refactored` baseline and the source model's `initial`
+   entry at that effort, and rejects self-swaps.
+
+Swaps are included in `retime` and ignored by `summary`, so the leaderboard
+stays unchanged.
+
 ## Stage 3: Compare and Commit
 
 1. Present a compact summary table comparing each `(model, effort)` run across
