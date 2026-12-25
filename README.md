@@ -49,6 +49,23 @@ To separate model differences from run-to-run variance, Gemini 4 Neon, GPT-6.3 A
 - **Opus 5.6 varied most, and some of its fastest repeats narrowed generality** – its original run was its slowest on 11 of 12 days (against three of 12 for Neon and Astra), and even comparing run 2 against run 3 on the same day it showed a 1.46x median daily spread versus 1.10x for Astra and 1.12x for Neon. Part of its gain came from stricter assumptions that the original did not make: Day 09 run 2 dropped its backtracking fallback (raising `ValueError` if deduction stalls), and Day 12 runs 2 and 3 assumed rooms connect only through middle doors (7.79x spread on Day 12).
 - **Repeat wall times are not directly comparable** – 32 of the 72 repeat runs lost wall time to API capacity errors or dropped and stalled connections (recorded under `notes` in `results.json`), and the original runs were not audited for similar delays. Execution runtimes were unaffected because all 72 repeats were timed sequentially on an idle machine afterwards.
 
+## Does the Starting Code Matter?
+
+Because each model normally refactors its own `initial.py`, Gemini 4 Neon, GPT-6.3 Astra, and Claude Opus 5.6 each refactored the other two models' `initial.py` scripts at `high` effort across all 12 days (`72` blind runs, staged without model names and timed sequentially afterwards).
+
+| Refactorer \ Starting Code | Neon `initial.py` (`6.10 ms`, 2,535 LOC) | Astra `initial.py` (`4.10 ms`, 754 LOC) | Opus 5.6 `initial.py` (`6.77 ms`, 1,374 LOC) | Row Geomean |
+| --- | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | 1.24 ms (3,643) | 1.31 ms (2,600) | 1.53 ms (2,781) | 1.36 ms |
+| GPT-6.3 Astra | 1.93 ms (1,496) | 1.86 ms (970) | 2.03 ms (1,157) | 1.94 ms |
+| Claude Opus 5.6 | 1.84 ms (1,377) | 1.62 ms (1,007) | 3.20 ms (1,256) | 2.12 ms |
+| Column Geomean | 1.64 ms | 1.58 ms | 2.15 ms | |
+
+- **Who refactors dominates what they start from** – a within-day ANOVA on log runtime attributes `50.7%` of variance to the refactorer against `19.2%` to the starting code (`66.7%` vs `14.5%` when replacing the diagonal with three-run repeat medians to remove Opus 5.6's slow first run). Neon won every column on both geomean and daily wins (`7` to `9` of 12 days), and its slowest column (`1.53 ms`) still beat both rivals' best.
+- **Starting code leaves a strong length and style fingerprint** – every refactorer wrote its longest code on Neon's `initial.py` and its shortest on Astra's, and starting Neon from Astra's baseline trimmed `1,043` lines (`3,643` down to `2,600`) at nearly the same speed (`1.31 ms` vs `1.24 ms`). On Day 09, starting code drove `67.8%` of runtime variance because both Neon and Astra carried over Opus 5.6's heavier all-tiles edge-decision propagation loop.
+- **Opus 5.6 beat Astra on both swapped codebases, with caveats** – it averaged `1.62 ms` on Astra's code and `1.84 ms` on Neon's (never slower than its own three-run self-refactor maximum), though its fastest Day 12 swaps relied on narrower input assumptions, including one script that raises `ValueError` on the worked example
+
+The [full swap write-up](2026/SWAP.md) covers the blind setup, variance decomposition, style transfer, hard-day breakdowns, caveats, and per-day results.
+
 ## Does the Refactoring Prompt Matter?
 
 The refactoring prompt asks for 'clarity, readability, and performance'. To see how much the last word matters, eight of the combinations repeated the refactor with 'performance' swapped for 'maintainability'.
@@ -98,6 +115,7 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
 2026/
 ├── README.md               # Per-day results, generated from results.json
 ├── ABLATION.md             # Refactoring prompt ablation
+├── SWAP.md                 # Cross-model starting-code swap experiment
 └── day_01/
     ├── problem.txt
     ├── input.txt
@@ -106,9 +124,10 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
         └── high/
             ├── initial.py
             ├── refactored.py
-            ├── refactored_2.py   # Repeat runs (high only)
-            ├── refactored_3.py   # Repeat runs (high only)
-            └── maintainable.py   # Ablation runs only
+            ├── refactored_2.py       # Repeat runs (high only)
+            ├── refactored_3.py       # Repeat runs (high only)
+            ├── refactored_from_*.py  # Cross-model swap runs (high only)
+            └── maintainable.py       # Ablation runs only
 .agents/skills/aoc-bench/   # Orchestration skill and helper script
 tests/                      # Tests for the helper script
 ```
