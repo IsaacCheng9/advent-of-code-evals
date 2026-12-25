@@ -478,6 +478,147 @@ def test_record_rejects_repeat_without_original_refactor(
     assert read_results(tmp_path, 1) == before
 
 
+def test_record_adds_swap_beside_existing_refactor(tmp_path: Path) -> None:
+    day_data = make_recorded_day(tmp_path, 1)
+    day_data["models"]["model-b"] = {
+        "high": {
+            "provider": "prov_b",
+            "initial": {"script": "model_b/high/initial.py"},
+        }
+    }
+    aoc.save_results(aoc.day_dir_path(tmp_path, 2026, 1), day_data)
+
+    day_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+    swap_script = day_dir / "model_a" / "high" / "refactored_from_model_b.py"
+    swap_script.write_text(textwrap.dedent(TWO_PART_SOLUTION), encoding="utf-8")
+
+    aoc.record_phase(
+        tmp_path,
+        2026,
+        1,
+        "model_a",
+        "high",
+        "refactored_from_model_b",
+        swap_script,
+        runs=6,
+        timeout=30,
+        wall_seconds=15.0,
+    )
+
+    after = read_results(tmp_path, 1)["models"]["model_a"]["high"]
+    assert after["refactored"] == day_data["models"]["model_a"]["high"]["refactored"]
+    assert (
+        after["refactored_from_model_b"]["script"]
+        == "model_a/high/refactored_from_model_b.py"
+    )
+    assert after["refactored_from_model_b"]["part_2"]["correct"] is True
+    assert after["refactored_from_model_b"]["wall_seconds"] == 15.0
+
+
+@pytest.mark.parametrize(
+    ("model", "phase", "expected_error"),
+    [
+        ("model_a", "refactored_from_BAD", "invalid_phase"),
+        ("model_a", "refactored_from_", "invalid_phase"),
+        ("model_a", "refactored_from_model_a", "invalid_swap"),
+        ("model_b", "refactored_from_model_a", "baseline_missing"),
+        ("model_a", "refactored_from_missing_model", "source_missing"),
+    ],
+)
+def test_record_rejects_invalid_swap_phases(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    model: str,
+    phase: str,
+    expected_error: str,
+) -> None:
+    before = make_recorded_day(tmp_path, 1)
+    script = aoc.day_dir_path(tmp_path, 2026, 1) / "model_a/high/refactored.py"
+
+    with pytest.raises(SystemExit):
+        aoc.record_phase(
+            tmp_path,
+            2026,
+            1,
+            model,
+            "high",
+            phase,
+            script,
+            runs=6,
+            timeout=30,
+        )
+
+    assert json.loads(capsys.readouterr().out)["error"] == expected_error
+    assert read_results(tmp_path, 1) == before
+
+
+def test_retime_refreshes_recorded_swap_phases(tmp_path: Path) -> None:
+    day_data = make_recorded_day(tmp_path, 1)
+    day_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+    swap_script = day_dir / "model_a" / "high" / "refactored_from_model_b.py"
+    swap_script.write_text(textwrap.dedent(TWO_PART_SOLUTION), encoding="utf-8")
+    day_data["models"]["model_a"]["high"]["refactored_from_model_b"] = {
+        "script": "model_a/high/refactored_from_model_b.py",
+        "part_1": {"runtime_ms": 999.0, "runs": 1, "answer": "stale"},
+        "part_2": {"runtime_ms": 999.0, "runs": 1, "answer": "stale"},
+        "total_runtime_ms": 1998.0,
+        "lines": 999,
+        "non_empty_lines": 999,
+        "ruff_issues": 99,
+        **PRESERVED_RUN_FIELDS,
+    }
+    day_data["models"]["model_a"]["high"]["maintainable"] = {
+        "script": "model_a/high/maintainable.py"
+    }
+    aoc.save_results(day_dir, day_data)
+
+    summary = aoc.retime_days(tmp_path, 2026, day=1, runs=6, warmup=0, timeout=30)
+
+    after = read_results(tmp_path, 1)["models"]["model_a"]["high"]
+    assert [e["phase"] for e in summary["days"][0]["entries"]] == [
+        *PHASES,
+        "refactored_from_model_b",
+    ]
+    swapped = after["refactored_from_model_b"]
+    assert swapped["part_1"]["runs"] == 6
+    assert swapped["part_1"]["correct"] is True
+    assert swapped["notes"] == PRESERVED_RUN_FIELDS["notes"]
+    assert after["maintainable"] == {"script": "model_a/high/maintainable.py"}
+
+
+def test_record_cli_phase_validation() -> None:
+    parser = aoc.build_parser()
+    parsed = parser.parse_args(
+        [
+            "record",
+            "--model",
+            "gemini-4-neon",
+            "--effort",
+            "high",
+            "--phase",
+            "refactored_from_gpt_6_3_astra",
+            "--script",
+            "foo.py",
+        ]
+    )
+    assert parsed.phase == "refactored_from_gpt_6_3_astra"
+
+    with pytest.raises(SystemExit):
+        parser.parse_args(
+            [
+                "record",
+                "--model",
+                "gemini-4-neon",
+                "--effort",
+                "high",
+                "--phase",
+                "refactored_from_BAD!",
+                "--script",
+                "foo.py",
+            ]
+        )
+
+
 def test_retime_preserves_existing_entry_when_script_errors(tmp_path: Path) -> None:
     before = make_recorded_day(tmp_path, 1)
     broken = aoc.day_dir_path(tmp_path, 2026, 1) / "model_a" / "high" / "refactored.py"
@@ -914,7 +1055,7 @@ def test_summary_ignores_repeat_refactors(tmp_path: Path) -> None:
         aoc.render_year_details(tmp_path, 2026),
     )
 
-    for phase in ("refactored_2", "refactored_3"):
+    for phase in ("refactored_2", "refactored_3", "refactored_from_gpt_6_3_astra"):
         run_entry[phase] = _make_summary_entry(
             runtime_ms=0.1, lines=10, wall_seconds=5.0
         )
