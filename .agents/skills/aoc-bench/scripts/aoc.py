@@ -27,9 +27,10 @@ MAX_WRONG_SUBMISSIONS = 2
 DEFAULT_EVAL_RUNS = 20
 DEFAULT_EVAL_WARMUP = 1
 
-# Repeat and cross-model swap refactors never affect the summary.
+# Repeat, ablation, and cross-model swap refactors never affect the summary.
 REPEAT_PHASES = ("refactored_2", "refactored_3")
-RECORDED_PHASES = ("initial", "refactored", *REPEAT_PHASES)
+ABLATION_PHASES = ("maintainable", "maintainable_guarded")
+RECORDED_PHASES = ("initial", "refactored", *REPEAT_PHASES, *ABLATION_PHASES)
 SWAP_PHASE_PREFIX = "refactored_from_"
 SWAP_SOURCE_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$", re.ASCII)
 
@@ -1014,6 +1015,11 @@ def record_phase(
         fail(
             "baseline_missing",
             f"Record {model}/{clean_effort} refactored before {phase}.",
+        )
+    if phase in ABLATION_PHASES and "initial" not in recorded:
+        fail(
+            "baseline_missing",
+            f"Record {model}/{clean_effort} initial before {phase}.",
         )
     if is_swap_phase(phase):
         source_slug = phase.removeprefix(SWAP_PHASE_PREFIX)

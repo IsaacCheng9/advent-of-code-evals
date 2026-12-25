@@ -287,6 +287,23 @@ Phase 2 prompt and record the result as `refactored_from_<source_model_dir>`:
 Swaps are included in `retime` and ignored by `summary`, so the leaderboard
 stays unchanged.
 
+### Maintainability Ablation Refactors (Optional)
+
+To test prompt ablations from each model's own `initial.py` without touching
+the leaderboard, record the archived script with `--phase maintainable` or
+`--phase maintainable_guarded` (for the runtime-floor guarded variant):
+
+1. Stage each run in an opaque directory outside the repository containing only
+   `problem.txt`, `input.txt`, and that configuration's `initial.py`, forbidding
+   reads of `<YEAR>/` or `results.json`.
+2. Archive the output verbatim as `maintainable.py` or `maintainable_guarded.py`
+   beside `initial.py`.
+3. Record runs sequentially while no delegates are running with
+   `--phase maintainable` or `--phase maintainable_guarded`. `record` requires
+   the configuration's `initial` entry to exist first.
+
+Ablation phases are included in `retime` and ignored by `summary`.
+
 ## Stage 3: Compare and Commit
 
 1. Present a compact summary table comparing each `(model, effort)` run across
