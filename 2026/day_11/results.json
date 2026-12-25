@@ -343,6 +343,39 @@
           "ruff_issues": 0,
           "wall_seconds": 785.6,
           "notes": "wall_seconds includes up to 488 s of failed API calls and retries (11 capacity errors, 1 connection failure)"
+        },
+        "maintainable_guarded": {
+          "script": "gemini_4_neon/high/maintainable_guarded.py",
+          "part_1": {
+            "answer": "2202994580",
+            "runtime_ms": 0.0942,
+            "ci95_ms": [
+              0.092,
+              0.101
+            ],
+            "mean_ms": 0.1093,
+            "min_ms": 0.0905,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "192020677947256",
+            "runtime_ms": 18.7486,
+            "ci95_ms": [
+              18.5599,
+              18.9768
+            ],
+            "mean_ms": 18.9095,
+            "min_ms": 18.3063,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 18.8428,
+          "lines": 310,
+          "non_empty_lines": 241,
+          "ruff_issues": 0,
+          "wall_seconds": 565.78,
+          "notes": "wall_seconds includes up to 426 s of failed API calls and retries (6 capacity errors, 1 connection failure)"
         }
       },
       "xhigh": {
@@ -918,6 +951,39 @@
           "ruff_issues": 0,
           "wall_seconds": 404.7,
           "notes": "wall_seconds includes about 302 s lost to a stalled connection"
+        },
+        "maintainable_guarded": {
+          "script": "gpt_6_3_astra/high/maintainable_guarded.py",
+          "part_1": {
+            "answer": "2202994580",
+            "runtime_ms": 0.0358,
+            "ci95_ms": [
+              0.0354,
+              0.0369
+            ],
+            "mean_ms": 0.0369,
+            "min_ms": 0.035,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "192020677947256",
+            "runtime_ms": 1.4526,
+            "ci95_ms": [
+              1.4369,
+              1.4974
+            ],
+            "mean_ms": 1.4643,
+            "min_ms": 1.4021,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 1.4884,
+          "lines": 74,
+          "non_empty_lines": 59,
+          "ruff_issues": 0,
+          "wall_seconds": 426.19,
+          "notes": "wall_seconds includes about 300 s lost to a stalled connection"
         }
       },
       "xhigh": {
@@ -1287,6 +1353,38 @@
           "non_empty_lines": 70,
           "ruff_issues": 0,
           "wall_seconds": 229.0
+        },
+        "maintainable_guarded": {
+          "script": "claude_opus_5_6/high/maintainable_guarded.py",
+          "part_1": {
+            "answer": "2202994580",
+            "runtime_ms": 0.0936,
+            "ci95_ms": [
+              0.0873,
+              0.0954
+            ],
+            "mean_ms": 0.1032,
+            "min_ms": 0.0853,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "192020677947256",
+            "runtime_ms": 5.5204,
+            "ci95_ms": [
+              5.4469,
+              5.6821
+            ],
+            "mean_ms": 5.5543,
+            "min_ms": 5.2882,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 5.614,
+          "lines": 156,
+          "non_empty_lines": 127,
+          "ruff_issues": 0,
+          "wall_seconds": 121.84
         }
       },
       "xhigh": {
