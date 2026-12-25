@@ -416,6 +416,72 @@
           "non_empty_lines": 55,
           "ruff_issues": 0,
           "wall_seconds": 161.8
+        },
+        "refactored_from_gpt_6_3_astra": {
+          "script": "gemini_4_neon/high/refactored_from_gpt_6_3_astra.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0223,
+            "ci95_ms": [
+              0.0205,
+              0.0236
+            ],
+            "mean_ms": 0.0222,
+            "min_ms": 0.0193,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0022,
+            "ci95_ms": [
+              0.0022,
+              0.0022
+            ],
+            "mean_ms": 0.0023,
+            "min_ms": 0.0021,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0245,
+          "lines": 66,
+          "non_empty_lines": 51,
+          "ruff_issues": 0,
+          "wall_seconds": 510.1,
+          "notes": "wall_seconds includes up to 311 s of failed API calls and retries (6 capacity errors, 1 connection failure)"
+        },
+        "refactored_from_claude_opus_5_6": {
+          "script": "gemini_4_neon/high/refactored_from_claude_opus_5_6.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.02,
+            "ci95_ms": [
+              0.0199,
+              0.02
+            ],
+            "mean_ms": 0.0201,
+            "min_ms": 0.0194,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0003,
+            "ci95_ms": [
+              0.0003,
+              0.0003
+            ],
+            "mean_ms": 0.0003,
+            "min_ms": 0.0002,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0203,
+          "lines": 85,
+          "non_empty_lines": 64,
+          "ruff_issues": 0,
+          "wall_seconds": 413.9,
+          "notes": "wall_seconds includes up to 242 s of failed API calls and retries (7 capacity errors, 3 connection failures)"
         }
       },
       "medium": {
@@ -785,6 +851,72 @@
           "non_empty_lines": 30,
           "ruff_issues": 0,
           "wall_seconds": 54.5
+        },
+        "refactored_from_gemini_4_neon": {
+          "script": "gpt_6_3_astra/high/refactored_from_gemini_4_neon.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0211,
+            "ci95_ms": [
+              0.021,
+              0.0214
+            ],
+            "mean_ms": 0.0212,
+            "min_ms": 0.0207,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0003,
+            "ci95_ms": [
+              0.0003,
+              0.0003
+            ],
+            "mean_ms": 0.0003,
+            "min_ms": 0.0003,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0214,
+          "lines": 38,
+          "non_empty_lines": 30,
+          "ruff_issues": 0,
+          "wall_seconds": 337.7,
+          "notes": "wall_seconds includes about 300 s lost to a stalled connection"
+        },
+        "refactored_from_claude_opus_5_6": {
+          "script": "gpt_6_3_astra/high/refactored_from_claude_opus_5_6.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0198,
+            "ci95_ms": [
+              0.0196,
+              0.0199
+            ],
+            "mean_ms": 0.0198,
+            "min_ms": 0.0191,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0003,
+            "ci95_ms": [
+              0.0003,
+              0.0003
+            ],
+            "mean_ms": 0.0003,
+            "min_ms": 0.0003,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0201,
+          "lines": 38,
+          "non_empty_lines": 30,
+          "ruff_issues": 0,
+          "wall_seconds": 337.2,
+          "notes": "wall_seconds includes about 300 s lost to a stalled connection"
         }
       },
       "xhigh": {
@@ -1090,6 +1222,72 @@
           "non_empty_lines": 31,
           "ruff_issues": 0,
           "wall_seconds": 22.6
+        },
+        "refactored_from_gemini_4_neon": {
+          "script": "claude_opus_5_6/high/refactored_from_gemini_4_neon.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0106,
+            "ci95_ms": [
+              0.0105,
+              0.0107
+            ],
+            "mean_ms": 0.0111,
+            "min_ms": 0.0105,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0007,
+            "ci95_ms": [
+              0.0006,
+              0.0007
+            ],
+            "mean_ms": 0.0007,
+            "min_ms": 0.0006,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0113,
+          "lines": 66,
+          "non_empty_lines": 50,
+          "ruff_issues": 0,
+          "wall_seconds": 123.5,
+          "notes": "wall_seconds includes about 70 s lost to a dropped connection"
+        },
+        "refactored_from_gpt_6_3_astra": {
+          "script": "claude_opus_5_6/high/refactored_from_gpt_6_3_astra.py",
+          "part_1": {
+            "answer": "3529",
+            "runtime_ms": 0.0106,
+            "ci95_ms": [
+              0.0105,
+              0.0107
+            ],
+            "mean_ms": 0.0107,
+            "min_ms": 0.0105,
+            "runs": 20,
+            "correct": true
+          },
+          "part_2": {
+            "answer": "5815",
+            "runtime_ms": 0.0005,
+            "ci95_ms": [
+              0.0005,
+              0.0006
+            ],
+            "mean_ms": 0.0006,
+            "min_ms": 0.0005,
+            "runs": 20,
+            "correct": true
+          },
+          "total_runtime_ms": 0.0111,
+          "lines": 42,
+          "non_empty_lines": 34,
+          "ruff_issues": 0,
+          "wall_seconds": 103.1,
+          "notes": "wall_seconds includes about 70 s lost to a dropped connection"
         }
       },
       "xhigh": {
