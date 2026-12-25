@@ -412,11 +412,11 @@ def test_retime_whole_year_refreshes_every_phase(tmp_path: Path) -> None:
         ]
 
 
-def test_retime_skips_absent_repeats_and_maintainable(tmp_path: Path) -> None:
+def test_retime_skips_absent_optional_and_unknown_phases(tmp_path: Path) -> None:
     before = make_recorded_day(tmp_path, 1)
     run_entry = before["models"]["model_a"]["high"]
     del run_entry["refactored_2"], run_entry["refactored_3"]
-    run_entry["maintainable"] = {"script": "model_a/high/maintainable.py"}
+    run_entry["custom_phase"] = {"script": "model_a/high/custom_phase.py"}
     aoc.save_results(aoc.day_dir_path(tmp_path, 2026, 1), before)
 
     summary = aoc.retime_days(tmp_path, 2026, day=1, runs=6, warmup=0, timeout=30)
@@ -426,8 +426,8 @@ def test_retime_skips_absent_repeats_and_maintainable(tmp_path: Path) -> None:
         "initial",
         "refactored",
     ]
-    assert after["maintainable"] == run_entry["maintainable"]
-    assert set(after) == {"provider", "initial", "refactored", "maintainable"}
+    assert after["custom_phase"] == run_entry["custom_phase"]
+    assert set(after) == {"provider", "initial", "refactored", "custom_phase"}
 
 
 def test_record_adds_repeat_beside_existing_refactor(tmp_path: Path) -> None:
@@ -567,8 +567,8 @@ def test_retime_refreshes_recorded_swap_phases(tmp_path: Path) -> None:
         "ruff_issues": 99,
         **PRESERVED_RUN_FIELDS,
     }
-    day_data["models"]["model_a"]["high"]["maintainable"] = {
-        "script": "model_a/high/maintainable.py"
+    day_data["models"]["model_a"]["high"]["custom_phase"] = {
+        "script": "model_a/high/custom_phase.py"
     }
     aoc.save_results(day_dir, day_data)
 
@@ -583,10 +583,83 @@ def test_retime_refreshes_recorded_swap_phases(tmp_path: Path) -> None:
     assert swapped["part_1"]["runs"] == 6
     assert swapped["part_1"]["correct"] is True
     assert swapped["notes"] == PRESERVED_RUN_FIELDS["notes"]
-    assert after["maintainable"] == {"script": "model_a/high/maintainable.py"}
+    assert after["custom_phase"] == {"script": "model_a/high/custom_phase.py"}
 
 
-def test_record_cli_phase_validation() -> None:
+@pytest.mark.parametrize("phase", ["maintainable", "maintainable_guarded"])
+def test_record_and_retime_ablation_phases(tmp_path: Path, phase: str) -> None:
+    day_data = make_recorded_day(tmp_path, 1)
+    day_dir = aoc.day_dir_path(tmp_path, 2026, 1)
+    ablation_script = day_dir / "model_a" / "high" / f"{phase}.py"
+    ablation_script.write_text(textwrap.dedent(TWO_PART_SOLUTION), encoding="utf-8")
+
+    aoc.record_phase(
+        tmp_path,
+        2026,
+        1,
+        "model_a",
+        "high",
+        phase,
+        ablation_script,
+        runs=6,
+        timeout=30,
+        wall_seconds=12.5,
+        notes="test note",
+    )
+
+    after_record = read_results(tmp_path, 1)["models"]["model_a"]["high"]
+    assert (
+        after_record["refactored"]
+        == day_data["models"]["model_a"]["high"]["refactored"]
+    )
+    assert after_record[phase]["script"] == f"model_a/high/{phase}.py"
+    assert after_record[phase]["part_1"]["correct"] is True
+    assert after_record[phase]["part_2"]["correct"] is True
+    assert after_record[phase]["wall_seconds"] == 12.5
+    assert after_record[phase]["notes"] == "test note"
+
+    # Mutate timing to confirm retime refreshes the ablation entry and preserves metadata.
+    stored = read_results(tmp_path, 1)
+    stored["models"]["model_a"]["high"][phase]["part_1"]["runs"] = 1
+    aoc.save_results(day_dir, stored)
+
+    summary = aoc.retime_days(tmp_path, 2026, day=1, runs=6, warmup=0, timeout=30)
+    assert [e["phase"] for e in summary["days"][0]["entries"]] == [*PHASES, phase]
+    refreshed = read_results(tmp_path, 1)["models"]["model_a"]["high"][phase]
+    assert refreshed["part_1"]["runs"] == 6
+    assert refreshed["wall_seconds"] == 12.5
+    assert refreshed["notes"] == "test note"
+
+
+def test_record_rejects_ablation_without_initial(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = make_recorded_day(tmp_path, 1)
+    script = aoc.day_dir_path(tmp_path, 2026, 1) / "model_a/high/initial.py"
+
+    with pytest.raises(SystemExit):
+        aoc.record_phase(
+            tmp_path,
+            2026,
+            1,
+            "missing_model",
+            "high",
+            "maintainable_guarded",
+            script,
+            runs=6,
+            timeout=30,
+        )
+
+    assert json.loads(capsys.readouterr().out)["error"] == "baseline_missing"
+    assert read_results(tmp_path, 1) == before
+
+
+@pytest.mark.parametrize(
+    "phase",
+    ["refactored_from_gpt_6_3_astra", "maintainable", "maintainable_guarded"],
+)
+def test_record_cli_phase_validation(phase: str) -> None:
     parser = aoc.build_parser()
     parsed = parser.parse_args(
         [
@@ -596,12 +669,12 @@ def test_record_cli_phase_validation() -> None:
             "--effort",
             "high",
             "--phase",
-            "refactored_from_gpt_6_3_astra",
+            phase,
             "--script",
             "foo.py",
         ]
     )
-    assert parsed.phase == "refactored_from_gpt_6_3_astra"
+    assert parsed.phase == phase
 
     with pytest.raises(SystemExit):
         parser.parse_args(
