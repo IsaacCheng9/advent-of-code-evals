@@ -85,7 +85,18 @@ The refactoring prompt asks for 'clarity, readability, and performance'. To see 
 - **'Maintainability' produced more structure, not always less code** – every combination added functions and classes, and both Claude models wrote 21% to 44% more lines than under the performance prompt
 - **Refactoring took less model time** – by 7% to 60%, with the largest savings on Neon
 
-The [full ablation write-up](2026/ABLATION.md) covers the setup, findings per model, and per-day results.
+Adding a runtime-floor guardrail at `high` effort ('without making either part slower than `initial.py`', treating it as a floor to hold rather than a target to minimise and forbidding clarity-for-speed trade-offs; `36` blind runs as `maintainable_guarded.py`) reversed the slowdown without collapsing into micro-optimisation:
+
+| Model (`high`) | Geomean (Initial) | Geomean (Performance) | Geomean (Maintainability) | Geomean (Guarded) | Lines (Maint / Guarded) | Classes (Maint / Guarded) | Parts `<= initial` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPT-6.3 Astra | 4.10 ms | 1.86 ms | 4.71 ms | 3.00 ms | 945 / 910 | 4 / 1 | 23/23 |
+| Gemini 4 Neon | 6.10 ms | 1.24 ms | 8.41 ms | 3.53 ms | 3,423 / 3,129 | 23 / 11 | 19/23 |
+| Claude Opus 5.6 | 6.77 ms | 3.20 ms | 9.80 ms | 4.55 ms | 1,583 / 1,339 | 12 / 8 | 23/23 |
+
+- **The runtime floor held** – `35` of `36` guarded scripts (`65` of `69` scored parts, and `0/51` CI-significant regressions on the nine non-sub-millisecond days) held or beat `initial.py`, and all `36` beat unguarded `maintainable.py`
+- **No collapse into `refactored.py`** – guarded geomeans landed squarely between `initial.py` (`0.58x`–`0.73x`) and `refactored.py` (`1.42x`–`2.84x`), while every model trimmed lines and speculative classes compared with unguarded `maintainable.py`
+
+The [full ablation write-up](2026/ABLATION.md) covers the setup, constraint compliance, findings per model, and per-day results for both ablations.
 
 ## How It Works
 
@@ -126,8 +137,9 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
             ├── refactored.py
             ├── refactored_2.py       # Repeat runs (high only)
             ├── refactored_3.py       # Repeat runs (high only)
-            ├── refactored_from_*.py  # Cross-model swap runs (high only)
-            └── maintainable.py       # Ablation runs only
+            ├── refactored_from_*.py     # Cross-model swap runs (high only)
+            ├── maintainable.py          # Unguarded maintainability ablation
+            └── maintainable_guarded.py  # Guarded maintainability ablation (high only)
 .agents/skills/aoc-bench/   # Orchestration skill and helper script
 tests/                      # Tests for the helper script
 ```

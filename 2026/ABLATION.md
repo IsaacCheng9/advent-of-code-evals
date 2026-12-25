@@ -1,8 +1,8 @@
 # 2026 Refactoring Prompt Ablation
 
-The standard refactoring prompt asks for 'clarity, readability, and performance'. This ablation replaces 'performance' with 'maintainability' and changes nothing else. See the [main README](../README.md) for the leaderboard and methodology.
+The standard refactoring prompt asks for 'clarity, readability, and performance'. The first ablation below replaces 'performance' with 'maintainability' and changes nothing else. A follow-up ablation adds a runtime-floor guardrail ('without making either part slower than `initial.py`', treating it as a floor rather than a target to minimise and forbidding clarity-for-speed trade-offs) to test whether concrete constraints prevent slowdowns without collapsing back into aggressive micro-optimisation. See the [main README](../README.md) for the leaderboard and methodology.
 
-Gemini 4 Neon prompted the question. It writes the fastest refactored code on the leaderboard but also by far the longest, and it was unclear whether the length came from the word 'performance' or from a habit of over-engineering.
+Gemini 4 Neon prompted the original question. It writes the fastest refactored code on the leaderboard but also by far the longest, and it was unclear whether the length came from the word 'performance' or from a habit of over-engineering.
 
 ## Summary
 
@@ -10,7 +10,7 @@ Gemini 4 Neon prompted the question. It writes the fastest refactored code on th
 - Neon dropped many of its low-level optimisations but replaced them with classes and helper functions, so its code stayed long
 - Both Claude models wrote more code under 'maintainability' than under 'performance'
 - GPT-6.3 Astra changed the least, and produced both the shortest and the fastest `maintainable.py` scripts
-- 'Maintainability' alone gives a model nothing to measure. Concrete constraints such as simple data structures, no speculative wrapper classes, and no runtime regression may work better, though this ablation did not test them.
+- Adding a runtime-floor guardrail at `high` effort reversed the regression completely: `35` of `36` guarded scripts (`65` of `69` scored parts, and `0` of `51` non-sub-millisecond parts with a statistically significant regression) held or beat `initial.py`, every model cut both lines and class counts relative to unguarded `maintainable.py`, and all three landed cleanly between `initial.py` and `refactored.py` rather than collapsing into micro-optimisation
 
 ## Setup
 
@@ -96,6 +96,59 @@ In the tables below, 'Initial' is `initial.py`, 'Performance' is `refactored.py`
 - Total lines fell by 2.6% and executable code by 9.7% from the performance version
 - It defined at most one class per day, four in total, with no enums and no `try` blocks
 - Its 4.71 ms geomean was the fastest of any maintainability refactor, in 27.6% of the lines Neon used at `high`
+
+## Guarded Maintainability Follow-Up
+
+To test whether a runtime floor prevents the slowdowns above without pushing models back into micro-optimisation, Gemini 4 Neon, GPT-6.3 Astra, and Claude Opus 5.6 each re-ran the maintainability refactor at `high` effort across all 12 days (`36` blind runs).
+
+### Setup
+
+- **Prompt** – *'Refactor your working Advent of Code 2026 Day `<DAY>` solution for clarity, readability, and maintainability, without making either part slower than `initial.py`. Treat `initial.py`'s runtime as a floor to hold rather than a target to minimise, and do not trade clarity for speedups.'*
+- **Isolation and verification** – each run used a fresh agent staged outside the repository with only `problem.txt`, `input.txt`, and its own `initial.py`. All 36 transcripts were audited for zero reads of repository solutions or `results.json`. Every script is archived verbatim as `day_<dd>/<model>/high/maintainable_guarded.py` and timed sequentially on an idle machine under the `maintainable_guarded` key in `results.json`.
+- **Correctness and static checks** – all `36` scripts solved all verified answers (`23/23` parts per model) with `0` Ruff issues and passed `ruff format --check`. `35` of `36` passed `pyrefly check` cleanly; [Day 01 Astra](day_01/gpt_6_3_astra/high/maintainable_guarded.py) triggered two stub overload errors from passing `key=counts.get` to `heapq.nlargest` and `heapq.nsmallest`.
+
+### Four-Way Comparison at `high` Effort
+
+| Model | Version | Geomean | Total Runtime | Lines | Code Lines | Docstring Lines | Comments | Functions | Classes | `raise` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | Initial | 6.10 ms | 531.7 ms | 2,535 | 1,545 | 677 (26.7%) | 24 | 68 | 2 | 38 |
+| Gemini 4 Neon | Performance | 1.24 ms | 88.42 ms | 3,643 | 2,303 | 851 (23.4%) | 46 | 102 | 14 | 64 |
+| Gemini 4 Neon | Maintainability | 8.41 ms | 849.4 ms | 3,423 | 1,791 | 1,133 (33.1%) | 31 | 126 | 23 | 69 |
+| Gemini 4 Neon | Guarded Maintainability | 3.53 ms | 410.9 ms | 3,129 | 1,691 | 978 (31.3%) | 51 | 119 | 11 | 62 |
+| GPT-6.3 Astra | Initial | 4.10 ms | 594.9 ms | 754 | 510 | 69 (9.2%) | 29 | 48 | 0 | 6 |
+| GPT-6.3 Astra | Performance | 1.86 ms | 194.4 ms | 970 | 632 | 109 (11.2%) | 48 | 51 | 1 | 8 |
+| GPT-6.3 Astra | Maintainability | 4.71 ms | 644.3 ms | 945 | 571 | 159 (16.8%) | 28 | 57 | 4 | 7 |
+| GPT-6.3 Astra | Guarded Maintainability | 3.00 ms | 462.8 ms | 910 | 578 | 123 (13.5%) | 39 | 55 | 1 | 6 |
+| Claude Opus 5.6 | Initial | 6.77 ms | 796.8 ms | 1,374 | 871 | 269 (19.6%) | 41 | 64 | 3 | 11 |
+| Claude Opus 5.6 | Performance | 3.20 ms | 370.9 ms | 1,256 | 718 | 285 (22.7%) | 51 | 64 | 6 | 9 |
+| Claude Opus 5.6 | Maintainability | 9.80 ms | 1,548.2 ms | 1,583 | 890 | 364 (23.0%) | 38 | 96 | 12 | 11 |
+| Claude Opus 5.6 | Guarded Maintainability | 4.55 ms | 529.5 ms | 1,339 | 790 | 272 (20.3%) | 54 | 73 | 8 | 12 |
+
+### Constraint Compliance
+
+Each model solves `23` scored parts across `12` days (`17` parts across the nine non-sub-millisecond days, excluding Days 01, 02, and 08). A part counts as a CI-significant regression when its exact 95% confidence-interval lower bound exceeds `initial.py`'s upper bound (`new_ci_low > initial_ci_high`).
+
+| Model (`high`) | Version | Days `<= initial` | Non-Sub-ms Days `<= initial` | Parts `<= initial` | Parts `<= 1.05x` | CI Regressions (All 23 Parts) | CI Regressions (17 Non-Sub-ms Parts) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | Maintainability | 1/12 | 1/9 | 1/23 | 2/23 | 21/23 | 15/17 |
+| Gemini 4 Neon | Guarded Maintainability | 11/12 | 9/9 | 19/23 | 21/23 | 2/23 | 0/17 |
+| GPT-6.3 Astra | Maintainability | 4/12 | 4/9 | 10/23 | 13/23 | 11/23 | 6/17 |
+| GPT-6.3 Astra | Guarded Maintainability | 12/12 | 9/9 | 23/23 | 23/23 | 0/23 | 0/17 |
+| Claude Opus 5.6 | Maintainability | 4/12 | 4/9 | 8/23 | 9/23 | 12/23 | 6/17 |
+| Claude Opus 5.6 | Guarded Maintainability | 12/12 | 9/9 | 23/23 | 23/23 | 0/23 | 0/17 |
+| **Combined** | **Maintainability** | **9/36** | **9/27** | **19/69** | **24/69** | **44/69** | **27/51** |
+| **Combined** | **Guarded Maintainability** | **35/36** | **27/27** | **65/69** | **67/69** | **2/69** | **0/51** |
+
+### Findings
+
+- **The runtime floor held across every non-sub-millisecond part** – all three models posted `0/51` CI-significant regressions on the nine non-sub-millisecond days (down from `27/51` under unguarded `maintainable.py`), and every single script (`36/36`) ran faster than its unguarded `maintainable.py` counterpart. Astra and Opus 5.6 beat or matched `initial.py` on all `23/23` parts. Neon's only two CI regressions occurred on sub-millisecond [Day 08](day_08/gemini_4_neon/high/maintainable_guarded.py) (`0.0079 ms` vs `0.0072 ms` and `0.0122 ms` vs `0.0114 ms`, under a microsecond from introducing a `PasswordSpec` `NamedTuple` and input validation); its two non-sub-millisecond raw excesses ([Day 03](day_03/gemini_4_neon/high/maintainable_guarded.py) Part 2 at `42.8176 ms` vs `42.8114 ms` and [Day 06](day_06/gemini_4_neon/high/maintainable_guarded.py) Part 1 at `0.9501 ms` vs `0.9408 ms`) sit well inside overlapping 95% CIs.
+- **Models held the middle ground rather than collapsing into `refactored.py`** – geomean runtimes improved to `0.58x` (`3.53 ms`), `0.73x` (`3.00 ms`), and `0.67x` (`4.55 ms`) of `initial.py`, remaining `1.42x` to `2.84x` slower than `refactored.py` (`1.24 ms`, `1.86 ms`, and `3.20 ms`). Comparing against each model's three-run `refactored` median (`refactored.py`, `refactored_2.py`, and `refactored_3.py`), Neon beat its median on only `1/12` days (Day 01), Astra on `2/12` (Days 01 and 06), and Opus 5.6 on `2/12` (sub-millisecond Days 01 and 08).
+- **The floor pruned speculative abstraction, shortening every codebase** – relative to unguarded `maintainable.py`, total lines fell by `8.6%` on Neon (`3,423` to `3,129`), `3.7%` on Astra (`945` to `910`), and `15.4%` on Opus 5.6 (`1,583` to `1,339`, shorter than its own `initial.py` at `1,374` lines). Class counts dropped sharply everywhere:
+  - Neon cut `23` classes (`14` dataclasses and `3` enums) down to `11` (`6` dataclasses, `4` `NamedTuple`s, `1` solver class, and `0` enums). On [Day 05](day_05/gemini_4_neon/high/maintainable_guarded.py), it dropped all six button dataclasses (`236` to `177` lines, `12.54 ms` to `4.64 ms`). On [Day 11](day_11/gemini_4_neon/high/maintainable_guarded.py), it replaced `Interval`, `Op`, and `Comparison` with `tuple[int, int]` and `Literal` type aliases (`97.47 ms` down to `18.84 ms`), keeping the straightforward interval algorithm instead of switching to the `0.82 ms` difference-array rewrite in `refactored.py`. On [Day 12](day_12/gemini_4_neon/high/maintainable_guarded.py), it dropped `Side` and `DoorNode`, keeping only `Room` (`306.9 ms` down to `154.9 ms`, versus `11.52 ms` for `refactored.py`).
+  - Astra dropped three of its four classes (`_Region`, `Instruction`, and `Room`), retaining only a single class on [Day 07](day_07/gpt_6_3_astra/high/maintainable_guarded.py) (`Expression`, renamed from `Equation` in `maintainable.py`). It remained both the fastest (`3.00 ms` geomean) and the shortest (`910` lines, `29.1%` of Neon's length) guarded codebase.
+  - Opus 5.6 dropped all three dataclasses and shrank from `12` classes and `96` functions down to `8` classes (`6` `NamedTuple`s, `ContradictionError`, and `Mainboard`) and `73` functions, cutting Day 09 from `326` to `197` lines (`283.7 ms` to `93.4 ms`) and Day 12 from `502.2 ms` to `102.9 ms` by removing `Door` and `PlacedDoor`.
+- **Cleaner idioms drove the largest speedups over `initial.py`** – on [Day 04](day_04/gemini_4_neon/high/maintainable_guarded.py), Neon replaced its manual `dict[int, str]` residue-slot loop with strided slicing (`barcode[offset::period].replace('?', '')`), cutting runtime from `17.83 ms` to `2.73 ms` (`0.15x`) while making the period check shorter and easier to read.
+- **Generality and wall-time caveats** – all three Day 12 guarded scripts ([Neon](day_12/gemini_4_neon/high/maintainable_guarded.py), [Astra](day_12/gpt_6_3_astra/high/maintainable_guarded.py), and [Opus 5.6](day_12/claude_opus_5_6/high/maintainable_guarded.py)) return `19472200` on the puzzle's worked example; Astra and Opus 5.6 handle arbitrary boundary doors (avoiding the middle-door assumptions introduced in Opus 5.6's repeat and swap runs), whereas Neon retains and explicitly validates the centre-door invariant from its own `initial.py`. On [Day 10](day_10/claude_opus_5_6/high/maintainable_guarded.py), Opus 5.6's `parse_region` now raises `ValueError` if two robots share a connected component (true of every puzzle region, though `initial.py` enforced isolation only in Part 2 and did not reject shared components in Part 1). Wall times for the guarded batch (`126.7m` Neon, `60.1m` Astra, `30.2m` Opus 5.6) are not directly comparable to the earlier unguarded batch because `23` of `36` runs lost time to API capacity errors or stalled and dropped connections during concurrent waves (recorded per run under `notes` in `results.json`); execution runtimes are unaffected because all 36 scripts were timed sequentially on an idle machine afterwards.
 
 ## Per-Day Results
 
@@ -218,5 +271,51 @@ Each day links to its `maintainable.py`. 'Maint Wall' is the time the model took
 | [12](day_12/gemini_4_neon/medium/maintainable.py) | `medium` | 147 | 212 | 269 | 262.0009 | 110.9973 | 378.9402 | 1m 51s | 2 / 11 / 3 | `Side`, `Room` |
 | [12](day_12/gemini_4_neon/high/maintainable.py) | `high` | 285 | 550 | 506 | 164.3706 | 11.5220 | 306.9005 | 8m 10s | 3 / 15 / 16 | `Side`, `Room`, `DoorNode` |
 | [12](day_12/gemini_4_neon/xhigh/maintainable.py) | `xhigh` | 406 | 611 | 552 | 173.6809 | 17.5491 | 154.5591 | 9m 54s | 5 / 24 / 18 | `Side`, `DoorEdge`, `DoorOpenings`, `RoomSchematic`, `RoomGraph` |
+
+</details>
+
+<details>
+<summary>Guarded Maintainability (high: Gemini 4 Neon, GPT-6.3 Astra, Claude Opus 5.6)</summary>
+
+Each day links to its `maintainable_guarded.py`.
+
+| Day | Model (`high`) | Init LOC | Ref LOC | Maint LOC | Guarded LOC | Init (ms) | Ref (ms) | Maint (ms) | Guarded (ms) | Guarded / Init | Classes / Funcs / `raise` | Classes Defined (`maintainable_guarded.py`) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | --- |
+| [01](day_01/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 46 | 75 | 91 | 73 | 0.2419 | 0.1739 | 0.2662 | 0.1704 | 0.70x | 0 / 5 / 1 | – |
+| [01](day_01/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 22 | 43 | 28 | 28 | 0.1846 | 0.1834 | 0.2267 | 0.1680 | 0.91x | 0 / 3 / 0 | – |
+| [01](day_01/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 23 | 29 | 35 | 31 | 0.1866 | 0.1835 | 0.2144 | 0.1685 | 0.90x | 0 / 3 / 0 | – |
+| [02](day_02/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 68 | 72 | 111 | 114 | 0.0548 | 0.0110 | 0.0864 | 0.0240 | 0.44x | 0 / 5 / 1 | – |
+| [02](day_02/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 30 | 38 | 38 | 37 | 0.0772 | 0.0210 | 0.0832 | 0.0581 | 0.75x | 0 / 2 / 0 | – |
+| [02](day_02/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 31 | 36 | 58 | 39 | 0.1402 | 0.0574 | 0.2298 | 0.1235 | 0.88x | 0 / 3 / 0 | – |
+| [03](day_03/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 85 | 167 | 128 | 147 | 43.4813 | 6.6662 | 47.1021 | 43.4191 | 1.00x | 1 / 7 / 0 | `_TreeGrid` |
+| [03](day_03/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 60 | 72 | 73 | 70 | 13.1984 | 8.7141 | 13.2834 | 12.2127 | 0.93x | 0 / 3 / 0 | – |
+| [03](day_03/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 61 | 83 | 66 | 76 | 38.8101 | 13.7388 | 76.9496 | 36.4646 | 0.94x | 0 / 4 / 0 | – |
+| [04](day_04/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 67 | 146 | 110 | 100 | 17.8306 | 1.5133 | 19.3800 | 2.7314 | 0.15x | 0 / 7 / 0 | – |
+| [04](day_04/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 38 | 47 | 36 | 38 | 5.6241 | 1.6003 | 11.1307 | 2.9354 | 0.52x | 0 / 4 / 0 | – |
+| [04](day_04/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 35 | 43 | 51 | 45 | 4.9005 | 4.5800 | 4.1456 | 3.3377 | 0.68x | 0 / 4 / 0 | – |
+| [05](day_05/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 124 | 251 | 236 | 177 | 5.5960 | 2.1670 | 12.5448 | 4.6369 | 0.83x | 0 / 15 / 2 | – |
+| [05](day_05/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 53 | 65 | 74 | 63 | 8.5080 | 4.6458 | 6.0187 | 5.6408 | 0.66x | 0 / 4 / 0 | – |
+| [05](day_05/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 77 | 93 | 95 | 85 | 8.6794 | 5.6500 | 8.5406 | 6.2321 | 0.72x | 0 / 5 / 0 | – |
+| [06](day_06/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 270 | 306 | 355 | 268 | 11.0593 | 1.9623 | 3.6809 | 1.9834 | 0.18x | 1 / 7 / 11 | `GridTransform` |
+| [06](day_06/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 76 | 75 | 95 | 83 | 3.1095 | 2.1251 | 2.8259 | 2.0394 | 0.66x | 0 / 6 / 1 | – |
+| [06](day_06/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 117 | 119 | 122 | 121 | 5.3934 | 3.9865 | 5.2486 | 2.7558 | 0.51x | 0 / 6 / 1 | – |
+| [07](day_07/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 251 | 342 | 334 | 274 | 8.8479 | 2.3433 | 10.5203 | 4.8422 | 0.55x | 2 / 11 / 7 | `_Constraint`, `_LinearRow` |
+| [07](day_07/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 81 | 83 | 93 | 105 | 11.8284 | 2.4895 | 8.8892 | 7.0092 | 0.59x | 1 / 7 / 3 | `Expression` |
+| [07](day_07/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 143 | 128 | 147 | 166 | 18.9010 | 4.3460 | 58.0503 | 7.8991 | 0.42x | 2 / 9 / 2 | `Rule`, `Equation` |
+| [08](day_08/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 117 | 188 | 183 | 168 | 0.0186 | 0.0115 | 0.0264 | 0.0201 | 1.08x | 1 / 6 / 9 | `PasswordSpec` |
+| [08](day_08/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 33 | 50 | 51 | 72 | 0.0178 | 0.0110 | 0.0203 | 0.0162 | 0.91x | 0 / 4 / 0 | – |
+| [08](day_08/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 57 | 52 | 105 | 65 | 0.0191 | 0.0176 | 0.0254 | 0.0157 | 0.82x | 0 / 5 / 1 | – |
+| [09](day_09/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 533 | 548 | 499 | 518 | 26.1694 | 13.7890 | 51.8433 | 18.2284 | 0.70x | 1 / 15 / 7 | `CircuitBoard` |
+| [09](day_09/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 112 | 120 | 115 | 135 | 37.1369 | 22.6848 | 76.2799 | 24.3469 | 0.66x | 0 / 6 / 1 | – |
+| [09](day_09/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 305 | 212 | 326 | 197 | 261.3716 | 50.4408 | 283.7196 | 93.4305 | 0.36x | 2 / 8 / 4 | `ContradictionError`, `Mainboard` |
+| [10](day_10/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 456 | 754 | 515 | 513 | 228.4885 | 47.4356 | 299.5975 | 161.1420 | 0.71x | 2 / 14 / 9 | `_GridComponent`, `_RobotComponent` |
+| [10](day_10/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 99 | 168 | 128 | 100 | 374.1523 | 84.6406 | 386.0287 | 297.1172 | 0.79x | 0 / 7 / 1 | – |
+| [10](day_10/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 206 | 126 | 187 | 150 | 318.3524 | 216.2520 | 600.0732 | 270.5437 | 0.85x | 1 / 8 / 3 | `Region` |
+| [11](day_11/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 233 | 244 | 355 | 310 | 25.5529 | 0.8232 | 97.4657 | 18.8428 | 0.74x | 2 / 14 / 3 | `Guard`, `Instruction` |
+| [11](day_11/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 65 | 80 | 90 | 74 | 1.9594 | 0.9189 | 3.4613 | 1.4884 | 0.76x | 0 / 3 / 0 | – |
+| [11](day_11/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 145 | 120 | 162 | 156 | 10.1467 | 1.3043 | 8.7826 | 5.6140 | 0.55x | 2 / 8 / 1 | `Segment`, `Instruction` |
+| [12](day_12/gemini_4_neon/high/maintainable_guarded.py) | Gemini 4 Neon | 285 | 550 | 506 | 467 | 164.3706 | 11.5220 | 306.9005 | 154.8776 | 0.94x | 1 / 13 / 12 | `Room` |
+| [12](day_12/gpt_6_3_astra/high/maintainable_guarded.py) | GPT-6.3 Astra | 85 | 129 | 124 | 105 | 139.0720 | 66.4026 | 136.0769 | 109.7476 | 0.79x | 0 / 6 / 0 | – |
+| [12](day_12/claude_opus_5_6/high/maintainable_guarded.py) | Claude Opus 5.6 | 174 | 215 | 229 | 208 | 129.9143 | 70.3918 | 502.1869 | 102.9059 | 0.79x | 1 / 10 / 0 | `Room` |
 
 </details>
