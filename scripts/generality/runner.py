@@ -270,6 +270,8 @@ def _invoke_worker(
             input=payload,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=hard_timeout_s,
             env=_worker_env(),
             check=False,
@@ -313,7 +315,7 @@ def _single_case_failure_outcome(
             expected=case.expected,
             actual=None,
             error_type="TimeoutError",
-            error_message=f"Exceeded hard timeout of {timeout_s:g}s",
+            error_message=f"Exceeded timeout of {timeout_s:g}s (worker killed)",
             elapsed_ms=elapsed_ms,
         )
     return CaseOutcome(
@@ -458,7 +460,7 @@ def _validate_timeout_s(timeout_s: float) -> None:
 
 
 def _build_spec_cases(spec: DayAuditSpec) -> list[TestCase]:
-    """Invoke spec.build_cases() and wrap unexpected exceptions as ValueError."""
+    """Invoke spec.build_cases() and wrap unexpected errors as ValueError."""
     try:
         return spec.build_cases()
     except Exception as exc:

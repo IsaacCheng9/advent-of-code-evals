@@ -29,6 +29,7 @@ from scripts.generality.runner import (
     audit_script,
     discover_scripts,
     find_initial_consensus_disagreements,
+    format_summary_table,
     main,
     summarize_results,
     validate_day_spec,
@@ -431,6 +432,29 @@ def test_discover_days_real_package_import_path(
         importlib.invalidate_caches()
 
 
+def test_discover_days_real_package_broken_import_wrapped(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _write_py(tmp_path / "day_98.py", "import nonexistent_real_pkg_mod\n")
+    monkeypatch.setattr(days_pkg, "__file__", str(tmp_path / "__init__.py"))
+    monkeypatch.setattr(days_pkg, "__path__", [str(tmp_path)])
+    importlib.invalidate_caches()
+
+    mod_key = "scripts.generality.days.day_98"
+    try:
+        with pytest.raises(
+            ValueError,
+            match=r"Failed to import day module .*day_98\.py.*ModuleNotFoundError",
+        ):
+            discover_days()
+    finally:
+        sys.modules.pop(mod_key, None)
+        if hasattr(days_pkg, "day_98"):
+            delattr(days_pkg, "day_98")
+        importlib.invalidate_caches()
+
+
 def test_discover_days_rejects_invalid_dir_filenames_and_specs(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="Days directory does not exist"):
         discover_days(tmp_path / "missing_days_dir")
@@ -454,6 +478,20 @@ def test_discover_days_rejects_invalid_dir_filenames_and_specs(tmp_path: Path) -
     _write_py(wrong_return_dir / "day_01.py", "def get_spec(): return 'not_a_spec'\n")
     with pytest.raises(TypeError, match="expected DayAuditSpec"):
         discover_days(wrong_return_dir)
+
+    raising_spec_dir = tmp_path / "raising_spec"
+    _write_py(
+        raising_spec_dir / "day_01.py",
+        """
+        def get_spec():
+            raise RuntimeError("spec exploded")
+        """,
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"Failed to execute get_spec\(\).*RuntimeError: spec exploded",
+    ):
+        discover_days(raising_spec_dir)
 
 
 def test_cold_reload_isolation_and_dataclasses(tmp_path: Path) -> None:
@@ -864,6 +902,42 @@ def test_outer_hard_timeout_fallback_when_sigalrm_ignored(tmp_path: Path) -> Non
     assert by_id["ok_after"].status == "pass"
     assert by_id["ignored_sigalrm"].status == "timeout"
     assert by_id["ignored_sigalrm"].error_type == "TimeoutError"
+    assert (
+        by_id["ignored_sigalrm"].error_message
+        == "Exceeded timeout of 0.2s (worker killed)"
+    )
+
+
+def test_audit_script_tolerates_invalid_utf8_stderr(tmp_path: Path) -> None:
+    script = _write_py(
+        tmp_path / "initial.py",
+        """
+        import os
+        import sys
+
+
+        def part_one(text: str) -> int:
+            os.write(2, b"\\xff\\xfe")
+            if text.strip() == "crash":
+                sys.exit(1)
+            return len(text.strip())
+
+
+        def part_two(text: str) -> int:
+            return 0
+        """,
+    )
+    cases = [
+        TestCase("c_ok", "tier1", "stderr", 1, "hello", "5"),
+        TestCase("c_crash", "tier2", "stderr", 1, "crash", "5"),
+    ]
+    result = audit_script(_make_script_record(script), cases, timeout_s=2.0)
+    by_id = {o.case_id: o for o in result.outcomes}
+    assert by_id["c_ok"].status == "pass"
+    assert by_id["c_ok"].actual == "5"
+    assert by_id["c_crash"].status == "exception"
+    assert by_id["c_crash"].error_type == "SubprocessError"
+    assert "\ufffd" in (by_id["c_crash"].error_message or "")
 
 
 def test_audit_script_single_case_failure_branch(tmp_path: Path) -> None:
@@ -1278,6 +1352,35 @@ def test_find_initial_consensus_disagreements(tmp_path: Path) -> None:
         {"answer": "9", "count": 2},
         {"answer": "11", "count": 1},
     ]
+
+
+def test_format_summary_table_renders_consensus_disagreement(tmp_path: Path) -> None:
+    dummy_path = tmp_path / "initial.py"
+    results = [
+        ScriptAuditResult(
+            script=_make_script_record(
+                dummy_path, day=3, model_dir=f"model_{idx}", phase="initial"
+            ),
+            outcomes=(
+                CaseOutcome(
+                    case_id="edge_case",
+                    tier="tier2",
+                    category="edge",
+                    part=2,
+                    status="wrong_answer" if idx < 2 else "pass",
+                    expected="42",
+                    actual="0" if idx < 2 else "42",
+                    error_type=None,
+                    error_message=None,
+                    elapsed_ms=1.0,
+                ),
+            ),
+        )
+        for idx in range(3)
+    ]
+    table = format_summary_table(summarize_results(results))
+    assert "Initial consensus disagreements (1):" in table
+    assert "day 3 edge_case (part 2): 2/3 initial failed" in table
 
 
 def test_audit_day_and_cli_smoke(
