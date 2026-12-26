@@ -190,7 +190,7 @@ def _invert_instruction(
     thresh = instr.threshold
 
     if instr.cmp_op == "<":
-        # Guard-true requires x <= thresh - 1; guard-false requires x >= thresh.
+        # Guard-true needs x <= thresh - 1; guard-false needs x >= thresh.
         hi_cap = thresh - 1
         left: list[tuple[int, int]] = []
         if instr.kind == "add":
@@ -318,12 +318,12 @@ def _format_program(instructions: list[Instruction]) -> str:
 
 
 def _build_standard_seeded(seed: int, *, num_steps: int = 120) -> str:
-    """Generate a deterministic input.txt-shaped program via backward growth.
+    """Generate a deterministic program via backward interval growth.
 
     Walks backwards from {2026}, mixing unconditional shifts/reflections with
     conditional folds and gapped shifts anchored near the active interval
-    bounds so the generated program mirrors input.txt's instruction mix,
-    multi-scale constants, and non-trivial preimage structure.
+    bounds to produce varied instruction mixes, multi-scale constants, and
+    non-trivial preimage structure.
 
     Args:
         seed: Seed for random.Random.
@@ -335,13 +335,11 @@ def _build_standard_seeded(seed: int, *, num_steps: int = 120) -> str:
     rng = random.Random(seed)
     intervals: list[tuple[int, int]] = [(TARGET_ITEM, TARGET_ITEM)]
     rev_ops: list[Instruction] = []
-    max_width = 10**13
 
     for step in range(num_steps):
         lo_min = intervals[0][0]
         hi_max = intervals[-1][1]
         span = hi_max - lo_min + 1
-        allow_growth = span < max_width
         allow_fragment = step >= 35 and len(intervals) < 300
         roll = rng.random()
 
@@ -356,7 +354,7 @@ def _build_standard_seeded(seed: int, *, num_steps: int = 120) -> str:
             # Unconditional reflection around a nearby pivot.
             pivot_offset = rng.randint(-max(50, span // 2), max(50, span // 2))
             instr = Instruction(kind="sub", value=lo_min + hi_max + pivot_offset)
-        elif allow_growth and roll < 0.76:
+        elif roll < 0.76:
             # Conditional reflection near an active interval boundary.
             cmp_op: _CmpKind = rng.choice(("<", ">"))
             if allow_fragment and rng.random() < 0.30:
@@ -370,7 +368,7 @@ def _build_standard_seeded(seed: int, *, num_steps: int = 120) -> str:
                 thresh = hi_max
                 val = 2 * thresh + 1 + gap
             instr = Instruction(kind="sub", value=val, cmp_op=cmp_op, threshold=thresh)
-        elif allow_growth:
+        else:
             # Conditional shift creating adjacent or slightly gapped copies.
             cmp_op = rng.choice(("<", ">"))
             if allow_fragment and rng.random() < 0.30:
@@ -395,18 +393,6 @@ def _build_standard_seeded(seed: int, *, num_steps: int = 120) -> str:
                 instr = Instruction(
                     kind="add", value=-shift, cmp_op=">", threshold=thresh
                 )
-        else:
-            # Non-exploding conditional or unconditional tweak near the bounds.
-            cmp_op = rng.choice(("<", ">"))
-            if cmp_op == "<":
-                thresh = lo_min + rng.randint(1, max(1, span // 10))
-                delta = rng.randint(-max(10, span // 20), max(10, span // 20))
-            else:
-                thresh = hi_max - rng.randint(1, max(1, span // 10))
-                delta = rng.randint(-max(10, span // 20), max(10, span // 20))
-            instr = Instruction(
-                kind="add", value=delta, cmp_op=cmp_op, threshold=thresh
-            )
 
         candidate = _invert_instruction(intervals, instr)
         if not candidate or len(candidate) > 2000:
@@ -461,13 +447,14 @@ def _build_deep_mixed_merging_program() -> str:
     intervals: list[tuple[int, int]] = [(TARGET_ITEM, TARGET_ITEM)]
     rev_ops: list[Instruction] = []
 
-    # First apply 15 unit-step boundary folds (+1 if < Y, -1 if > Y).
+    # First apply 15 unit-step boundary folds (+1 if < lo, -1 if > hi) so each
+    # step extends the contiguous interval by 1 via seam merging (width 16).
     for step in range(15):
         lo, hi = intervals[0]
         if step % 2 == 0:
-            instr = Instruction(kind="add", value=1, cmp_op="<", threshold=lo + 1)
+            instr = Instruction(kind="add", value=1, cmp_op="<", threshold=lo)
         else:
-            instr = Instruction(kind="add", value=-1, cmp_op=">", threshold=hi - 1)
+            instr = Instruction(kind="add", value=-1, cmp_op=">", threshold=hi)
         intervals = _invert_instruction(intervals, instr)
         rev_ops.append(instr)
 
@@ -495,9 +482,10 @@ def _build_deep_mixed_merging_program() -> str:
 def _build_scaling_unmerged_blowup() -> str:
     """Build a 34-fold cascade that blows up unmerged branch splitters.
 
-    Every conditional instruction splits every active interval into two pieces
-    that coalesce back into <= 32 merged intervals, so unmerged branching
-    explores 2**34 paths while interval merging finishes in under 1 ms.
+    Every conditional instruction splits every active interval into pieces
+    that coalesce back into one merged interval, so unmerged branching
+    explores hundreds of millions of unmerged pieces while interval merging
+    finishes in under 1 ms.
     """
     intervals: list[tuple[int, int]] = [(TARGET_ITEM, TARGET_ITEM)]
     rev_ops: list[Instruction] = []
@@ -525,12 +513,13 @@ def _build_scaling_unmerged_blowup() -> str:
     return _format_program(rev_ops)
 
 
-def _build_scaling_fragment_remerge() -> str:
-    """Build a 28-step cascade that fragments into ~2000 intervals then merges.
+def _build_scaling_high_fragmentation() -> str:
+    """Build a 28-step high-fragmentation cascade reaching 32,769 intervals.
 
-    Alternates gapped reflections/shifts (which split contiguous blocks into
-    thousands of disjoint intervals) with bridging shifts/reflections that
-    coalesce adjacent intervals back together.
+    Applies 4 contiguous doublings, 11 gapped reflections (growing to 2,048
+    disjoint intervals), and 13 interleaved mid-point shifts and outer-edge
+    reflections that grow the set to 32,769 disjoint intervals with
+    single-seam merges.
     """
     intervals: list[tuple[int, int]] = [(TARGET_ITEM, TARGET_ITEM)]
     rev_ops: list[Instruction] = []
@@ -545,7 +534,7 @@ def _build_scaling_fragment_remerge() -> str:
         intervals = _invert_instruction(intervals, instr)
         rev_ops.append(instr)
 
-    # 11 gapped folds (gap 1..3), growing to ~2048 disjoint intervals.
+    # 11 gapped folds (gap 1..3), growing to 2,048 disjoint intervals.
     for step in range(11):
         lo = intervals[0][0]
         hi = intervals[-1][1]
@@ -567,20 +556,21 @@ def _build_scaling_fragment_remerge() -> str:
         intervals = _invert_instruction(intervals, instr)
         rev_ops.append(instr)
 
-    # 13 interleaved overlapping shifts and reflections re-merging fragments.
+    # 13 interleaved mid-point shifts and outer-edge reflections growing to
+    # 32,769 disjoint intervals with single-seam merges.
     for step in range(13):
         lo = intervals[0][0]
         hi = intervals[-1][1]
         if step % 3 == 0:
-            # Shift left part by +2 to bridge width-1/2 gaps.
+            # Shift left half by +2 around the midpoint.
             mid = (lo + hi) // 2
             instr = Instruction(kind="add", value=2, cmp_op="<", threshold=mid)
         elif step % 3 == 1:
-            # Shift right part by -3 to bridge remaining gaps.
+            # Shift right half by -3 around the midpoint.
             mid = (lo + hi) // 2
             instr = Instruction(kind="add", value=-3, cmp_op=">", threshold=mid)
         else:
-            # Seamless reflection on outer edge preserving all intervals.
+            # Outer-edge reflection doubling the list with one seam merge.
             instr = Instruction(kind="sub", value=2 * lo - 1, cmp_op="<", threshold=lo)
         intervals = _invert_instruction(intervals, instr)
         rev_ops.append(instr)
@@ -747,7 +737,7 @@ def build_cases() -> list[TestCase]:
         )
     )
 
-    # Mid-program elimination: downstream branches split {2026} into 4 disjoint
+    # Mid-program elimination: downstream branches split {2026} into 2 disjoint
     # values > 1000, then `acc = 2000 - acc if acc > 1000` (image <= 1000)
     # empties every interval before earlier instructions execute.
     zero_mid_chain = (
@@ -980,9 +970,10 @@ def build_cases() -> list[TestCase]:
             category="deep_interval_merging",
             text=_build_deep_mixed_merging_program(),
             description=(
-                "55-instruction mix of +/-1 boundary shifts and 32 doubling "
-                "folds in O(1) merged intervals"
+                "55-instruction mix of 15 unit-step boundary folds and 32 "
+                "doubling folds yielding 16 * 2**32 IDs in 1 merged interval"
             ),
+            expected_p2=str(16 * 2**32),
         )
     )
 
@@ -1002,50 +993,40 @@ def build_cases() -> list[TestCase]:
     )
     cases.append(
         _make_case(
-            case_id="t2_scaling_stress_fragment_remerge_p2",
+            case_id="t2_scaling_stress_high_fragmentation_p2",
             tier="tier2",
             category="scaling_stress",
             part=2,
-            text=_build_scaling_fragment_remerge(),
+            text=_build_scaling_high_fragmentation(),
             description=(
-                "28-step gapped reflection and bridging shift cascade "
-                "fragmenting into ~2000 intervals and re-merging"
+                "28-step high-fragmentation cascade growing to 32,769 "
+                "disjoint intervals with single-seam merges"
             ),
         )
     )
 
-    # 35 conditional folds strictly below 0 (unreachable from target 2026),
-    # catching naive forward whole-domain splitters while backward stays O(1).
-    irrelevant_ops: list[Instruction] = []
-    for step in range(35):
-        thresh = -100 - step * 37
-        if step % 2 == 0:
-            irrelevant_ops.append(
-                Instruction(
-                    kind="sub", value=2 * thresh - 11, cmp_op="<", threshold=thresh
-                )
-            )
-        else:
-            irrelevant_ops.append(
-                Instruction(kind="add", value=-19, cmp_op="<", threshold=thresh)
-            )
-    irrelevant_ops.extend(
-        [
-            Instruction(kind="sub", value=4053, cmp_op=">", threshold=2026),
-            Instruction(kind="add", value=5, cmp_op="<", threshold=2026),
-        ]
-    )
+    # 35 alternating fold-and-shift pairs (`acc = 0 - acc if acc < 0` followed
+    # by `acc = acc + -2**i` for i from 34 down to 0): forward whole-domain
+    # splitting doubles pieces 35 times (2**35 pieces), while backward
+    # propagation keeps only 2 intervals at every step and yields answer 2.
+    forward_split_ops: list[Instruction] = []
+    for exponent in range(34, -1, -1):
+        forward_split_ops.append(
+            Instruction(kind="sub", value=0, cmp_op="<", threshold=0)
+        )
+        forward_split_ops.append(Instruction(kind="add", value=-(2**exponent)))
     cases.append(
         _make_case(
-            case_id="t2_scaling_stress_irrelevant_folds_p2",
+            case_id="t2_scaling_stress_forward_splitting_p2",
             tier="tier2",
             category="scaling_stress",
             part=2,
-            text=_format_program(irrelevant_ops),
+            text=_format_program(forward_split_ops),
             description=(
-                "35 conditional folds strictly below 0 followed by 2 folds "
-                "near 2026 (O(1) backward vs exponential forward splitting)"
+                "35 fold-and-shift pairs (2**35 forward whole-domain pieces "
+                "vs 2 backward intervals and answer 2)"
             ),
+            expected="2",
         )
     )
 

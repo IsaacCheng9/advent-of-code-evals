@@ -395,10 +395,13 @@ def test_tier2_stress_invariants() -> None:
         assert len(intervals) <= 10
         assert sum(hi - lo + 1 for lo, hi in intervals) >= 2**32
         assert elapsed_ms < 50.0
+    assert by_id["t2_deep_merging_doubling_p2"].expected == str(2**45)
+    assert by_id["t2_deep_merging_mixed_steps_p2"].expected == str(16 * 2**32)
+    assert len(preimage_intervals(by_id["t2_deep_merging_mixed_steps_p2"].text)) == 1
 
     # 7. scaling_stress cases are Part 2 and oracle finishes in < 50 ms.
     stress_cases = [case for case in cases if case.category == "scaling_stress"]
-    assert len(stress_cases) >= 2
+    assert len(stress_cases) >= 3
     for case in stress_cases:
         assert case.part == 2
         t0 = time.perf_counter()
@@ -406,6 +409,21 @@ def test_tier2_stress_invariants() -> None:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         assert str(count) == case.expected
         assert elapsed_ms < 50.0
+
+    # High-fragmentation stress case reaches 32,769 disjoint intervals.
+    frag_case = by_id["t2_scaling_stress_high_fragmentation_p2"]
+    assert len(preimage_intervals(frag_case.text)) == 32769
+
+    # Forward-splitting stress case stays at 2 backward intervals and answer 2.
+    fwd_case = by_id["t2_scaling_stress_forward_splitting_p2"]
+    assert fwd_case.expected == "2"
+    fwd_intervals = preimage_intervals(fwd_case.text)
+    assert len(fwd_intervals) == 2
+    assert sum(hi - lo + 1 for lo, hi in fwd_intervals) == 2
+    fwd_program = parse_program(fwd_case.text)
+    for lo, hi in fwd_intervals:
+        assert lo == hi
+        assert execute_program(fwd_program, lo) == TARGET_ITEM
 
 
 def test_parse_program_structure() -> None:
