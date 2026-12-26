@@ -81,8 +81,9 @@ def char_at(seed: str, pos_0based: int) -> str:
     Since L + n*(n-1)//2 >= 2n - 1 for all n >= 1 whenever L >= 2, every step
     is strictly well-defined and the index strictly decreases to O(sqrt(pos)).
 
-    For len(seed) == 1, step 1 appends seed[0] and the alphabet contains only
-    seed[0], so any valid position resolves to seed[0].
+    For len(seed) == 1, step 1 produces a 2-character string and step 2 would
+    need 2 characters starting at the 2nd character, so only pos_0based in
+    (0, 1) is well-defined; any larger position raises ValueError.
 
     Args:
         seed: Non-empty starting string of letters.
@@ -92,7 +93,8 @@ def char_at(seed: str, pos_0based: int) -> str:
         Single character at pos_0based.
 
     Raises:
-        ValueError: If seed is empty or pos_0based is negative.
+        ValueError: If seed is empty, pos_0based is negative, or len(seed) == 1
+            with pos_0based >= 2.
     """
     if not seed:
         raise ValueError("Seed must not be empty")
@@ -100,8 +102,11 @@ def char_at(seed: str, pos_0based: int) -> str:
         raise ValueError(f"pos_0based must be non-negative, got {pos_0based}")
 
     base = len(seed)
-    if base == 1:
-        return seed[0]
+    if base == 1 and pos_0based >= 2:
+        raise ValueError(
+            f"Position {pos_0based} is undefined for a length-1 seed "
+            "(only 0-based positions 0 and 1 are valid)"
+        )
 
     pos = pos_0based
     while pos >= base:
@@ -150,8 +155,9 @@ def _deep_chain_pos(seed_len: int, hops: int, target_index: int = 0) -> int:
     """Construct a 0-based position requiring exactly hops backtracking steps.
 
     Inverts the reversal mapping greedily using offset 0 (for even indices) or
-    offset 1 (for odd indices), producing exact block-boundary positions whose
-    backtracking chain descends through hops nested reversals to target_index.
+    offset 1 (for odd indices), producing positions at or next to the start of
+    a block whose backtracking chain descends through hops nested reversals to
+    target_index.
 
     Args:
         seed_len: Length of the seed (must be at least 2).
@@ -226,6 +232,7 @@ def _append_both_parts(
     category: str,
     text: str,
     description: str,
+    p2_description: str | None = None,
 ) -> None:
     """Append matching Part 1 and Part 2 test cases for the same input."""
     _append_case(
@@ -244,7 +251,7 @@ def _append_both_parts(
         category=category,
         part=2,
         text=text,
-        description=f"{description} (Part 2).",
+        description=f"{p2_description or description} (Part 2).",
     )
 
 
@@ -310,6 +317,9 @@ def build_cases() -> list[TestCase]:
         category="start_at_one",
         text=_format_input("abcdefgh", 1, 8),
         description="Start at 1 reading the exact seed length",
+        p2_description=(
+            "Same start=1, length=8 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     _append_both_parts(
         cases,
@@ -318,6 +328,9 @@ def build_cases() -> list[TestCase]:
         category="start_at_one",
         text=_format_input("abcde", 1, 15),
         description="Start at 1 spanning past seed into multiple blocks",
+        p2_description=(
+            "Same start=1, length=15 input shifted by +10**14 into block 14_142_136"
+        ),
     )
 
     # Tier 2: start inside seed spanning across the seed-to-block-1 boundary.
@@ -328,6 +341,9 @@ def build_cases() -> list[TestCase]:
         category="seed_boundary_span",
         text=_format_input("qwertyui", 5, 10),
         description="Start inside seed spanning across seed-to-block-1 boundary",
+        p2_description=(
+            "Same start=5, length=10 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     _append_both_parts(
         cases,
@@ -336,6 +352,9 @@ def build_cases() -> list[TestCase]:
         category="seed_boundary_span",
         text=_format_input("mnopqrst", 8, 9),
         description="Start on last seed char spanning into blocks 1 through 4",
+        p2_description=(
+            "Same start=8, length=9 input shifted by +10**14 into block 14_142_136"
+        ),
     )
 
     # Tier 2: spanning multiple appended block boundaries (k -> k+1).
@@ -348,6 +367,9 @@ def build_cases() -> list[TestCase]:
         category="block_boundary_span",
         text=_format_input("abcdefgh", 18, 20),
         description="Spans block boundaries 4->5, 5->6, 6->7, and 7->8",
+        p2_description=(
+            "Same start=18, length=20 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     # Block 100 ends at 8 + 100*101//2 = 5058.
     _append_both_parts(
@@ -357,9 +379,12 @@ def build_cases() -> list[TestCase]:
         category="block_boundary_span",
         text=_format_input("hxkqvzpm", 5055, 12),
         description="Straddles exact k=100 to k=101 triangular boundary",
+        p2_description=(
+            "Same start=5055, length=12 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     # Part 2 exact triangular boundary: for L=8, k=14_142_136 has
-    # T(k) = 100_000_005_320_196, so 1-based end of block k is L + T(k).
+    # T(k) = 100_000_012_392_316, so 1-based end of block k is L + T(k).
     k_p2 = 14_142_136
     p2_boundary_start = 8 + _triangular(k_p2) - PART_TWO_OFFSET - 4
     _append_case(
@@ -399,6 +424,9 @@ def build_cases() -> list[TestCase]:
         category="single_char_boundary",
         text=_format_input("abcdef", 6, 1),
         description="Single-char extraction at exact last seed character",
+        p2_description=(
+            "Same single-char start=6 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     # Exact first char (offset=0) of block 50 for seed len 6: 6 + T(49) + 1.
     _append_both_parts(
@@ -408,6 +436,9 @@ def build_cases() -> list[TestCase]:
         category="single_char_boundary",
         text=_format_input("abcdef", 6 + _triangular(49) + 1, 1),
         description="Single-char extraction at exact first char of block 50",
+        p2_description=(
+            "Same single-char start=1232 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     # Exact last char (offset=49) of block 50 for seed len 6: 6 + T(50).
     _append_both_parts(
@@ -417,6 +448,9 @@ def build_cases() -> list[TestCase]:
         category="single_char_boundary",
         text=_format_input("abcdef", 6 + _triangular(50), 1),
         description="Single-char extraction at exact last char of block 50",
+        p2_description=(
+            "Same single-char start=1281 input shifted by +10**14 into block 14_142_136"
+        ),
     )
     # Part 2 single-char exact offset=0 and offset=k-1 at k=14_142_136/137.
     _append_case(
@@ -500,6 +534,10 @@ def build_cases() -> list[TestCase]:
         category="extreme_seed_length",
         text=_format_input(LOWERCASE_ALPHABET[::-1], 20, 30),
         description="Length-26 reversed-alphabet seed spanning seed boundary",
+        p2_description=(
+            "Same length-26 reversed-alphabet start=20, length=30 input "
+            "shifted by +10**14 into block 14_142_136"
+        ),
     )
 
     # Tier 2: huge Password start past 2**53 and 2**64.
@@ -554,10 +592,10 @@ def build_cases() -> list[TestCase]:
         description="Huge start 10**30 + 12345 (arbitrary-precision stress)",
     )
 
-    # Tier 2: deep nested reversal chains hitting exact block boundaries on
-    # every hop.
+    # Tier 2: deep nested reversal chains hitting positions at or next to the
+    # start of a block on every hop.
     # For seed len 2: 9 hops -> 0-based 93530 (moderate start, fits simulation
-    # too); 11 hops -> 0-based 149_469_421_291_500_003 (past 2**53).
+    # too); 11 hops -> 0-based 149_469_421_231_123_503 (past 2**53).
     chain_len2_9 = _deep_chain_pos(2, 9, target_index=0) + 1
     _append_case(
         cases,
@@ -587,7 +625,7 @@ def build_cases() -> list[TestCase]:
         text=_format_input("ab", chain_len2_11 - PART_TWO_OFFSET - 1, 5),
         description="11-hop nested reversal chain on length-2 seed (Part 2).",
     )
-    # For seed len 8: 7 hops -> 0-based 250_538_102_028_555 (~2.5e14).
+    # For seed len 8: 7 hops -> 0-based 250_538_102_163_555 (~2.5e14).
     chain_len8_7 = _deep_chain_pos(8, 7, target_index=0) + 1
     _append_case(
         cases,

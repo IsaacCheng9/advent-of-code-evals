@@ -31,6 +31,10 @@ def _brute_force_extend(seed: str, target_len: int) -> str:
     chars = list(seed)
     step = 1
     while len(chars) < target_len:
+        if 2 * step - 1 > len(chars):
+            raise ValueError(
+                f"Step {step} requires length {2 * step - 1}, got {len(chars)}"
+            )
         chars.extend(reversed(chars[step - 1 : 2 * step - 1]))
         step += 1
     return "".join(chars)
@@ -124,7 +128,6 @@ def test_build_cases_covers_worked_examples_and_categories() -> None:
 @pytest.mark.parametrize(
     "seed",
     [
-        "a",
         "ab",
         "abcde",
         "swbchgpd",
@@ -135,6 +138,21 @@ def test_oracle_matches_brute_force_every_position_to_5000(seed: str) -> None:
     extended = _brute_force_extend(seed, 5000)
     reconstructed = "".join(char_at(seed, pos) for pos in range(5000))
     assert reconstructed == extended[:5000]
+
+
+def test_length_one_seed_bounds() -> None:
+    """Verify length-1 seeds succeed on 0-based indices 0..1 and reject >= 2."""
+    assert char_at("a", 0) == "a"
+    assert char_at("a", 1) == "a"
+    assert _brute_force_extend("a", 2) == "aa"
+    with pytest.raises(ValueError):
+        char_at("a", 2)
+    with pytest.raises(ValueError):
+        _brute_force_extend("a", 3)
+    with pytest.raises(ValueError):
+        oracle_part_one("Seed: a\nPassword start: 3\nPassword length: 1\n")
+    with pytest.raises(ValueError):
+        oracle_part_two("Seed: a\nPassword start: 1\nPassword length: 1\n")
 
 
 @pytest.mark.parametrize(
