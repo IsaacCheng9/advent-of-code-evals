@@ -78,7 +78,7 @@ def test_discover_days_loads_day_03() -> None:
 
 
 def test_validate_day_spec_passes() -> None:
-    """Verify validate_day_spec() on Day 3 cases and real input ground truth."""
+    """Verify validate_day_spec() on Day 3 cases and the real input."""
     spec = get_spec()
     cases = validate_day_spec(spec, REPO_ROOT)
     assert len(cases) > 0
@@ -146,6 +146,64 @@ def test_build_cases_deterministic_and_complete() -> None:
     assert _grid_dimensions(by_id["t2_tiny_1x1_tree_p1"].text) == (1, 1)
     assert _grid_dimensions(by_id["t2_tiny_2x2_full_p1"].text) == (2, 2)
     assert by_id["t2_trailing_blank_lines_p1"].text.endswith("\n\n")
+
+    # Verify planted corners are trees in over-256 and edge-touching grids.
+    for case_id, planted_corners in (
+        (
+            "t2_wide_20x300_p1",
+            (
+                (3, 270),
+                (3, 278),
+                (11, 270),
+                (11, 278),
+                (2, 285),
+                (5, 290),
+                (10, 287),
+                (7, 282),
+            ),
+        ),
+        (
+            "t2_tall_300x20_p1",
+            (
+                (270, 3),
+                (270, 11),
+                (278, 3),
+                (278, 11),
+                (282, 5),
+                (285, 10),
+                (290, 7),
+                (287, 2),
+            ),
+        ),
+        (
+            "t2_edge_touching_rotated_p1",
+            (
+                (0, 0),
+                (0, 10),
+                (10, 10),
+                (10, 0),
+                (0, 1),
+                (1, 10),
+                (10, 9),
+                (9, 0),
+                (0, 3),
+                (3, 10),
+                (10, 7),
+                (7, 0),
+                (0, 5),
+                (5, 10),
+                (10, 5),
+                (5, 0),
+                (0, 7),
+                (7, 10),
+                (10, 3),
+                (3, 0),
+            ),
+        ),
+    ):
+        grid_rows = [line for line in by_id[case_id].text.splitlines() if line]
+        for row_idx, col_idx in planted_corners:
+            assert grid_rows[row_idx][col_idx] == "#"
 
 
 def test_oracle_matches_brute_force_combinations() -> None:

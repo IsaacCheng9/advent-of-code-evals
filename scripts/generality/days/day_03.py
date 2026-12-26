@@ -674,6 +674,8 @@ def build_cases() -> list[TestCase]:
             category="edge_touching_rotated",
             text=_build_edge_touching_rotated_grid(),
             description="11x11 grid with rotated squares touching all four edges",
+            expected_p1="1",
+            expected_p2="5",
         )
     )
 
