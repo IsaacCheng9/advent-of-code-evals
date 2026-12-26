@@ -396,9 +396,10 @@ def _build_graph(
 ]:
     """Build adjacency and initial edge-ban masks from a parsed grid.
 
-    Validates that there are at least 4 trace tiles and that every intact clue
-    is locally compatible with board boundaries, obstructions, and adjacent
-    intact clues.
+    Validates the minimum trace count (at least 4) and that every intact clue
+    stays within board boundaries and obstructions. Encodes intact-clue
+    non-edges into init_ban so _propagate detects adjacent-clue
+    contradictions.
 
     Args:
         lines: Validated grid rows.
@@ -409,8 +410,8 @@ def _build_graph(
         Tuple of (is_obs, nbrs, total_trace, init_req, init_ban).
 
     Raises:
-        ValueError: If fewer than 4 trace tiles exist or initial clues
-            contradict boundaries, obstructions, or adjacent clues.
+        ValueError: If fewer than 4 trace tiles exist or an intact clue
+            connects into a board boundary or obstruction.
     """
     cell_count = height * width
     is_obs = [lines[idx // width][idx % width] == "#" for idx in range(cell_count)]
@@ -706,7 +707,7 @@ def _score_known(
 def propagate_part_two(
     text: str,
 ) -> tuple[list[int], list[bool], int, int, int]:
-    """Run Part 2 local propagation + premature-subloop avoidance without search.
+    """Run Part 2 propagation and subloop avoidance without search.
 
     Args:
         text: Raw mainboard sketch.
@@ -1151,7 +1152,7 @@ def build_cases() -> list[TestCase]:
         )
     )
 
-    # Tier 2: High obstruction density forming winding single-cell corridors.
+    # Tier 2: High obstruction density with corridors and open pockets.
     for case_prefix, label, text in (
         ("t2_corridors_10x10", "10x10", _CORRIDORS_10X10),
         ("t2_corridors_8x14", "8x14", _CORRIDORS_8X14),

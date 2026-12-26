@@ -225,7 +225,7 @@ def test_build_cases_deterministic_and_complete() -> None:
 
 
 def test_every_generated_board_has_unique_single_loop_and_matches_ac3() -> None:
-    """Verify every unique board has exactly 1 Part 2 loop and AC-3 P1 match."""
+    """Verify every board has 1 Part 2 loop and matches AC-3 on Part 1."""
     cases = build_cases()
     seen_texts: set[str] = set()
     for case in cases:
@@ -242,7 +242,7 @@ def test_every_generated_board_has_unique_single_loop_and_matches_ac3() -> None:
 
 
 def test_backtracking_required_p2_cases_stall_propagation_and_subloop() -> None:
-    """Verify every backtracking_required_p2 case stalls propagation+subloop."""
+    """Verify backtracking_required_p2 cases stall propagation+subloop."""
     bt_cases = [
         case for case in build_cases() if case.category == "backtracking_required_p2"
     ]
@@ -374,7 +374,7 @@ def test_position_factor_formula_explicit() -> None:
     assert oracle_part_one(board) == expected
     assert oracle_part_two(board) == expected
 
-    # Verify the problem.txt 26x3 bottom-right J example (factor 2026 -> 26338).
+    # Verify problem.txt 26x3 bottom-right J example (factor 2026 -> 26338).
     rows = ["F-7"] + ["|#|"] * 24 + ["L-J"]
     tall_board = "\n".join(rows) + "\n"
     bottom_right_term = 13 * (1 + 25 + 2000)
@@ -402,8 +402,12 @@ def test_position_factor_formula_explicit() -> None:
         "..\n#.\n",
         # Clue pointing out of bounds.
         "J-7\n|#|\nL-J\n",
-        # Adjacent clues disagree on shared edge.
+        # Clue pointing into boundary and obstruction.
         "F|7\n|#|\nL-J\n",
+        # In-bounds adjacent clues disagree on shared edge.
+        "....\n.F|.\n....\n",
+        # Four trace tiles with degree-1 endpoints (propagation dead end).
+        "....\n",
     ],
 )
 def test_oracles_reject_malformed_and_contradictory_grids(
@@ -414,6 +418,18 @@ def test_oracles_reject_malformed_and_contradictory_grids(
         oracle_part_one(bad_grid)
     with pytest.raises(ValueError):
         oracle_part_two(bad_grid)
+
+
+def test_propagation_contradiction_and_invalid_limit_errors() -> None:
+    """Verify _propagate contradiction paths and limit < 1 validation."""
+    with pytest.raises(ValueError, match="local degree-2 constraints"):
+        oracle_part_one("....\n.F|.\n....\n")
+    with pytest.raises(ValueError, match="local degree-2 constraints"):
+        oracle_part_one("....\n")
+    with pytest.raises(ValueError, match="no valid single-loop"):
+        propagate_part_two("....\n")
+    with pytest.raises(ValueError, match="Solution limit must be >= 1"):
+        solve_part_two_solutions(_EX_3X3, limit=0)
 
 
 def test_oracle_part_two_rejects_unsolvable_and_ambiguous_boards() -> None:
