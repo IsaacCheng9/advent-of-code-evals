@@ -527,7 +527,7 @@ def build_cases() -> list[TestCase]:
         )
     )
 
-    # Tier 2: Part 2 whitespace splitting (blank lines and extra spaces).
+    # Tier 2: Part 2 newline and blank-line splitting.
     ws_base = _make_damaged_periodic(
         rng, total_len=240, base_period=23, wildcard_prob=0.55
     )
@@ -547,27 +547,6 @@ def build_cases() -> list[TestCase]:
             "whitespace_splitting",
             blank_lines_doc,
             "Part 2 barcode with leading, trailing, and interior blank lines.",
-        )
-    )
-
-    spaced_lines: list[str] = ["   "]
-    for idx, chunk in enumerate(ws_chunks):
-        if len(chunk) >= 4:
-            split_at = len(chunk) // 2
-            line = f"  {chunk[:split_at]}   {chunk[split_at:]}  "
-        else:
-            line = f" {chunk} "
-        spaced_lines.append(line)
-        if idx % 4 == 1:
-            spaced_lines.append("")
-    spaced_doc = "\n".join(spaced_lines) + "\n"
-    cases.append(
-        _make_part2_case(
-            "t2_p2_extra_spaces",
-            "tier2",
-            "whitespace_splitting",
-            spaced_doc,
-            "Part 2 barcode with extra spaces and blank lines splitting chunks mid-period.",
         )
     )
 

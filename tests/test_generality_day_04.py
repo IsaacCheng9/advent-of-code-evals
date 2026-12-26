@@ -196,10 +196,14 @@ def test_tier2_stress_case_invariants() -> None:
         elif case.category == "all_six_colors":
             assert set(COLORS) <= set(joined)
 
-    # Whitespace splitting cases must include blank lines and extra spaces.
+    # Newline-splitting cases must include blank lines.
     ws_cases = [c for c in cases if c.category == "whitespace_splitting"]
     assert any("\n\n" in c.text for c in ws_cases)
-    assert any(" " in c.text for c in ws_cases)
+
+    # Every generated test case must use only the spec alphabet and newlines.
+    allowed_chars = {"r", "o", "y", "g", "b", "v", "?", "\n"}
+    for case in cases:
+        assert set(case.text) <= allowed_chars, case.case_id
 
 
 def test_oracle_matches_bruteforce_template_verifier() -> None:
