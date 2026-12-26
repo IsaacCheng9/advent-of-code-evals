@@ -255,6 +255,14 @@ def _mint_names(prefix: str, count: int) -> list[str]:
     return names
 
 
+def _parity_offset(rng: random.Random, bound: int, want_parity: int) -> int:
+    """Return a random integer in [-bound, bound] with the requested parity."""
+    val = rng.randint(-bound, bound)
+    if val % 2 != want_parity:
+        val = val + 1 if val < bound else val - 1
+    return val
+
+
 def _build_acyclic_dag(
     target: str,
     prefix: str,
@@ -265,10 +273,14 @@ def _build_acyclic_dag(
     coord_max: int = 19500,
     offset_bound: int = 350,
 ) -> tuple[list[str], dict[str, _Point]]:
-    """Build a uniquely solvable acyclic DAG rooted at integer anchors.
+    """Build a uniquely solvable multi-layer acyclic DAG feeding target.
 
     Every node in the DAG has exactly one rule with itself on the LHS, matching
-    the SHOVEL component structure in 2026/day_07/input.txt.
+    the SHOVEL component structure in 2026/day_07/input.txt. Unconsumed
+    frontier nodes are advanced in FIFO order through ``from`` offsets,
+    DAG-sharing ``between`` midpoints, and frontier-merging ``between``
+    midpoints so ``target`` transitively depends on all ``size - 1`` other
+    nodes at substantial depth.
 
     Args:
         target: Name of the final DAG node to solve for.
@@ -277,14 +289,14 @@ def _build_acyclic_dag(
         rng: Seeded random generator.
         coord_min: Minimum anchor coordinate.
         coord_max: Maximum anchor coordinate.
-        offset_bound: Maximum absolute offset magnitude.
+        offset_bound: Maximum absolute offset magnitude (must be >= 1).
 
     Returns:
         Tuple of ``(rules, coords)`` where ``coords`` maps every variable to
         its exact planted Fraction coordinate pair.
     """
     node_names = _mint_names(prefix, size - 1) + [target]
-    anchor_count = max(3, size // 3)
+    anchor_count = max(2, min(size // 5, 20, (size + 2) // 3))
     coords: dict[str, _Point] = {}
     rules: list[str] = []
 
@@ -296,33 +308,86 @@ def _build_acyclic_dag(
         coords[name] = pt
         rules.append(_fmt_at(name, pt))
 
+    def parity(node: str) -> tuple[int, int]:
+        px, py = coords[node]
+        return (px.numerator % 2, py.numerator % 2)
+
+    def find_frontier_pair(nodes: list[str]) -> tuple[int, int] | None:
+        seen: dict[tuple[int, int], int] = {}
+        for i, node in enumerate(nodes):
+            key = parity(node)
+            if key in seen:
+                return (seen[key], i)
+            seen[key] = i
+        return None
+
+    frontier = list(node_names[:anchor_count])
+    consumed: list[str] = []
+
     for idx in range(anchor_count, size):
         name = node_names[idx]
-        known = node_names[:idx]
-        if idx == size - 1 or rng.random() < 0.5:
-            # Choose two distinct predecessors with matching parity so midpoint
-            # stays an integer, mirroring the SHOVEL DAG in input.txt.
-            left = rng.choice(known)
+        rem = size - idx
+        f_len = len(frontier)
+
+        if rem == 1:
+            # Final target merges the last two same-parity frontier roots.
+            left, right = frontier.pop(0), frontier.pop(0)
             lx, ly = coords[left]
-            same_parity = [
-                cand
-                for cand in known
-                if cand != left
-                and (coords[cand][0] - lx).numerator % 2 == 0
-                and (coords[cand][1] - ly).numerator % 2 == 0
-            ]
-            if same_parity:
-                right = rng.choice(same_parity)
-                rx, ry = coords[right]
-                coords[name] = ((lx + rx) / 2, (ly + ry) / 2)
-                rules.append(_fmt_between(name, left, right))
-                continue
-        base = rng.choice(known)
-        bx, by = coords[base]
-        dx = rng.randint(-offset_bound, offset_bound)
-        dy = rng.randint(-offset_bound, offset_bound)
-        coords[name] = (bx + dx, by + dy)
-        rules.append(_fmt_offset(name, base, coords[name], coords[base]))
+            rx, ry = coords[right]
+            coords[name] = ((lx + rx) / 2, (ly + ry) / 2)
+            rules.append(_fmt_between(name, left, right))
+            consumed.extend((left, right))
+            frontier.append(name)
+            continue
+
+        pair = find_frontier_pair(frontier)
+        must_align = (f_len == 2 and rem == 2) or (
+            pair is None and rem <= 2 * f_len - 2
+        )
+        if must_align:
+            left = frontier.pop(0)
+            partner = frontier[0]
+            lx, ly = coords[left]
+            px, py = coords[partner]
+            dx = _parity_offset(rng, offset_bound, (px - lx).numerator % 2)
+            dy = _parity_offset(rng, offset_bound, (py - ly).numerator % 2)
+            coords[name] = (lx + dx, ly + dy)
+            rules.append(_fmt_offset(name, left, coords[name], coords[left]))
+            consumed.append(left)
+            frontier.append(name)
+            continue
+
+        merge_prob = (f_len - 2) / max(1, rem - 1)
+        must_merge = f_len > 2 and rem <= 2 * f_len - 2
+        if f_len > 2 and pair is not None and (must_merge or rng.random() < merge_prob):
+            i, j = pair
+            right = frontier.pop(j)
+            left = frontier.pop(i)
+            lx, ly = coords[left]
+            rx, ry = coords[right]
+            coords[name] = ((lx + rx) / 2, (ly + ry) / 2)
+            rules.append(_fmt_between(name, left, right))
+            consumed.extend((left, right))
+            frontier.append(name)
+            continue
+
+        # Advance the oldest frontier node via DAG-sharing midpoint or offset.
+        left = frontier.pop(0)
+        lx, ly = coords[left]
+        left_parity = parity(left)
+        shared_cands = [cand for cand in consumed if parity(cand) == left_parity]
+        if shared_cands and rng.random() < 0.45:
+            partner = rng.choice(shared_cands)
+            rx, ry = coords[partner]
+            coords[name] = ((lx + rx) / 2, (ly + ry) / 2)
+            rules.append(_fmt_between(name, left, partner))
+        else:
+            dx = rng.randint(-offset_bound, offset_bound)
+            dy = rng.randint(-offset_bound, offset_bound)
+            coords[name] = (lx + dx, ly + dy)
+            rules.append(_fmt_offset(name, left, coords[name], coords[left]))
+        consumed.append(left)
+        frontier.append(name)
 
     return rules, coords
 
@@ -381,8 +446,8 @@ def _build_coupled_component(
         curr = cycle_vars[idx]
         nxt = cycle_vars[(idx + 1) % cycle_len]
         if idx == cycle_len - 1:
-            # Flip LHS to cycle_vars[0] so cycle_vars[-1] has 0 LHS rules
-            # while target has 2 LHS rules (matching input.txt's X shape).
+            # Flip LHS to cycle_vars[0] so the component mixes zero-LHS and
+            # multi-LHS variables like input.txt's X component.
             rules.append(_fmt_offset(nxt, curr, coords[nxt], coords[curr]))
         else:
             # Midpoint rule: curr is between nxt and src => src = 2*curr - nxt.
@@ -504,22 +569,16 @@ def _build_half_int_acyclic_system() -> tuple[str, dict[str, _Point]]:
     both SHOVEL and X while exact Fraction arithmetic yields exact integers.
     """
     coords: dict[str, _Point] = {
-        # Part 1: quarter-integer intermediates resolving to integer SHOVEL.
-        "HA": _int_point(101, 201),
-        "HB": _int_point(102, 204),
-        "HM": (Fraction(203, 2), Fraction(405, 2)),
-        "HC": _int_point(104, 205),
-        "HD": _int_point(105, 206),
-        "HN": (Fraction(209, 2), Fraction(411, 2)),
-        "HQ": (Fraction(412, 4), Fraction(816, 4)),  # (103, 204)
+        # Part 1: half- and quarter-integer intermediates leading to SHOVEL.
         "HE": _int_point(107, 207),
         "HF": _int_point(108, 210),
         "HP": (Fraction(215, 2), Fraction(417, 2)),
-        "HG": _int_point(109, 211),
-        "HR": (Fraction(433, 4), Fraction(839, 4)),  # quarter-integers
-        "HS": (Fraction(435, 4), Fraction(841, 4)),  # quarter-integers
+        "HG": _int_point(111, 211),
+        "HI": _int_point(110, 212),
+        "HR": (Fraction(437, 4), Fraction(839, 4)),
+        "HS": (Fraction(435, 4), Fraction(841, 4)),
         "SHOVEL": _int_point(109, 210),
-        # Part 2: quarter-integer intermediates leading to exact integer X.
+        # Part 2: half- and quarter-integer intermediates leading to X.
         "XA": _int_point(501, 803),
         "XB": _int_point(502, 804),
         "XM": (Fraction(1003, 2), Fraction(1607, 2)),
@@ -528,25 +587,19 @@ def _build_half_int_acyclic_system() -> tuple[str, dict[str, _Point]]:
         "XD": _int_point(503, 805),
         "XE": _int_point(504, 808),
         "XN": (Fraction(1007, 2), Fraction(1613, 2)),
-        "XF": _int_point(504, 807),
-        "XR": (Fraction(2015, 4), Fraction(3227, 4)),
+        "XF": _int_point(506, 807),
+        "XR": (Fraction(2019, 4), Fraction(3227, 4)),
         "X": _int_point(504, 806),
     }
-    # Verify exact quarter-integer offsets/midpoints cleanly.
     rules = [
-        _fmt_at("HA", coords["HA"]),
-        _fmt_at("HB", coords["HB"]),
-        _fmt_between("HM", "HA", "HB"),
-        _fmt_at("HC", coords["HC"]),
-        _fmt_at("HD", coords["HD"]),
-        _fmt_between("HN", "HC", "HD"),
-        _fmt_between("HQ", "HM", "HN"),
         _fmt_at("HE", coords["HE"]),
         _fmt_at("HF", coords["HF"]),
         _fmt_between("HP", "HE", "HF"),
         _fmt_at("HG", coords["HG"]),
         _fmt_between("HR", "HP", "HG"),
-        # HS = HR + (1/2, 1/2)? Use midpoint of HP and (110, 212) instead.
+        _fmt_at("HI", coords["HI"]),
+        _fmt_between("HS", "HP", "HI"),
+        _fmt_between("SHOVEL", "HR", "HS"),
         _fmt_at("XA", coords["XA"]),
         _fmt_at("XB", coords["XB"]),
         _fmt_between("XM", "XA", "XB"),
@@ -559,31 +612,6 @@ def _build_half_int_acyclic_system() -> tuple[str, dict[str, _Point]]:
         _fmt_between("XR", "XN", "XF"),
         _fmt_between("X", "XQ", "XR"),
     ]
-    # Add HI so HS is the exact midpoint of HP=(215/2, 417/2) and
-    # HI=(110, 212), giving HS=(435/4, 841/4). Set HG=(111, 211) so
-    # HR=(437/4, 839/4), making midpoint(HR, HS) = (109, 210) exact.
-    coords["HG"] = _int_point(111, 211)
-    coords["HI"] = _int_point(110, 212)
-    coords["HR"] = (Fraction(437, 4), Fraction(839, 4))
-    coords["HS"] = (Fraction(435, 4), Fraction(841, 4))
-    # Replace HG anchor with updated (111, 211) and add HI, HS, SHOVEL rules.
-    rules = [r for r in rules if not r.startswith("HG is at")]
-    rules.extend(
-        [
-            _fmt_at("HG", coords["HG"]),
-            _fmt_at("HI", coords["HI"]),
-            _fmt_between("HS", "HP", "HI"),
-            _fmt_between("SHOVEL", "HR", "HS"),
-        ]
-    )
-    # Check X: (2013 + 2015)/8 = 4028/8 = 503.5! Adjust XF to (506, 807):
-    # XR = (1007/2 + 506)/2 = 2019/4 -> (2013 + 2019)/8 = 4032/8 = 504!
-    # Y: (1613/2 + 807)/2 = 3227/4 -> (3221 + 3227)/8 = 6448/8 = 806!
-    coords["XF"] = _int_point(506, 807)
-    coords["XR"] = (Fraction(2019, 4), Fraction(3227, 4))
-    rules = [r for r in rules if not r.startswith("XF is at")]
-    rules.append(_fmt_at("XF", coords["XF"]))
-
     rng = random.Random(20260711)
     return _finalize_rules(rules, rng), coords
 
@@ -597,7 +625,7 @@ def _build_rational_thirds_coupled_system() -> tuple[str, dict[str, _Point]]:
     """
     coords: dict[str, _Point] = {
         # SHOVEL cycle with denominator 3:
-        # 2*SUA - SUB = SA0, 2*SUB - SUC = SA1, SUA - SUC = (-1, -1).
+        # 2*SUA - SUB = SA, 2*SUB - SUC = SB, SUA - SUC = (-1, -1).
         "SA": _int_point(100, 201),
         "SB": _int_point(100, 199),
         "SUA": (Fraction(301, 3), Fraction(602, 3)),
@@ -744,7 +772,7 @@ def _build_redundant_system() -> tuple[str, dict[str, _Point]]:
     rules.append(x_rules[0])
     rules.append(x_rules[-1])
 
-    # Reversed-endpoint duplicate midpoints and reversed offsets.
+    # Add offsets in both directions for each component.
     s_nodes = sorted(shovel_coords)
     x_nodes = sorted(x_coords)
     rules.append(
@@ -756,12 +784,13 @@ def _build_redundant_system() -> tuple[str, dict[str, _Point]]:
     rules.append(_fmt_offset("X", x_nodes[0], coords["X"], coords[x_nodes[0]]))
     rules.append(_fmt_offset(x_nodes[0], "X", coords[x_nodes[0]], coords["X"]))
 
-    # Reversed-operand between duplicates for any between rules present.
-    for rule in list(shovel_rules) + list(x_rules):
-        if match := _BETWEEN_RE.fullmatch(rule):
-            mid, left, right = match.groups()
-            rules.append(_fmt_between(mid, right, left))
-            break
+    # Add one swapped-endpoint midpoint duplicate per component.
+    for component_rules in (shovel_rules, x_rules):
+        for rule in component_rules:
+            if match := _BETWEEN_RE.fullmatch(rule):
+                mid, left, right = match.groups()
+                rules.append(_fmt_between(mid, right, left))
+                break
 
     # Shuffle base rules, then append a consistent reverse-offset on an anchor
     # after its 'is at' line so last-write-wins LHS dicts lose the anchor.

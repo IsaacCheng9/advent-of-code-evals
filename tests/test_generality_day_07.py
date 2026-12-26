@@ -257,6 +257,70 @@ def test_all_generated_systems_match_planted_witness() -> None:
         assert entry.case.expected == f"{tx.numerator},{ty.numerator}"
 
 
+def _measure_target_dependency_dag(
+    text: str,
+    target: str,
+) -> tuple[int, int, set[str]]:
+    """Measure ancestor count, max depth, and rule kinds feeding ``target``.
+
+    Args:
+        text: Raw Day 7 puzzle input text with unique LHS rules.
+        target: Target location name to walk backwards from.
+
+    Returns:
+        Tuple of ``(ancestor_count, max_depth, reachable_rule_kinds)``.
+    """
+    rules = _parse_strict_rules(text)
+    deps: dict[str, tuple[str, ...]] = {}
+    kinds: dict[str, str] = {}
+    for rule in rules:
+        lhs = rule[1]
+        assert lhs not in deps, lhs
+        kinds[lhs] = rule[0]
+        if rule[0] == "at":
+            deps[lhs] = ()
+        elif rule[0] == "offset":
+            deps[lhs] = (rule[4],)
+        else:
+            deps[lhs] = (rule[2], rule[3])
+
+    depths: dict[str, int] = {}
+    visiting: set[str] = set()
+
+    def walk(node: str) -> int:
+        if node in depths:
+            return depths[node]
+        assert node not in visiting, node
+        visiting.add(node)
+        parents = deps[node]
+        depth = 0 if not parents else 1 + max(walk(parent) for parent in parents)
+        visiting.remove(node)
+        depths[node] = depth
+        return depth
+
+    target_depth = walk(target)
+    ancestors = set(depths) - {target}
+    reachable_kinds = {kinds[node] for node in depths}
+    return len(ancestors), target_depth, reachable_kinds
+
+
+def test_acyclic_dag_cases_have_deep_full_dependency_graphs() -> None:
+    """Tier 1 DAG cases feed SHOVEL from all main variables at depth."""
+    by_id = {case.case_id: case for case in build_cases()}
+
+    for case_id, expected_main_size, min_depth in (
+        ("t1_dag_p1_s1", 45, 6),
+        ("t1_dag_p1_s2", 140, 8),
+    ):
+        ancestors, shovel_depth, reachable_kinds = _measure_target_dependency_dag(
+            by_id[case_id].text,
+            "SHOVEL",
+        )
+        assert ancestors == expected_main_size - 1, case_id
+        assert shovel_depth >= min_depth, case_id
+        assert {"at", "offset", "between"} <= reachable_kinds, case_id
+
+
 def test_coupled_cases_genuinely_stall_iterative_substitution() -> None:
     """Coupled cases stall both LHS-only and bidirectional substitution."""
     by_id = {case.case_id: case for case in build_cases()}
@@ -357,6 +421,9 @@ def test_oracle_rejects_invalid_and_unsolvable_inputs() -> None:
 
     with pytest.raises(ValueError, match="Inconsistent"):
         oracle_part_one("SHOVEL is at 1,2\nSHOVEL is at 3,4\n")
+
+    with pytest.raises(ValueError, match="Inconsistent"):
+        oracle_part_one("SHOVEL is at 1,2\nSHOVEL is at 1,4\n")
 
     with pytest.raises(ValueError, match="not uniquely determined"):
         oracle_part_one("A is at 1,2\n")
