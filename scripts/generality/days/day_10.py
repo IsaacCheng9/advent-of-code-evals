@@ -58,11 +58,9 @@ _EX_FULL = f"{_EX_REGION_1}\n{_EX_REGION_2}\n{_EX_REGION_3}"
 # Region A: R1 at (1,3), R2 at (3,2), S1 at (3,1), S2 at (1,10).
 #   Nearest-shelter sum: 4 + 1 = 5; greedy scan order (R1->S1, R2->S2):
 #   4 + 10 = 14; optimal (R1->S2, R2->S1): 7 + 1 = 8.
-# Region B: R1 at (1,4), R2 at (3,3), S1 at (3,1), S2 at (1,9).
-#   Nearest-shelter sum: 5 + 2 = 7; greedy scan order: 5 + 9 = 14;
-#   optimal (R1->S2, R2->S1): 5 + 2 = 7? Let's make R1 closer to S1 than S2:
-#   R1 at (1,3) -> S1 at (3,1) is 4, S2 at (1,9) is 6; R2 at (3,2) -> S1 is 1,
-#   S2 is 9. Nearest sum = 5, greedy = 13, optimal = 6 + 1 = 7.
+# Region B: R1 at (1,3), R2 at (3,2), S1 at (3,1), S2 at (1,9).
+#   Nearest-shelter sum: 4 + 1 = 5; greedy scan order (R1->S1, R2->S2):
+#   4 + 9 = 13; optimal (R1->S2, R2->S1): 6 + 1 = 7.
 _T2_SHARED_MATCHING_2R2S = """\
 #############
 #..@......S.#
@@ -78,7 +76,7 @@ _T2_SHARED_MATCHING_2R2S = """\
 """
 
 # 2 robots and 3 shelters (S > R) in one connected component.
-# R1 at (1,3): dist to S1(3,1)=4, S2(1,8)=5, S3(3,10)=10.
+# R1 at (1,3): dist to S1(3,1)=4, S2(1,8)=5, S3(3,10)=9.
 # R2 at (3,2): dist to S1(3,1)=1, S2(1,8)=8, S3(3,10)=8.
 # Nearest-shelter sum: 4 + 1 = 5; greedy scan order (R1->S1, R2->S2/S3):
 # 4 + 8 = 12; optimal (R1->S2, R2->S1): 5 + 1 = 6.
@@ -99,12 +97,13 @@ _T2_SHARED_MATCHING_3R3S = """\
 ###############
 """
 
-# Tier 2: Shared-component Part 1 blocking cases where robots share a narrow
-# corridor or T-junction and one robot physically blocks the other's path.
-# Region 1: #S.S.@.@..# (R1 at col 5 must pass S2 at col 3 into S1 at col 1
-#   before R2 enters S2; joint BFS = 8 > 2 + 4 = 6 independent sum).
-# Region 2: Narrow corridor with side alcove; R1 blocks R2's shortest path
-#   to left S and both share left S as nearest shelter.
+# Tier 2: Shared-component Part 1 narrow-corridor and T-junction cases where
+# robots compete for a shared nearest shelter so total cost exceeds the
+# independent nearest-shelter sum (matching min-weight bipartite assignment).
+# Region 1: #S.S.@.@..# (both robots share S2 at col 3 as nearest shelter;
+#   independent sum = 2 + 4 = 6, optimal assignment R1->S1 + R2->S2 = 8).
+# Region 2: Narrow corridor with side alcove; both robots share left S as
+#   nearest shelter (independent sum = 2 + 4 = 6, optimal = 2 + 6 = 8).
 _T2_SHARED_BLOCKING_CORRIDOR = """\
 ###########
 #S.S.@.@..#
@@ -116,8 +115,8 @@ _T2_SHARED_BLOCKING_CORRIDOR = """\
 #############
 """
 
-# T-junction where R1 at (1,4) traps R2 in the stem (2,4); both share S1 at
-# (1,1) as nearest shelter (independent sum = 7; joint BFS = 9).
+# T-junction where R1 at (1,4) sits above R2 in the stem (2,4); both compete
+# for S1 at (1,1) as nearest shelter (independent sum = 7, optimal = 9).
 _T2_SHARED_BLOCKING_TJUNCTION = """\
 ###########
 #S..@....S#
@@ -886,7 +885,7 @@ def _generate_tree_submaze(
     cell_rows: int,
     cell_cols: int,
 ) -> list[list[str]]:
-    """Generate one bordered spanning-tree sub-maze matching input.txt style.
+    """Generate one borderless spanning-tree sub-maze matching input.txt style.
 
     Builds a (2*cell_rows - 1) x (2*cell_cols - 1) interior maze with '@' at
     top-left (0, 0) and 'S' at bottom-right (interior_h - 1, interior_w - 1).
@@ -1138,7 +1137,7 @@ def build_cases() -> list[TestCase]:
         )
     )
 
-    # Tier 2: Shared-component Part 1 blocking / corridor ordering (Part 1).
+    # Tier 2: Shared-component Part 1 corridor and T-junction contention.
     cases.append(
         _make_case(
             case_id="t2_shared_blocking_corridor_p1",
@@ -1147,8 +1146,8 @@ def build_cases() -> list[TestCase]:
             part=1,
             text=_T2_SHARED_BLOCKING_CORRIDOR,
             description=(
-                "Narrow corridors where one robot blocks the other's path "
-                "and joint BFS strictly exceeds independent shortest-path sum"
+                "Narrow corridors where both robots compete for a shared "
+                "nearest shelter and optimal matching exceeds independent sum"
             ),
         )
     )
@@ -1160,8 +1159,8 @@ def build_cases() -> list[TestCase]:
             part=1,
             text=_T2_SHARED_BLOCKING_TJUNCTION,
             description=(
-                "T-junction where one robot traps the other in a dead-end "
-                "stem and joint BFS strictly exceeds independent sum"
+                "T-junction where both robots compete for a shared nearest "
+                "shelter and optimal matching exceeds independent sum"
             ),
         )
     )

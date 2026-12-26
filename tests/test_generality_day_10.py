@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.generality.days import discover_days
+from scripts.generality.days import day_10, discover_days
 from scripts.generality.days.day_10 import (
     build_cases,
     get_spec,
@@ -558,3 +558,41 @@ def test_part_two_rejects_shared_component_robots() -> None:
     assert oracle_part_one(shared) > 0
     with pytest.raises(ValueError, match="isolated"):
         oracle_part_two(shared)
+
+
+@pytest.mark.parametrize(
+    "unsolvable_map",
+    [
+        # 2-robot opposing 1x2 corridors: L/R always leaves one robot out of S.
+        "#######\n#@S#S@#\n#######\n",
+        # 3-robot identical 2x2 boxes: every pair shares a shelter coordinate,
+        # but the triple intersection of shelter coordinates is empty.
+        "###########\n#SS#S.#.S##\n#.@#S@#S@##\n###########\n",
+    ],
+)
+def test_part_two_rejects_unsolvable_broadcast_maps(
+    unsolvable_map: str,
+) -> None:
+    """oracle_part_two raises ValueError when no broadcast solution exists."""
+    assert oracle_part_one(unsolvable_map) > 0
+    with pytest.raises(ValueError, match="No joint Part 2 broadcast solution"):
+        oracle_part_two(unsolvable_map)
+
+
+def test_part_two_fallback_solver_paths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify dict-backed 2-robot A* and non-pairwise 3-robot A* fallbacks."""
+    by_id = {case.case_id: case for case in build_cases()}
+    monkeypatch.setattr(day_10, "_FLAT_PAIR_LIMIT", 0)
+    monkeypatch.setattr(day_10, "_PAIRWISE_STATE_LIMIT", 0)
+
+    for cid in (
+        "t2_extra_shelters_trap_p2",
+        "t2_leave_reenter_single_p2",
+        "t2_detour_cyclic_ring_p2",
+        "t1_example_r1_p2",
+        "t2_detour_cyclic_multi_p2",
+    ):
+        case = by_id[cid]
+        assert str(oracle_part_two(case.text)) == case.expected
