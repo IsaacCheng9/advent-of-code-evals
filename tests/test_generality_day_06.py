@@ -37,7 +37,7 @@ def _parse_and_verify_odd_square_grid(
     *,
     edge_format: EdgeFormat = "single",
 ) -> tuple[dict[int, set[int]], int]:
-    """Parse wire-manual text and independently verify it is an odd square grid.
+    """Parse wire-manual text and verify it encodes an odd square grid.
 
     Checks wire-manual edge emission according to edge_format, exact degree
     distribution for an odd-by-odd NxN square lattice (N >= 3), and exact
@@ -416,7 +416,7 @@ def test_oracle_recovers_independent_ground_truth_part_two() -> None:
 
 
 def test_builders_and_oracles_reject_invalid_inputs() -> None:
-    """Builders and oracles reject even, tiny, non-square, or invalid graphs."""
+    """Verify builders and oracles reject invalid grid sizes and graphs."""
     # Builders reject even or too-small grid sizes.
     for bad_size in (1, 2, 4, 40):
         with pytest.raises(ValueError, match="odd square size"):
@@ -444,6 +444,39 @@ def test_builders_and_oracles_reject_invalid_inputs() -> None:
     with pytest.raises(ValueError, match="Missing target light ID 2026"):
         oracle_part_two(EXAMPLE_INPUT)
 
-    # Disconnected non-grid graph.
+    # Connected triangle is not a grid.
     with pytest.raises(ValueError, match="Expected exactly 4 degree-2 corners"):
         oracle_part_one("1-2\n2-3\n3-1\n")
+
+    # Disconnected two-component graph (3x3 grid plus isolated 2-node edge).
+    with pytest.raises(ValueError, match="does not cover all 11 lights"):
+        oracle_part_one(EXAMPLE_INPUT + "10-11\n")
+
+    # Orientation fixture rejects a fixed anchor landing on another corner.
+    with pytest.raises(ValueError, match="overriding start corner"):
+        build_part_two_grid(
+            31,
+            x0=29,
+            y0=29,
+            target_xy=(40, 40),
+            seed=1,
+            orientation_index=0,
+        )
+
+
+def test_find_part_two_alignment_rejects_invalid_anchors() -> None:
+    """Verify find_part_two_alignment rejects missing or impossible anchors."""
+    # Missing anchor 1, 2, or 3.
+    base_pos = {1: (0, 0), 2: (0, 1), 3: (1, 0)}
+    for missing_anchor in (1, 2, 3):
+        incomplete = {
+            aid: coords for aid, coords in base_pos.items() if aid != missing_anchor
+        }
+        with pytest.raises(
+            ValueError, match=f"Missing anchor light ID {missing_anchor}"
+        ):
+            find_part_two_alignment(incomplete)
+
+    # All three anchors present but at impossible relative positions.
+    with pytest.raises(ValueError, match="Expected unique Part 2 alignment"):
+        find_part_two_alignment(base_pos)

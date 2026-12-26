@@ -314,22 +314,25 @@ def serialize_grid(
     if height != width or any(len(row) != width for row in grid):
         raise ValueError(f"Expected square grid, got {height}x{width}")
     _validate_odd_square_size(height)
+    if edge_format not in ("single", "bidirectional", "single_edge_per_line"):
+        raise ValueError(f"Unknown edge_format: {edge_format!r}")
     if pin_first_corner is not None and edge_format != "single":
         raise ValueError("pin_first_corner is only supported with edge_format='single'")
 
     rng = random.Random(seed)
+    edges: list[tuple[int, int]] = []
+    for row_idx in range(height):
+        for col_idx in range(width):
+            u = grid[row_idx][col_idx]
+            if col_idx + 1 < width:
+                edges.append((u, grid[row_idx][col_idx + 1]))
+            if row_idx + 1 < height:
+                edges.append((u, grid[row_idx + 1][col_idx]))
 
     if edge_format == "single_edge_per_line":
-        edge_lines: list[str] = []
-        for row_idx in range(height):
-            for col_idx in range(width):
-                u = grid[row_idx][col_idx]
-                if col_idx + 1 < width:
-                    v = grid[row_idx][col_idx + 1]
-                    edge_lines.append(f"{u}-{v}" if rng.random() < 0.5 else f"{v}-{u}")
-                if row_idx + 1 < height:
-                    v = grid[row_idx + 1][col_idx]
-                    edge_lines.append(f"{u}-{v}" if rng.random() < 0.5 else f"{v}-{u}")
+        edge_lines = [
+            f"{u}-{v}" if rng.random() < 0.5 else f"{v}-{u}" for u, v in edges
+        ]
         rng.shuffle(edge_lines)
         return "\n".join(edge_lines) + "\n"
 
@@ -342,35 +345,15 @@ def serialize_grid(
         first_line = f"{c_id}-{nb1_id},{nb2_id}"
 
     grouped: dict[int, list[int]] = {}
-    for row_idx in range(height):
-        for col_idx in range(width):
-            u = grid[row_idx][col_idx]
-            if col_idx + 1 < width:
-                v = grid[row_idx][col_idx + 1]
-                if edge_format == "bidirectional":
-                    grouped.setdefault(u, []).append(v)
-                    grouped.setdefault(v, []).append(u)
-                elif edge_format == "single":
-                    if frozenset((u, v)) not in pinned_edges:
-                        if rng.random() < 0.5:
-                            grouped.setdefault(u, []).append(v)
-                        else:
-                            grouped.setdefault(v, []).append(u)
-                else:
-                    raise ValueError(f"Unknown edge_format: {edge_format!r}")
-            if row_idx + 1 < height:
-                v = grid[row_idx + 1][col_idx]
-                if edge_format == "bidirectional":
-                    grouped.setdefault(u, []).append(v)
-                    grouped.setdefault(v, []).append(u)
-                elif edge_format == "single":
-                    if frozenset((u, v)) not in pinned_edges:
-                        if rng.random() < 0.5:
-                            grouped.setdefault(u, []).append(v)
-                        else:
-                            grouped.setdefault(v, []).append(u)
-                else:
-                    raise ValueError(f"Unknown edge_format: {edge_format!r}")
+    for u, v in edges:
+        if edge_format == "bidirectional":
+            grouped.setdefault(u, []).append(v)
+            grouped.setdefault(v, []).append(u)
+        elif frozenset((u, v)) not in pinned_edges:
+            if rng.random() < 0.5:
+                grouped.setdefault(u, []).append(v)
+            else:
+                grouped.setdefault(v, []).append(u)
 
     lines: list[str] = []
     for lhs, rhs_list in grouped.items():
@@ -403,6 +386,10 @@ def build_part_one_grid(
 
     Returns:
         Tuple of (wire_manual_text, expected_middle_light_id).
+
+    Raises:
+        ValueError: If size is not an odd integer >= 3 or edge_format is
+            invalid.
     """
     _validate_odd_square_size(size)
     rng = random.Random(seed)
@@ -420,6 +407,10 @@ def _orientation_frame(
     size: int,
 ) -> tuple[tuple[int, int], tuple[int, int], tuple[int, int]]:
     """Return corner and axis steps for one of the 8 D4 unfolding frames.
+
+    Args:
+        orientation_index: Index in 0..7 into DIHEDRAL_TRANSFORMS.
+        size: Side length of the square grid.
 
     Returns:
         Tuple of (start_uv, col_step_uv, row_step_uv) where local
@@ -480,6 +471,12 @@ def build_part_two_grid(
 
     Returns:
         Tuple of (wire_manual_text, middle_id, expected_part_two_str).
+
+    Raises:
+        ValueError: If size is not an odd integer >= 3, non-anchor ID
+            parameters are invalid, any anchor or target falls outside the grid
+            or collides, orientation_index is invalid or conflicts with fixed
+            IDs or edge_format, or edge_format is invalid.
     """
     _validate_odd_square_size(size)
     if non_anchor_start < 4 or non_anchor_step < 1:
@@ -521,8 +518,9 @@ def build_part_two_grid(
         if not (0 <= orientation_index < len(DIHEDRAL_TRANSFORMS)):
             raise ValueError(f"Invalid orientation_index: {orientation_index}")
         start_uv, col_step, row_step = _orientation_frame(orientation_index, size)
-        # Assign non-fixed IDs in strict frame row-major order so every
-        # deterministic corner-picking or anchor-picking solver visits D4[k].
+        # Assign non-fixed IDs in strict frame row-major order so
+        # corner-picking solvers and solvers that sort neighbors by ID visit
+        # D4[k].
         pool_iter = iter(pool)
         for r in range(size):
             for c in range(size):
@@ -541,6 +539,18 @@ def build_part_two_grid(
                 "Orientation fixture must not place fixed IDs at the start "
                 "corner or its immediate neighbors"
             )
+        corners = (
+            (0, 0),
+            (0, size - 1),
+            (size - 1, 0),
+            (size - 1, size - 1),
+        )
+        for corner in corners:
+            if corner in fixed and fixed[corner] < non_anchor_start:
+                raise ValueError(
+                    f"Orientation fixture places fixed ID {fixed[corner]} at "
+                    f"corner {corner}, overriding start corner {start_uv}"
+                )
         pin_first_corner = (grid[sv][su], grid[nb1_v][nb1_u], grid[nb2_v][nb2_u])
     else:
         rng = random.Random(seed)
