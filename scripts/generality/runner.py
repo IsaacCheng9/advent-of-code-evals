@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import cast
@@ -361,10 +361,7 @@ def audit_script(
     # Scale startup overhead with timeout_s so short-timeout tests stay fast
     # while production runs (timeout_s >= 2.5s) keep a full 5s grace window.
     startup_grace_s = min(5.0, max(1.0, timeout_s * 2.0))
-    batch_timeout_s = max(
-        timeout_s * len(cases) + startup_grace_s,
-        timeout_s + startup_grace_s,
-    )
+    batch_timeout_s = timeout_s * len(cases) + startup_grace_s
     outcomes, failure_reason, elapsed_ms = _invoke_worker(
         script,
         cases,
@@ -382,7 +379,7 @@ def audit_script(
         return ScriptAuditResult(script=script, outcomes=(single,))
 
     isolated_outcomes: list[CaseOutcome] = []
-    single_hard_timeout = timeout_s + 0.5
+    single_hard_timeout = timeout_s + startup_grace_s
     for case in cases:
         single_outcomes, single_reason, single_elapsed_ms = _invoke_worker(
             script,
@@ -425,7 +422,12 @@ def audit_day(
 
     Returns:
         Deterministically sorted list of ScriptAuditResult objects.
+
+    Raises:
+        ValueError: If timeout_s is not positive.
     """
+    if timeout_s <= 0:
+        raise ValueError(f"timeout_s must be positive, got {timeout_s}")
     cases = spec.build_cases()
     scripts = discover_scripts(repo_root, year=year, day=spec.day)
     if phases is not None:
@@ -458,6 +460,24 @@ def _lookup_verified_answer(
         if key in verified_answers:
             return True, normalize_answer(verified_answers[key])
     return False, None
+
+
+def _invoke_oracle(
+    oracle: Callable[[str], object],
+    text: str,
+    *,
+    day: int,
+    part: Part,
+    context: str,
+) -> str | None:
+    """Invoke a day oracle and wrap unexpected exceptions as ValueError."""
+    oracle_name = "oracle_part_one" if part == 1 else "oracle_part_two"
+    try:
+        return normalize_answer(oracle(text))
+    except Exception as exc:
+        raise ValueError(
+            f"Day {day}: {oracle_name} raised {type(exc).__name__} on {context}: {exc}"
+        ) from exc
 
 
 def validate_day_spec(
@@ -524,7 +544,13 @@ def validate_day_spec(
             )
 
         oracle = spec.oracle_part_one if case.part == 1 else spec.oracle_part_two
-        actual = normalize_answer(oracle(case.text))
+        actual = _invoke_oracle(
+            oracle,
+            case.text,
+            day=spec.day,
+            part=case.part,
+            context=f"case {case.case_id!r}",
+        )
         if actual != case.expected:
             raise ValueError(
                 f"Day {spec.day}: oracle mismatch on case {case.case_id!r} "
@@ -552,7 +578,13 @@ def validate_day_spec(
         raise ValueError(
             f"Day {spec.day}: verified_answers missing part 1 in {results_path}"
         )
-    actual_p1 = normalize_answer(spec.oracle_part_one(raw_input))
+    actual_p1 = _invoke_oracle(
+        spec.oracle_part_one,
+        raw_input,
+        day=spec.day,
+        part=1,
+        context="real input",
+    )
     if actual_p1 != verified_p1:
         raise ValueError(
             f"Day {spec.day}: oracle_part_one mismatch on real input: "
@@ -560,7 +592,13 @@ def validate_day_spec(
         )
 
     has_v2, verified_p2 = _lookup_verified_answer(verified_raw, 2)
-    actual_p2 = normalize_answer(spec.oracle_part_two(raw_input))
+    actual_p2 = _invoke_oracle(
+        spec.oracle_part_two,
+        raw_input,
+        day=spec.day,
+        part=2,
+        context="real input",
+    )
     if spec.part_two_is_none:
         if has_v2 and verified_p2 is not None:
             raise ValueError(
@@ -572,11 +610,17 @@ def validate_day_spec(
                 f"Day {spec.day}: oracle_part_two returned {actual_p2!r} on real "
                 "input, expected None because part_two_is_none is True"
             )
-    elif has_v2 and actual_p2 != verified_p2:
-        raise ValueError(
-            f"Day {spec.day}: oracle_part_two mismatch on real input: "
-            f"expected {verified_p2!r}, got {actual_p2!r}"
-        )
+    else:
+        if not has_v2:
+            raise ValueError(
+                f"Day {spec.day}: verified_answers missing part 2 in {results_path} "
+                "(set part_two_is_none=True if day has no part 2)"
+            )
+        if actual_p2 != verified_p2:
+            raise ValueError(
+                f"Day {spec.day}: oracle_part_two mismatch on real input: "
+                f"expected {verified_p2!r}, got {actual_p2!r}"
+            )
 
     return cases
 
@@ -785,7 +829,10 @@ def _format_bucket_table(
             f"{'Pass':>6} {'Wrong':>6} {'Exc':>5} {'Time':>5}"
         )
     else:
-        header = f"  {'Name':<22} {'Total':>7} {'Pass':>6} {'Wrong':>6} {'Exc':>5} {'Time':>5}"
+        header = (
+            f"  {'Name':<22} {'Total':>7} {'Pass':>6} "
+            f"{'Wrong':>6} {'Exc':>5} {'Time':>5}"
+        )
     lines.append(header)
     for name, counts in buckets.items():
         if include_scripts:
@@ -991,17 +1038,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not selected:
         print("No day specs discovered.")
     for spec in selected:
-        all_results.extend(
-            audit_day(
-                spec,
-                repo_root,
-                year=args.year,
-                timeout_s=args.timeout,
-                workers=args.workers,
-                phases=phases,
-                models=models,
+        try:
+            all_results.extend(
+                audit_day(
+                    spec,
+                    repo_root,
+                    year=args.year,
+                    timeout_s=args.timeout,
+                    workers=args.workers,
+                    phases=phases,
+                    models=models,
+                )
             )
-        )
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
 
     summary = summarize_results(all_results)
     if selected:

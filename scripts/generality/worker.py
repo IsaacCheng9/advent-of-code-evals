@@ -22,12 +22,6 @@ class _CaseTimeoutError(BaseException):
     """Raised by SIGALRM when a single test case exceeds its time budget."""
 
 
-def _handle_alarm(signum: int, frame: FrameType | None) -> None:
-    """Signal handler that aborts a running test case on timeout."""
-    del signum, frame
-    raise _CaseTimeoutError("Case timed out")
-
-
 def _load_fresh_module(script_path: Path, module_name: str) -> ModuleType:
     """Load a standalone script into a fresh module with cold global state.
 
@@ -103,6 +97,15 @@ def run_case(
     error_type: str | None = None
     error_message: str | None = None
 
+    alarm_fired = False
+
+    def _handle_alarm(signum: int, frame: FrameType | None) -> None:
+        nonlocal alarm_fired
+        del signum, frame
+        alarm_fired = True
+        raise _CaseTimeoutError("Case timed out")
+
+    prev_recursion_limit = sys.getrecursionlimit()
     prev_handler = signal.signal(signal.SIGALRM, _handle_alarm)
     t0 = time.perf_counter()
     try:
@@ -121,6 +124,8 @@ def run_case(
             raw_result = fn(text)
         # Disarm immediately after execution so late alarms cannot fire below.
         signal.setitimer(signal.ITIMER_REAL, 0.0)
+        if alarm_fired:
+            raise _CaseTimeoutError("Case timed out")
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         actual = normalize_answer(raw_result)
         status = "pass" if actual == expected else "wrong_answer"
@@ -131,12 +136,18 @@ def run_case(
         error_message = f"Exceeded timeout of {timeout_s:g}s"
     except Exception as exc:  # noqa: BLE001
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        status = "exception"
-        error_type = type(exc).__name__
-        error_message = _format_error_message(exc)
+        if alarm_fired:
+            status = "timeout"
+            error_type = "TimeoutError"
+            error_message = f"Exceeded timeout of {timeout_s:g}s"
+        else:
+            status = "exception"
+            error_type = type(exc).__name__
+            error_message = _format_error_message(exc)
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0.0)
         signal.signal(signal.SIGALRM, prev_handler)
+        sys.setrecursionlimit(prev_recursion_limit)
         sys.modules.pop(module_name, None)
 
     return {
