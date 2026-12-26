@@ -98,6 +98,26 @@ Adding a runtime-floor guardrail at `high` effort ('without making either part s
 
 The [full ablation write-up](2026/ABLATION.md) covers the setup, constraint compliance, findings per model, and per-day results for both ablations.
 
+## How General Are the Solutions?
+
+Passing `input.txt` does not show whether a script overfitted to quirks of the official puzzle input. All `564` archived scripts across `12` days and `7` phases were audited in cold subprocesses against `519` deterministic test cases (`121` Tier 1 worked examples and `input.txt`-shaped baselines, plus `398` Tier 2 specification stress tests), totalling `24,393` evaluations at a `5.0 s` per-case timeout.
+
+| Model | Core `initial` (36) | Core `refactored` (36) | High All Phases | High Eval Pass Rate | Regressions vs `initial.py` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gemini 4 Neon | 32/36 (88.9%) | 32/36 (88.9%) | 88/96 (91.7%) | 4,096/4,152 (98.65%) | 2/132 (1.5%) |
+| GPT-6.3 Astra | 28/36 (77.8%) | 29/36 (80.6%) | 86/96 (89.6%) | 4,113/4,152 (99.06%) | 1/108 (0.9%) |
+| Claude Opus 5.6 | 30/36 (83.3%) | 31/36 (86.1%) | 77/96 (80.2%) | 4,049/4,152 (97.52%) | 14/132 (10.6%) |
+| Claude Opus 5.5* | 26/36 (72.2%) | 28/36 (77.8%) | 28/36 (77.8%) | 1,526/1,557 (98.01%) | 6/48 (12.5%) |
+
+*Opus 5.5 ran three high-effort phases (`36` scripts) rather than seven (`96`).
+
+- **Overall pass rates stay high on evaluations (`98.24%`) but expose clear script-level cracks (`84.6%`)** – `477/564` scripts passed every test case, with five of the 12 days sweeping `47/47` (Days 01, 02, 04, 05, and 11).
+- **Gemini 4 Neon leads on script all-pass rate and GPT-6.3 Astra leads on evaluation pass rate** – at `high` effort Neon leads `88/96` against Astra's `86/96` (`87/96` excluding Day 03 trailing blank lines, `99.06%` evaluations), while Opus 5.6 drops to `77/96`.
+- **Refactoring regressions concentrate in Claude Opus 5.6** – across all `420` non-initial scripts, `32` fixed prior failures and `23` introduced new ones, with Opus 5.6 causing `14` of the `23` (`60.9%`), including the archive's sole Tier 1 worked-example failure on Day 12.
+- **Speed did not require trading away generality** – the fastest high-effort scripts on Days 10 (`34.74 ms`, `44/44`) and 12 (`8.30 ms`, `20/20`) and the fastest self-refactored script on Day 09 (`13.79 ms`, `46/46`) all passed 100% of cases.
+
+The [full generality audit write-up](2026/GENERALITY.md) covers the methodology, sensitivity analysis, paired phase transitions, speed-versus-generality findings, and every failing script.
+
 ## How It Works
 
 Each day runs in two phases, with a fresh agent for the second:
@@ -127,6 +147,7 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
 ├── README.md               # Per-day results, generated from results.json
 ├── ABLATION.md             # Refactoring prompt ablation
 ├── SWAP.md                 # Cross-model starting-code swap experiment
+├── GENERALITY.md           # Generality audit across 564 scripts
 └── day_01/
     ├── problem.txt
     ├── input.txt
@@ -141,7 +162,8 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
             ├── maintainable.py          # Unguarded maintainability ablation
             └── maintainable_guarded.py  # Guarded maintainability ablation (high only)
 .agents/skills/aoc-bench/   # Orchestration skill and helper script
-tests/                      # Tests for the helper script
+scripts/generality/         # Generality audit runner and per-day oracles
+tests/                      # Tests for the benchmark helper and generality audit
 ```
 
 Every solution exposes `part_one(text: str)` and `part_two(text: str)`. The [aoc-bench skill](.agents/skills/aoc-bench/SKILL.md) documents the full workflow for running a new day.
@@ -163,4 +185,10 @@ uv run python .agents/skills/aoc-bench/scripts/aoc.py retime --year 2026
 
 # Regenerate the leaderboard above and 2026/README.md from results.json.
 uv run python .agents/skills/aoc-bench/scripts/aoc.py summary --year 2026 --write
+
+# Validate all generality audit oracles against input.txt and verified_answers.
+uv run python -m scripts.generality validate
+
+# Run the generality audit across archived solutions (--day <D> for one day).
+uv run python -m scripts.generality run --timeout 5.0
 ```
