@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -351,10 +352,9 @@ def audit_script(
         ScriptAuditResult containing one CaseOutcome per input TestCase.
 
     Raises:
-        ValueError: If timeout_s is not positive.
+        ValueError: If timeout_s is not positive and finite.
     """
-    if timeout_s <= 0:
-        raise ValueError(f"timeout_s must be positive, got {timeout_s}")
+    _validate_timeout_s(timeout_s)
     if not cases:
         return ScriptAuditResult(script=script, outcomes=())
 
@@ -424,11 +424,11 @@ def audit_day(
         Deterministically sorted list of ScriptAuditResult objects.
 
     Raises:
-        ValueError: If timeout_s is not positive.
+        ValueError: If timeout_s is not positive and finite, build_cases()
+            raises an exception, or a script has an unrecognised phase stem.
     """
-    if timeout_s <= 0:
-        raise ValueError(f"timeout_s must be positive, got {timeout_s}")
-    cases = spec.build_cases()
+    _validate_timeout_s(timeout_s)
+    cases = _build_spec_cases(spec)
     scripts = discover_scripts(repo_root, year=year, day=spec.day)
     if phases is not None:
         scripts = [script for script in scripts if script.phase in phases]
@@ -449,6 +449,22 @@ def audit_day(
             )
         )
     return results
+
+
+def _validate_timeout_s(timeout_s: float) -> None:
+    """Validate that a per-case timeout is positive and finite."""
+    if not math.isfinite(timeout_s) or timeout_s <= 0:
+        raise ValueError(f"timeout_s must be positive and finite, got {timeout_s}")
+
+
+def _build_spec_cases(spec: DayAuditSpec) -> list[TestCase]:
+    """Invoke spec.build_cases() and wrap unexpected exceptions as ValueError."""
+    try:
+        return spec.build_cases()
+    except Exception as exc:
+        raise ValueError(
+            f"Day {spec.day}: build_cases() raised {type(exc).__name__}: {exc}"
+        ) from exc
 
 
 def _lookup_verified_answer(
@@ -505,7 +521,7 @@ def validate_day_spec(
             lacks a verified_answers mapping.
         ValueError: If any structural or oracle validation check fails.
     """
-    cases = spec.build_cases()
+    cases = _build_spec_cases(spec)
     if not isinstance(cases, list) or not cases:
         raise ValueError(f"Day {spec.day}: build_cases() returned no test cases")
 
@@ -1034,6 +1050,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     phases = set(args.phase) if args.phase else None
     models = set(args.model) if args.model else None
+    try:
+        _validate_timeout_s(args.timeout)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
     all_results: list[ScriptAuditResult] = []
     if not selected:
         print("No day specs discovered.")

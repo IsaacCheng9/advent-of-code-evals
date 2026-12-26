@@ -32,9 +32,15 @@ def _load_day_module(
 
     Raises:
         RuntimeError: If importlib cannot construct a spec or loader.
+        ValueError: If importing or executing the day module raises an error.
     """
     if use_package_import:
-        return importlib.import_module(module_name)
+        try:
+            return importlib.import_module(module_name)
+        except Exception as exc:
+            raise ValueError(
+                f"Failed to import day module {path}: {type(exc).__name__}: {exc}"
+            ) from exc
 
     spec = importlib.util.spec_from_file_location(module_name, path)
     if spec is None or spec.loader is None:
@@ -44,6 +50,11 @@ def _load_day_module(
     sys.modules[module_name] = module
     try:
         spec.loader.exec_module(module)
+    except Exception as exc:
+        sys.modules.pop(module_name, None)
+        raise ValueError(
+            f"Failed to import day module {path}: {type(exc).__name__}: {exc}"
+        ) from exc
     except BaseException:
         sys.modules.pop(module_name, None)
         raise
@@ -63,7 +74,10 @@ def discover_days(
     Args:
         days_dir: Directory containing day_*.py modules. Defaults to this
             package's directory.
-        package_name: Package prefix used when naming imported modules.
+        package_name: Package prefix used when naming imported modules. When
+            a custom days_dir is passed with the default package_name, a
+            hashed private namespace is used so real package entries in
+            sys.modules are not overwritten.
 
     Returns:
         Mapping from integer day number to its DayAuditSpec, sorted by day.
@@ -73,8 +87,9 @@ def discover_days(
         FileNotFoundError: If days_dir does not exist.
         TypeError: If get_spec() is missing/non-callable or returns a
             non-DayAuditSpec object.
-        ValueError: If a filename is malformed, spec.day disagrees with the
-            filename, or a day is duplicated.
+        ValueError: If a filename is malformed, importing or executing a day
+            module fails, spec.day disagrees with the filename, or a day is
+            duplicated.
     """
     default_dir = Path(__file__).resolve().parent
     target_dir = default_dir if days_dir is None else days_dir.resolve()
@@ -103,7 +118,12 @@ def discover_days(
         if not callable(get_spec):
             raise TypeError(f"Module {path.name!r} must define callable get_spec()")
 
-        spec = get_spec()
+        try:
+            spec = get_spec()
+        except Exception as exc:
+            raise ValueError(
+                f"Failed to execute get_spec() in {path}: {type(exc).__name__}: {exc}"
+            ) from exc
         if not isinstance(spec, DayAuditSpec):
             raise TypeError(
                 f"Module {path.name!r} get_spec() returned "

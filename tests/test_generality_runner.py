@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import importlib
+import io
 import json
 import subprocess
 import sys
 import textwrap
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 import pytest
 
@@ -19,6 +22,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import scripts.generality.days as days_pkg
+from scripts.generality import worker
 from scripts.generality.days import discover_days
 from scripts.generality.runner import (
     audit_day,
@@ -33,9 +37,11 @@ from scripts.generality.spec import (
     CaseOutcome,
     DayAuditSpec,
     OutcomeStatus,
+    Part,
     ScriptAuditResult,
     ScriptRecord,
     TestCase,
+    Tier,
     normalize_answer,
 )
 
@@ -623,6 +629,141 @@ def test_bare_except_alarm_swallowing_classified_as_timeout(tmp_path: Path) -> N
     assert by_id["c_ok"].status == "pass"
 
 
+def test_worker_disarms_timer_in_except_and_handles_alarm_sys_exit(
+    tmp_path: Path,
+) -> None:
+    # Raising an exception whose __str__ sleeps past timeout_s must not re-fire
+    # SIGALRM while worker formats the exception message.
+    slow_str_script = _write_py(
+        tmp_path / "slow_str.py",
+        """
+        import time
+
+        class SlowStrError(RuntimeError):
+            def __str__(self) -> str:
+                time.sleep(0.35)
+                return "slow formatted error"
+
+        def part_one(text: str) -> int:
+            raise SlowStrError("ignored")
+
+        def part_two(text: str) -> int:
+            return 0
+        """,
+    )
+    slow_res = audit_script(
+        _make_script_record(slow_str_script),
+        [TestCase("c_slow_str", "tier1", "exc", 1, "x", "0")],
+        timeout_s=0.15,
+    )
+    assert len(slow_res.outcomes) == 1
+    assert slow_res.outcomes[0].status == "exception"
+    assert slow_res.outcomes[0].error_type == "SlowStrError"
+    assert slow_res.outcomes[0].error_message == "slow formatted error"
+
+    # Catching the timeout BaseException and calling sys.exit(1) must still be
+    # classified as timeout without terminating the batch worker.
+    alarm_exit_script = _write_py(
+        tmp_path / "alarm_exit.py",
+        """
+        import sys
+        import time
+
+        def part_one(text: str) -> int:
+            if text.strip() == "alarm_exit":
+                try:
+                    time.sleep(2.0)
+                except BaseException:
+                    sys.exit(1)
+            return 42
+
+        def part_two(text: str) -> int:
+            return 0
+        """,
+    )
+    exit_res = audit_script(
+        _make_script_record(alarm_exit_script),
+        [
+            TestCase("c_alarm_exit", "tier2", "timeout", 1, "alarm_exit", "42"),
+            TestCase("c_after", "tier1", "timeout", 1, "ok", "42"),
+        ],
+        timeout_s=0.15,
+    )
+    by_id = {o.case_id: o for o in exit_res.outcomes}
+    assert by_id["c_alarm_exit"].status == "timeout"
+    assert by_id["c_alarm_exit"].error_type == "TimeoutError"
+    assert by_id["c_alarm_exit"].actual is None
+    assert by_id["c_after"].status == "pass"
+
+
+def test_audit_script_import_error_and_missing_entry_points(tmp_path: Path) -> None:
+    import_boom = _write_py(
+        tmp_path / "import_boom.py",
+        """
+        raise ValueError("boom at import time")
+        """,
+    )
+    boom_res = audit_script(
+        _make_script_record(import_boom),
+        [
+            TestCase("p1", "tier1", "import", 1, "x", "1"),
+            TestCase("p2", "tier2", "import", 2, "x", "2"),
+        ],
+        timeout_s=1.0,
+    )
+    assert [o.status for o in boom_res.outcomes] == ["exception", "exception"]
+    assert all(o.error_type == "ValueError" for o in boom_res.outcomes)
+    assert all(o.error_message == "boom at import time" for o in boom_res.outcomes)
+
+    missing_fns = _write_py(
+        tmp_path / "missing_fns.py",
+        """
+        VALUE = 123
+        """,
+    )
+    missing_res = audit_script(
+        _make_script_record(missing_fns),
+        [
+            TestCase("p1", "tier1", "missing", 1, "x", "1"),
+            TestCase("p2", "tier2", "missing", 2, "x", "2"),
+        ],
+        timeout_s=1.0,
+    )
+    assert [o.status for o in missing_res.outcomes] == ["exception", "exception"]
+    assert [o.error_type for o in missing_res.outcomes] == [
+        "AttributeError",
+        "AttributeError",
+    ]
+    assert "part_one" in (missing_res.outcomes[0].error_message or "")
+    assert "part_two" in (missing_res.outcomes[1].error_message or "")
+
+
+@pytest.mark.parametrize("bad_timeout", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_timeout_rejected(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    bad_timeout: float,
+) -> None:
+    script = _write_py(
+        tmp_path / "initial.py",
+        "def part_one(t): return 1\ndef part_two(t): return 2\n",
+    )
+    case = TestCase("c1", "tier1", "basic", 1, "x", "1")
+
+    with pytest.raises(ValueError, match="timeout_s must be positive and finite"):
+        audit_script(_make_script_record(script), [case], timeout_s=bad_timeout)
+
+    with pytest.raises(ValueError, match="timeout_s must be positive and finite"):
+        audit_day(_valid_spec(day=1), tmp_path, timeout_s=bad_timeout)
+
+    payload = json.dumps(
+        {"script_path": str(script), "timeout_s": bad_timeout, "cases": []}
+    )
+    monkeypatch.setattr(sys, "stdin", io.StringIO(payload))
+    with pytest.raises(ValueError, match="timeout_s must be positive and finite"):
+        worker.main()
+
+
 def test_recursion_limit_restored_between_batch_cases(tmp_path: Path) -> None:
     script = _write_py(
         tmp_path / "initial.py",
@@ -872,7 +1013,7 @@ def test_validate_day_spec_pass_and_rejections(tmp_path: Path) -> None:
             _valid_spec(day=5, part_two_is_none=False), tmp_path, year=2026
         )
 
-    # Wraps unexpected oracle exceptions on test cases and real input as ValueError.
+    # Wraps unexpected oracle exceptions on cases and real input as ValueError.
     def _boom_on_case(_text: str) -> int:
         raise RuntimeError("case crash")
 
@@ -908,6 +1049,130 @@ def test_validate_day_spec_pass_and_rejections(tmp_path: Path) -> None:
         ValueError, match=r"Day 1: oracle_part_two raised KeyError on real input"
     ):
         validate_day_spec(real_boom_spec, tmp_path, year=2026)
+
+
+@pytest.mark.parametrize(
+    ("cases_factory", "exc_type", "match"),
+    [
+        (list, ValueError, "returned no test cases"),
+        (
+            lambda: cast(list[TestCase], ["not_a_test_case"]),
+            TypeError,
+            "expected TestCase",
+        ),
+        (
+            lambda: [
+                TestCase("   ", "tier1", "basic", 1, "1\n", "1"),
+                TestCase("t2", "tier2", "edge", 1, "2\n", "2"),
+            ],
+            ValueError,
+            "empty case_id",
+        ),
+        (
+            lambda: [
+                TestCase("t1", cast(Tier, "tier3"), "basic", 1, "1\n", "1"),
+                TestCase("t2", "tier2", "edge", 1, "2\n", "2"),
+            ],
+            ValueError,
+            "invalid tier",
+        ),
+        (
+            lambda: [
+                TestCase("t1", "tier1", "basic", cast(Part, 3), "1\n", "1"),
+                TestCase("t2", "tier2", "edge", 1, "2\n", "2"),
+            ],
+            ValueError,
+            "invalid part",
+        ),
+    ],
+)
+def test_validate_day_spec_case_level_rejections(
+    tmp_path: Path,
+    cases_factory: Callable[[], list[TestCase]],
+    exc_type: type[Exception],
+    match: str,
+) -> None:
+    _write_day_fixture(tmp_path, day=1, verified_answers={"1": "30", "2": "200"})
+    spec = DayAuditSpec(
+        day=1,
+        title="Invalid Cases",
+        oracle_part_one=_sum_oracle,
+        oracle_part_two=_product_oracle,
+        build_cases=cases_factory,
+    )
+    with pytest.raises(exc_type, match=match):
+        validate_day_spec(spec, tmp_path, year=2026)
+
+
+def test_validate_day_spec_results_part2_none_and_build_cases_errors(
+    tmp_path: Path,
+) -> None:
+    # Missing verified_answers mapping in results.json.
+    day_missing_va = tmp_path / "2026" / "day_06"
+    day_missing_va.mkdir(parents=True, exist_ok=True)
+    (day_missing_va / "input.txt").write_text("10\n20\n", encoding="utf-8")
+    (day_missing_va / "results.json").write_text(
+        json.dumps({"year": 2026, "day": 6}),
+        encoding="utf-8",
+    )
+    with pytest.raises(TypeError, match="missing 'verified_answers' mapping"):
+        validate_day_spec(_valid_spec(day=6), tmp_path, year=2026)
+
+    # Missing Part 1 in verified_answers.
+    _write_day_fixture(tmp_path, day=7, verified_answers={"2": "200"})
+    with pytest.raises(ValueError, match="verified_answers missing part 1"):
+        validate_day_spec(_valid_spec(day=7), tmp_path, year=2026)
+
+    # part_two_is_none=True contradicted by a non-None verified answer.
+    _write_day_fixture(tmp_path, day=8, verified_answers={"1": "30", "2": "200"})
+    with pytest.raises(
+        ValueError,
+        match="part_two_is_none is True but verified_answers defines part 2",
+    ):
+        validate_day_spec(
+            _valid_spec(day=8, part_two_is_none=True), tmp_path, year=2026
+        )
+
+    # part_two_is_none=True contradicted by oracle_part_two returning non-None.
+    _write_day_fixture(tmp_path, day=9, verified_answers={"1": "30"})
+    bad_oracle_p2_spec = DayAuditSpec(
+        day=9,
+        title="Contradicted Oracle P2",
+        oracle_part_one=_sum_oracle,
+        oracle_part_two=_product_oracle,
+        build_cases=lambda: [
+            TestCase("t1", "tier1", "basic", 1, "2\n3\n", "5"),
+            TestCase("t2", "tier2", "edge", 1, "7\n", "7"),
+        ],
+        part_two_is_none=True,
+    )
+    with pytest.raises(
+        ValueError,
+        match="expected None because part_two_is_none is True",
+    ):
+        validate_day_spec(bad_oracle_p2_spec, tmp_path, year=2026)
+
+    # build_cases() raising KeyError is wrapped as ValueError naming the day.
+    def _boom_build_cases() -> list[TestCase]:
+        raise KeyError("missing_fixture")
+
+    boom_spec = DayAuditSpec(
+        day=10,
+        title="Build Cases Boom",
+        oracle_part_one=_sum_oracle,
+        oracle_part_two=_product_oracle,
+        build_cases=_boom_build_cases,
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"Day 10: build_cases\(\) raised KeyError",
+    ):
+        validate_day_spec(boom_spec, tmp_path, year=2026)
+    with pytest.raises(
+        ValueError,
+        match=r"Day 10: build_cases\(\) raised KeyError",
+    ):
+        audit_day(boom_spec, tmp_path, year=2026)
 
 
 def test_find_initial_consensus_disagreements(tmp_path: Path) -> None:
@@ -1339,3 +1604,91 @@ def test_cli_error_and_empty_days_paths(
     )
     assert rc_bad_timeout == 1
     assert "timeout_s must be positive" in capsys.readouterr().err
+
+    # CLI run rejects non-finite --timeout (e.g. inf) cleanly.
+    rc_inf_timeout = main(
+        [
+            "run",
+            "--day",
+            "1",
+            "--timeout",
+            "inf",
+            "--repo-root",
+            str(tmp_path),
+            "--days-dir",
+            str(days_dir),
+        ]
+    )
+    assert rc_inf_timeout == 1
+    assert "timeout_s must be positive and finite" in capsys.readouterr().err
+
+    # CLI validate and run catch broken day module imports cleanly and exit 1.
+    broken_import_dir = tmp_path / "broken_import_days"
+    _write_py(
+        broken_import_dir / "day_01.py",
+        """
+        import nonexistent_mod
+        """,
+    )
+    with pytest.raises(ValueError, match=r"day_01\.py.*ModuleNotFoundError"):
+        discover_days(broken_import_dir)
+
+    rc_broken_val = main(["validate", "--days-dir", str(broken_import_dir)])
+    assert rc_broken_val == 1
+    broken_val_err = capsys.readouterr().err
+    assert "Error:" in broken_val_err
+    assert "day_01.py" in broken_val_err
+
+    rc_broken_run = main(["run", "--days-dir", str(broken_import_dir)])
+    assert rc_broken_run == 1
+    broken_run_err = capsys.readouterr().err
+    assert "Error:" in broken_run_err
+    assert "day_01.py" in broken_run_err
+
+    # CLI validate and run catch build_cases() exceptions cleanly and exit 1.
+    boom_cases_dir = tmp_path / "boom_cases_days"
+    _write_py(
+        boom_cases_dir / "day_01.py",
+        """
+        from scripts.generality.spec import DayAuditSpec
+
+        def _boom():
+            raise KeyError("bad_case_key")
+
+        def get_spec() -> DayAuditSpec:
+            return DayAuditSpec(
+                day=1,
+                title="Boom Cases",
+                oracle_part_one=lambda t: 0,
+                oracle_part_two=lambda t: 0,
+                build_cases=_boom,
+            )
+        """,
+    )
+    rc_boom_val = main(
+        [
+            "validate",
+            "--day",
+            "1",
+            "--repo-root",
+            str(tmp_path),
+            "--days-dir",
+            str(boom_cases_dir),
+        ]
+    )
+    assert rc_boom_val == 1
+    assert "Day 1: build_cases() raised KeyError" in capsys.readouterr().err
+
+    rc_boom_run = main(
+        [
+            "run",
+            "--day",
+            "1",
+            "--repo-root",
+            str(tmp_path),
+            "--days-dir",
+            str(boom_cases_dir),
+        ]
+    )
+    assert rc_boom_run == 1
+    assert "Day 1: build_cases() raised KeyError" in capsys.readouterr().err

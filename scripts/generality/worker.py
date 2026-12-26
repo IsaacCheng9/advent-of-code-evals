@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 import signal
 import sys
 import time
@@ -130,11 +131,13 @@ def run_case(
         actual = normalize_answer(raw_result)
         status = "pass" if actual == expected else "wrong_answer"
     except _CaseTimeoutError:
+        signal.setitimer(signal.ITIMER_REAL, 0.0)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         status = "timeout"
         error_type = "TimeoutError"
         error_message = f"Exceeded timeout of {timeout_s:g}s"
     except Exception as exc:  # noqa: BLE001
+        signal.setitimer(signal.ITIMER_REAL, 0.0)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         if alarm_fired:
             status = "timeout"
@@ -144,6 +147,14 @@ def run_case(
             status = "exception"
             error_type = type(exc).__name__
             error_message = _format_error_message(exc)
+    except BaseException:
+        signal.setitimer(signal.ITIMER_REAL, 0.0)
+        if not alarm_fired:
+            raise
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        status = "timeout"
+        error_type = "TimeoutError"
+        error_message = f"Exceeded timeout of {timeout_s:g}s"
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0.0)
         signal.signal(signal.SIGALRM, prev_handler)
@@ -172,13 +183,13 @@ def main() -> int:
 
     Raises:
         TypeError: If payload 'cases' is not a list.
-        ValueError: If timeout_s is not positive.
+        ValueError: If timeout_s is not positive and finite.
     """
     payload = json.loads(sys.stdin.read())
     script_path = Path(str(payload["script_path"]))
     timeout_s = float(payload["timeout_s"])
-    if timeout_s <= 0:
-        raise ValueError(f"timeout_s must be positive, got {timeout_s}")
+    if not math.isfinite(timeout_s) or timeout_s <= 0:
+        raise ValueError(f"timeout_s must be positive and finite, got {timeout_s}")
 
     raw_cases = payload["cases"]
     if not isinstance(raw_cases, list):
