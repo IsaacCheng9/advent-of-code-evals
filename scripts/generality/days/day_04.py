@@ -84,6 +84,9 @@ def oracle_part_two(text: str) -> int:
 
     Returns:
         Minimum repeating instruction length of the concatenated barcode.
+
+    Raises:
+        ValueError: If text contains no barcode characters.
     """
     combined = "".join(text.split())
     return _min_period(combined)
