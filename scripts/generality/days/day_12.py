@@ -1,4 +1,4 @@
-"""Generality audit spec for Advent of Code 2026 Day 12: Unfathomable Workshop."""
+"""Generality audit spec for AoC 2026 Day 12: Unfathomable Workshop."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ DEFAULT_EXPANSIONS = 8
 type Point = tuple[int, int]
 type PortEdge = tuple[Point, Point, int]
 
-# Worked example verbatim from 2026/day_12/problem.txt (lines 16-71).
+# Worked example verbatim from 2026/day_12/problem.txt (lines 16-70).
 _EX_WORKED = """\
 Room "T":
 
@@ -100,7 +100,7 @@ class RoomSpec:
 
 @dataclass(frozen=True, slots=True)
 class Schematic:
-    """Validated workshop schematic with uniform recursive and mundane sizes."""
+    """Validated schematic with uniform recursive and mundane grid sizes."""
 
     rooms: dict[str, RoomSpec]
     rec_size: int
@@ -392,7 +392,9 @@ def solve_for_expansions(text: str, expansions: int) -> int:
     Starts with a recursive deployment of room T, applies ``expansions``
     recursive expansions, and deploys every resulting room in mundane mode.
     Makes no assumptions about room sizes, door centering, or uniform door
-    offsets across room types.
+    offsets across room types. Runtime depends on the number of connected
+    outer boundary ports per level, which can grow as R^k per side for dense
+    open templates.
 
     Args:
         text: Raw Day 12 puzzle schematic text.
@@ -867,7 +869,7 @@ def _case_off_center_aligned_7x7() -> str:
                 (
                     "XXXXXBX",
                     "XBBBBBX",
-                    "XBTTTBA",
+                    "XBTTTBX",
                     "XBXBXBX",
                     "XBAABAX",
                     "BTTABAB",
@@ -1084,8 +1086,8 @@ def _case_rec_5_mundane_3() -> str:
     )
 
 
-def _case_single_room_type() -> str:
-    """Build a schematic containing only Room 'T' (1x1 rec, 5x5 mundane)."""
+def _case_rec_1_mundane_5() -> str:
+    """Build a degenerate 1x1 single-room-type rec and 5x5 mundane case."""
     m_t = (
         "##.##",
         "#...#",
@@ -1139,11 +1141,11 @@ def _case_case_sensitive_names() -> str:
     )
     return _format_schematic(
         [
-            ("T", ("00A00", "0AtA0", "AA0AA", "0t000", "00t00"), m_slow),
-            ("t", ("00t00", "0tAt0", "tt0tt", "00tA0", "00t00"), m_fast),
-            ("A", ("00A00", "0AAA0", "AA0AA", "0At00", "00A00"), m_slow),
+            ("T", ("00A00", "0At90", "AAaAA", "0tt00", "00t00"), m_slow),
+            ("t", ("00t00", "0tAT0", "ttatt", "00tA0", "00t00"), m_fast),
+            ("A", ("00A00", "0AA90", "AAaAA", "0At00", "00A00"), m_slow),
             ("a", ("00000",) * 5, m_block),
-            ("9", ("00900", "0t9t0", "99t99", "0t9t0", "00900"), m_corner),
+            ("9", ("00A00", "0At90", "AAaAA", "0tAA0", "00A00"), m_corner),
             ("0", ("00000",) * 5, m_block),
         ]
     )
@@ -1399,14 +1401,14 @@ def build_cases() -> list[TestCase]:
             text=_case_rec_5_mundane_3(),
             description="5x5 recursive templates with 3x3 mundane mazes",
         ),
-        # Tier 2: Single room type (Room "T" only).
         _make_case(
-            case_id="t2_single_room_type",
+            case_id="t2_rec_1_mundane_5",
             tier="tier2",
-            category="single_room_type",
-            text=_case_single_room_type(),
+            category="mismatched_rec_and_mundane_sizes",
+            text=_case_rec_1_mundane_5(),
             description=(
-                "Single-room schematic with 1x1 recursive T and 5x5 mundane maze"
+                "Degenerate 1x1 single-room-type recursive template paired "
+                "with a 5x5 mundane maze"
             ),
         ),
         # Tier 2: Extra unreferenced and dead-end room types.

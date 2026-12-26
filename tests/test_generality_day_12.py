@@ -15,6 +15,9 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.generality.days import discover_days
 from scripts.generality.days.day_12 import (
+    _compose_block,
+    _mundane_port_edges,
+    _reachable_rooms,
     build_cases,
     get_spec,
     oracle_part_one,
@@ -104,7 +107,7 @@ def _plain_grid_bfs(grid: list[str]) -> int:
 
 
 def _mundane_has_cycle(grid: tuple[str, ...]) -> bool:
-    """Return True if the open-cell graph of a mundane room contains a cycle."""
+    """Return True if a mundane room's open-cell graph contains a cycle."""
     n = len(grid)
     visited: set[tuple[int, int]] = set()
     for r in range(n):
@@ -209,7 +212,6 @@ def test_build_cases_deterministic_and_complete() -> None:
         "mismatched_door_offsets",
         "varied_room_sizes",
         "mismatched_rec_and_mundane_sizes",
-        "single_room_type",
         "unreachable_dead_room_types",
         "case_sensitive_and_symbol_names",
         "detour_via_north_south",
@@ -303,6 +305,27 @@ def test_tier2_stress_invariants(day12_cases: list[TestCase]) -> None:
             assert doors["W"][0] != mid
             assert doors["E"][0] != mid
 
+    # Aligned off-centre cases expose only their expected 4 recursive ports.
+    for cid, door_idx in (
+        ("t2_off_center_aligned_5x5", 1),
+        ("t2_off_center_aligned_7x7", 5),
+    ):
+        sch = parse_schematic(by_id[cid].text)
+        scale = 2 * sch.mundane_size
+        width = scale * sch.rec_size
+        pos = door_idx * scale + 2 * door_idx + 1
+        expected_ports = {(0, pos), (width, pos), (pos, 0), (pos, width)}
+        base_ports = {
+            name: _mundane_port_edges(room) for name, room in sch.rooms.items()
+        }
+        for name, room in sch.rooms.items():
+            composed = _compose_block(room.recursive, base_ports, scale)
+            outer_ports = {pt for a, b, _ in composed for pt in (a, b)}
+            if base_ports[name]:
+                assert outer_ports == expected_ports
+            else:
+                assert outer_ports == set()
+
     # Door wall asymmetry: N/S column offset differs from W/E row offset.
     asym_sch = parse_schematic(by_id["t2_door_wall_asymmetry"].text)
     for room in asym_sch.rooms.values():
@@ -330,16 +353,16 @@ def test_tier2_stress_invariants(day12_cases: list[TestCase]) -> None:
     sch_7 = parse_schematic(by_id["t2_size_7x7"].text)
     assert sch_7.rec_size == 7 and sch_7.mundane_size == 7
 
-    # Mismatched recursive vs mundane grid sizes.
+    # Mismatched recursive vs mundane grid sizes (including degenerate 1x1).
     sch_3_5 = parse_schematic(by_id["t2_rec_3_mundane_5"].text)
     assert sch_3_5.rec_size == 3 and sch_3_5.mundane_size == 5
     sch_5_3 = parse_schematic(by_id["t2_rec_5_mundane_3"].text)
     assert sch_5_3.rec_size == 5 and sch_5_3.mundane_size == 3
-
-    # Single room type: only Room "T" defined.
-    sch_single = parse_schematic(by_id["t2_single_room_type"].text)
-    assert set(sch_single.rooms) == {"T"}
-    assert by_id["t2_single_room_type"].expected == "6"
+    sch_1_5 = parse_schematic(by_id["t2_rec_1_mundane_5"].text)
+    assert sch_1_5.rec_size == 1 and sch_1_5.mundane_size == 5
+    assert set(sch_1_5.rooms) == {"T"}
+    assert by_id["t2_rec_1_mundane_5"].category == "mismatched_rec_and_mundane_sizes"
+    assert by_id["t2_rec_1_mundane_5"].expected == "6"
 
     # Unreachable dead rooms: Z and Q are never referenced from T.
     sch_unreach = parse_schematic(by_id["t2_unreachable_dead_rooms"].text)
@@ -348,11 +371,13 @@ def test_tier2_stress_invariants(day12_cases: list[TestCase]) -> None:
         joined = "".join(sch_unreach.rooms[name].recursive)
         assert "Z" not in joined and "Q" not in joined
 
-    # Case-sensitive names: T/t and A/a both exist with distinct grids.
+    # Case-sensitive names: T/t and A/a differ and all rooms are reachable.
     sch_case = parse_schematic(by_id["t2_case_sensitive_names"].text)
     assert {"T", "t", "A", "a", "0", "9"} <= set(sch_case.rooms)
+    assert _reachable_rooms(sch_case, "T") == set(sch_case.rooms)
     assert sch_case.rooms["T"].mundane != sch_case.rooms["t"].mundane
     assert sch_case.rooms["A"].mundane != sch_case.rooms["a"].mundane
+    assert by_id["t2_case_sensitive_names"].expected == "113211310"
 
     # Detour via N/S: center blocked, and cheaper vertical branch flips
     # between 0 expansions (North via A wins) and 1+ expansions (South via C).
