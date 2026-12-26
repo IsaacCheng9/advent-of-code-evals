@@ -100,7 +100,7 @@ The [full ablation write-up](2026/ABLATION.md) covers the setup, constraint comp
 
 ## How General Are the Solutions?
 
-Passing `input.txt` does not show whether a script overfitted to quirks of the official puzzle input. All `564` archived scripts across `12` days and `7` phases were audited in cold subprocesses against `519` deterministic test cases (`121` Tier 1 worked examples and `input.txt`-shaped baselines, plus `398` Tier 2 specification stress tests), totalling `24,393` evaluations at a `5.0 s` per-case timeout.
+Passing `input.txt` does not show whether a script overfitted to quirks of the official puzzle input. All `564` archived scripts across `12` days and `7` phases were audited against `519` deterministic test cases (`121` Tier 1 worked examples and `input.txt`-shaped baselines, plus `398` Tier 2 specification stress tests), totalling `24,393` evaluations – each script in its own subprocess with a fresh module reload per case – at a `5.0 s` per-case timeout.
 
 | Model | Core `initial` (36) | Core `refactored` (36) | High All Phases | High Eval Pass Rate | Regressions vs `initial.py` |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -113,8 +113,8 @@ Passing `input.txt` does not show whether a script overfitted to quirks of the o
 
 - **Overall pass rates stay high on evaluations (`98.24%`) but expose clear script-level cracks (`84.6%`)** – `477/564` scripts passed every test case, with five of the 12 days sweeping `47/47` (Days 01, 02, 04, 05, and 11).
 - **Gemini 4 Neon leads on script all-pass rate and GPT-6.3 Astra leads on evaluation pass rate** – at `high` effort Neon leads `88/96` against Astra's `86/96` (`87/96` excluding Day 03 trailing blank lines, `99.06%` evaluations), while Opus 5.6 drops to `77/96`.
-- **Refactoring regressions concentrate in Claude Opus 5.6** – across all `420` non-initial scripts, `32` fixed prior failures and `23` introduced new ones, with Opus 5.6 causing `14` of the `23` (`60.9%`), including the archive's sole Tier 1 worked-example failure on Day 12.
-- **Speed did not require trading away generality** – the fastest high-effort scripts on Days 10 (`34.74 ms`, `44/44`) and 12 (`8.30 ms`, `20/20`) and the fastest self-refactored script on Day 09 (`13.79 ms`, `46/46`) all passed 100% of cases.
+- **Refactoring regressions concentrate in Claude Opus 5.6** – across all `420` non-initial scripts, `32` fixed prior failures and `23` introduced new ones (adding `115` failing case evaluations while removing `97`, from `291` to `309`), with Opus 5.6 causing `14` of the `23` regressions (`60.9%`), including the archive's sole Tier 1 worked-example failure on Day 12.
+- **Speed did not require trading away generality** – the fastest high-effort scripts on Days 10 (`34.74 ms`, `44/44`) and 12 (`8.30 ms`, `20/20`) and the fastest self-refactored `high` script on Day 09 (`13.79 ms`, `46/46`) all passed 100% of cases.
 
 The [full generality audit write-up](2026/GENERALITY.md) covers the methodology, sensitivity analysis, paired phase transitions, speed-versus-generality findings, and every failing script.
 
