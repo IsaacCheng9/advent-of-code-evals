@@ -296,7 +296,7 @@ def _build_acyclic_dag(
         its exact planted Fraction coordinate pair.
     """
     node_names = _mint_names(prefix, size - 1) + [target]
-    anchor_count = max(2, min(size // 5, 20, (size + 2) // 3))
+    anchor_count = max(2, min(size // 5, 20))
     coords: dict[str, _Point] = {}
     rules: list[str] = []
 
@@ -357,7 +357,7 @@ def _build_acyclic_dag(
             frontier.append(name)
             continue
 
-        merge_prob = (f_len - 2) / max(1, rem - 1)
+        merge_prob = (f_len - 2) / (rem - 1)
         must_merge = f_len > 2 and rem <= 2 * f_len - 2
         if f_len > 2 and pair is not None and (must_merge or rng.random() < merge_prob):
             i, j = pair

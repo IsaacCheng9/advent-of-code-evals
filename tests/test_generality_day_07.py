@@ -396,11 +396,24 @@ def test_tier2_stress_properties() -> None:
     under_rules = _parse_strict_rules(under.case.text)
     assert len(under_rules) < len(under.witness)
 
-    # Redundant case has strictly more equations than variables and duplicates.
+    # Redundant case has strictly more equations than variables, exact
+    # duplicates, and swapped-endpoint 'between' duplicates in both components.
     red = entries["t2_redundant_p1"]
     red_lines = [line for line in red.case.text.splitlines() if line.strip()]
     assert len(red_lines) > len(red.witness)
     assert len(set(red_lines)) < len(red_lines)
+    red_between = {
+        (rule[1], rule[2], rule[3])
+        for rule in _parse_strict_rules(red.case.text)
+        if rule[0] == "between"
+    }
+    swapped_midpoints = {
+        lhs
+        for lhs, left, right in red_between
+        if left != right and (lhs, right, left) in red_between
+    }
+    assert any(name == "SHOVEL" or name.startswith("RS") for name in swapped_midpoints)
+    assert any(name == "X" or name.startswith("RX") for name in swapped_midpoints)
 
     # Reverse chain puts SHOVEL on line 1.
     rev_lines = entries["t2_reverse_chain_p1"].case.text.splitlines()
