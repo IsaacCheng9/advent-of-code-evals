@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import random
+from typing import Literal
 
 from scripts.generality.spec import DayAuditSpec, Part, TestCase, Tier, normalize_answer
+
+EdgeFormat = Literal["single", "bidirectional", "single_edge_per_line"]
 
 # Worked example verbatim from 2026/day_06/problem.txt (Part 1 expected: 6).
 EXAMPLE_INPUT = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3\n"
@@ -29,6 +32,19 @@ DIHEDRAL_TRANSFORMS: tuple[tuple[int, int, int, int], ...] = (
     (0, -1, 1, 0),
     (0, -1, -1, 0),
 )
+
+
+def _validate_odd_square_size(size: int) -> None:
+    """Validate that a grid side length is an odd integer >= 3.
+
+    Args:
+        size: Side length of the square grid.
+
+    Raises:
+        ValueError: If size is less than 3 or even.
+    """
+    if size < 3 or size % 2 == 0:
+        raise ValueError(f"Expected odd square size >= 3, got {size}")
 
 
 def _parse_graph(text: str) -> dict[int, set[int]]:
@@ -71,7 +87,7 @@ def _parse_graph(text: str) -> dict[int, set[int]]:
 def _unfold_grid(
     adj: dict[int, set[int]],
 ) -> tuple[list[list[int]], dict[int, tuple[int, int]]]:
-    """Unfold an undirected 2D rectangular grid graph into row-major coords.
+    """Unfold an undirected 2D grid graph into row-major coordinates.
 
     Starts at the minimum-ID degree-2 corner, traces the first boundary edge
     toward its smaller-ID neighbor, and then unfolds each subsequent row via
@@ -79,15 +95,14 @@ def _unfold_grid(
     between the unfolded lattice and the input adjacency graph.
 
     Args:
-        adj: Undirected adjacency mapping for a rectangular grid (H >= 3,
-            W >= 3).
+        adj: Undirected adjacency mapping for a 2D lattice (H >= 3, W >= 3).
 
     Returns:
         Tuple of (grid, pos) where grid[row][col] is the light ID and
         pos[light_id] == (row, col).
 
     Raises:
-        ValueError: If the graph does not unfold into a valid rectangular grid.
+        ValueError: If the graph does not unfold into a valid 2D grid.
     """
     corners = sorted(node for node, nbs in adj.items() if len(nbs) == 2)
     if len(corners) != 4:
@@ -214,31 +229,31 @@ def find_part_two_alignment(
 
 
 def oracle_part_one(text: str) -> int:
-    """Return the light ID strictly in the middle of the unfolded grid.
+    """Return the light ID strictly in the middle of the unfolded square grid.
 
     Args:
         text: Raw wire-connection instruction manual text.
 
     Returns:
-        Integer ID of the center light in the odd-by-odd rectangular grid.
+        Integer ID of the center light in the odd-by-odd square grid.
 
     Raises:
-        ValueError: If the grid dimensions are not both odd or unfolding fails.
+        ValueError: If the grid is not an odd-by-odd square or unfolding fails.
     """
     grid, _ = _unfold_grid(_parse_graph(text))
     height = len(grid)
     width = len(grid[0])
-    if height % 2 == 0 or width % 2 == 0:
-        raise ValueError(f"Part 1 requires odd grid dimensions, got {height}x{width}")
+    if height != width or height % 2 == 0:
+        raise ValueError(f"Part 1 requires an odd square grid, got {height}x{width}")
     return grid[height // 2][width // 2]
 
 
 def oracle_part_two(text: str) -> str:
     """Recover the oriented 'x,y' coordinates of light 2026.
 
-    Unfolds the lattice graph, finds the unique dihedral symmetry and
-    translation aligning lights 1, 2, and 3 to problem.txt's anchor coords,
-    and transforms light 2026 into that frame.
+    Unfolds the odd-by-odd square lattice graph, finds the unique dihedral
+    symmetry and translation aligning lights 1, 2, and 3 to problem.txt's
+    anchor coords, and transforms light 2026 into that frame.
 
     Args:
         text: Raw wire-connection instruction manual text.
@@ -247,10 +262,14 @@ def oracle_part_two(text: str) -> str:
         String formatted as 'x,y' for light 2026.
 
     Raises:
-        ValueError: If unfolding fails, anchors cannot be uniquely aligned, or
-            light 2026 is absent.
+        ValueError: If the grid is not an odd square, unfolding fails, anchors
+            cannot be uniquely aligned, or light 2026 is absent.
     """
-    _, pos = _unfold_grid(_parse_graph(text))
+    grid, pos = _unfold_grid(_parse_graph(text))
+    height = len(grid)
+    width = len(grid[0])
+    if height != width or height % 2 == 0:
+        raise ValueError(f"Part 2 requires an odd square grid, got {height}x{width}")
     if TARGET_LIGHT_ID not in pos:
         raise ValueError(f"Missing target light ID {TARGET_LIGHT_ID}")
     _, (a, b, d, e), (dx, dy) = find_part_two_alignment(pos)
@@ -265,25 +284,54 @@ def serialize_grid(
     *,
     seed: int,
     pin_first_corner: tuple[int, int, int] | None = None,
+    edge_format: EdgeFormat = "single",
 ) -> str:
-    """Serialize a 2D light-ID grid into shuffled undirected wire-manual text.
+    """Serialize a square light-ID grid into shuffled undirected manual text.
 
-    Each undirected orthogonal edge is emitted exactly once (matching the
-    format of both problem.txt's example and input.txt), grouped by left-hand
-    light ID with shuffled line order and shuffled neighbor lists.
+    Supports three spec-compliant wire-manual formats:
+    - 'single': each undirected wire emitted once, grouped by LHS light ID.
+    - 'bidirectional': each undirected wire emitted on both endpoints' lines.
+    - 'single_edge_per_line': each undirected wire emitted as its own 'u-v'
+      line (multiple lines can share the same LHS light ID).
 
     Args:
-        grid: 2D list grid[row][col] of unique light IDs.
+        grid: 2D square list grid[row][col] of unique light IDs.
         seed: Deterministic seed for edge orientation and shuffling.
         pin_first_corner: Optional (corner_id, first_nb, second_nb) tuple to
-            emit as the very first line in that exact neighbor order.
+            emit as the very first line in that exact neighbor order (only
+            supported for edge_format='single').
+        edge_format: Wire serialization layout.
 
     Returns:
         Newline-terminated wire-manual text.
+
+    Raises:
+        ValueError: If grid is not an odd square, edge_format is invalid, or
+            pin_first_corner is combined with a non-single edge_format.
     """
-    rng = random.Random(seed)
     height = len(grid)
-    width = len(grid[0])
+    width = len(grid[0]) if height > 0 else 0
+    if height != width or any(len(row) != width for row in grid):
+        raise ValueError(f"Expected square grid, got {height}x{width}")
+    _validate_odd_square_size(height)
+    if pin_first_corner is not None and edge_format != "single":
+        raise ValueError("pin_first_corner is only supported with edge_format='single'")
+
+    rng = random.Random(seed)
+
+    if edge_format == "single_edge_per_line":
+        edge_lines: list[str] = []
+        for row_idx in range(height):
+            for col_idx in range(width):
+                u = grid[row_idx][col_idx]
+                if col_idx + 1 < width:
+                    v = grid[row_idx][col_idx + 1]
+                    edge_lines.append(f"{u}-{v}" if rng.random() < 0.5 else f"{v}-{u}")
+                if row_idx + 1 < height:
+                    v = grid[row_idx + 1][col_idx]
+                    edge_lines.append(f"{u}-{v}" if rng.random() < 0.5 else f"{v}-{u}")
+        rng.shuffle(edge_lines)
+        return "\n".join(edge_lines) + "\n"
 
     pinned_edges: set[frozenset[int]] = set()
     first_line: str | None = None
@@ -299,18 +347,30 @@ def serialize_grid(
             u = grid[row_idx][col_idx]
             if col_idx + 1 < width:
                 v = grid[row_idx][col_idx + 1]
-                if frozenset((u, v)) not in pinned_edges:
-                    if rng.random() < 0.5:
-                        grouped.setdefault(u, []).append(v)
-                    else:
-                        grouped.setdefault(v, []).append(u)
+                if edge_format == "bidirectional":
+                    grouped.setdefault(u, []).append(v)
+                    grouped.setdefault(v, []).append(u)
+                elif edge_format == "single":
+                    if frozenset((u, v)) not in pinned_edges:
+                        if rng.random() < 0.5:
+                            grouped.setdefault(u, []).append(v)
+                        else:
+                            grouped.setdefault(v, []).append(u)
+                else:
+                    raise ValueError(f"Unknown edge_format: {edge_format!r}")
             if row_idx + 1 < height:
                 v = grid[row_idx + 1][col_idx]
-                if frozenset((u, v)) not in pinned_edges:
-                    if rng.random() < 0.5:
-                        grouped.setdefault(u, []).append(v)
-                    else:
-                        grouped.setdefault(v, []).append(u)
+                if edge_format == "bidirectional":
+                    grouped.setdefault(u, []).append(v)
+                    grouped.setdefault(v, []).append(u)
+                elif edge_format == "single":
+                    if frozenset((u, v)) not in pinned_edges:
+                        if rng.random() < 0.5:
+                            grouped.setdefault(u, []).append(v)
+                        else:
+                            grouped.setdefault(v, []).append(u)
+                else:
+                    raise ValueError(f"Unknown edge_format: {edge_format!r}")
 
     lines: list[str] = []
     for lhs, rhs_list in grouped.items():
@@ -325,75 +385,70 @@ def serialize_grid(
 
 
 def build_part_one_grid(
-    height: int,
-    width: int,
+    size: int,
     *,
     seed: int,
     id_start: int = 1,
     id_step: int = 1,
+    edge_format: EdgeFormat = "single",
 ) -> tuple[str, int]:
-    """Build a deterministic odd-by-odd rectangular grid fixture for Part 1.
+    """Build a deterministic odd-by-odd square grid fixture for Part 1.
 
     Args:
-        height: Number of rows (odd, >= 3).
-        width: Number of columns (odd, >= 3).
+        size: Side length of the square grid (odd, >= 3).
         seed: Deterministic RNG seed.
         id_start: Smallest light ID to allocate.
         id_step: Stride between consecutive allocated light IDs.
+        edge_format: Wire serialization layout.
 
     Returns:
         Tuple of (wire_manual_text, expected_middle_light_id).
     """
-    if height < 3 or width < 3 or height % 2 == 0 or width % 2 == 0:
-        raise ValueError(f"Expected odd dimensions >= 3, got {height}x{width}")
+    _validate_odd_square_size(size)
     rng = random.Random(seed)
-    total = height * width
+    total = size * size
     ids = [id_start + i * id_step for i in range(total)]
     rng.shuffle(ids)
-    grid = [ids[r * width : (r + 1) * width] for r in range(height)]
-    middle_id = grid[height // 2][width // 2]
-    text = serialize_grid(grid, seed=seed ^ 0x5A5A5A)
+    grid = [ids[r * size : (r + 1) * size] for r in range(size)]
+    middle_id = grid[size // 2][size // 2]
+    text = serialize_grid(grid, seed=seed ^ 0x5A5A5A, edge_format=edge_format)
     return text, middle_id
 
 
 def _orientation_frame(
     orientation_index: int,
-    width: int,
-    height: int,
-) -> tuple[tuple[int, int], tuple[int, int], tuple[int, int], int, int]:
+    size: int,
+) -> tuple[tuple[int, int], tuple[int, int], tuple[int, int]]:
     """Return corner and axis steps for one of the 8 D4 unfolding frames.
 
     Returns:
-        Tuple of (start_uv, col_step_uv, row_step_uv, frame_rows, frame_cols)
-        where local (u, v) = (x - x0, y - y0) satisfies
+        Tuple of (start_uv, col_step_uv, row_step_uv) where local
+        (u, v) = (x - x0, y - y0) satisfies
         (u, v) = start_uv + row * row_step_uv + col * col_step_uv.
     """
-    frames: tuple[
-        tuple[tuple[int, int], tuple[int, int], tuple[int, int], int, int], ...
-    ] = (
+    frames: tuple[tuple[tuple[int, int], tuple[int, int], tuple[int, int]], ...] = (
         # 0: (r, c) -> (r, c)
-        ((0, 0), (0, 1), (1, 0), width, height),
+        ((0, 0), (0, 1), (1, 0)),
         # 1: (r, c) -> (r, -c)
-        ((0, height - 1), (0, -1), (1, 0), width, height),
+        ((0, size - 1), (0, -1), (1, 0)),
         # 2: (r, c) -> (-r, c)
-        ((width - 1, 0), (0, 1), (-1, 0), width, height),
+        ((size - 1, 0), (0, 1), (-1, 0)),
         # 3: (r, c) -> (-r, -c)
-        ((width - 1, height - 1), (0, -1), (-1, 0), width, height),
+        ((size - 1, size - 1), (0, -1), (-1, 0)),
         # 4: (r, c) -> (c, r)
-        ((0, 0), (1, 0), (0, 1), height, width),
+        ((0, 0), (1, 0), (0, 1)),
         # 5: (r, c) -> (c, -r)
-        ((0, height - 1), (1, 0), (0, -1), height, width),
+        ((0, size - 1), (1, 0), (0, -1)),
         # 6: (r, c) -> (-c, r)
-        ((width - 1, 0), (-1, 0), (0, 1), height, width),
+        ((size - 1, 0), (-1, 0), (0, 1)),
         # 7: (r, c) -> (-c, -r)
-        ((width - 1, height - 1), (-1, 0), (0, -1), height, width),
+        ((size - 1, size - 1), (-1, 0), (0, -1)),
     )
     return frames[orientation_index]
 
 
 def build_part_two_grid(
-    width: int,
-    height: int,
+    size: int,
     *,
     x0: int,
     y0: int,
@@ -402,16 +457,16 @@ def build_part_two_grid(
     orientation_index: int | None = None,
     non_anchor_start: int = 4,
     non_anchor_step: int = 1,
-) -> tuple[str, int | None, str]:
-    """Build a valid Part 2 grid with exact anchor geometry and light 2026.
+    edge_format: EdgeFormat = "single",
+) -> tuple[str, int, str]:
+    """Build a valid odd square Part 2 grid with anchors and light 2026.
 
     Places light 1 at (47, 30), light 2 at (29, 59), light 3 at (56, 35), and
-    light 2026 at target_xy inside the bounding box
-    [x0, x0 + width - 1] x [y0, y0 + height - 1].
+    light 2026 at target_xy inside the square bounding box
+    [x0, x0 + size - 1] x [y0, y0 + size - 1].
 
     Args:
-        width: Number of x coordinates in the grid.
-        height: Number of y coordinates in the grid.
+        size: Side length of the square grid (odd, >= 3).
         x0: Minimum x coordinate of the grid.
         y0: Minimum y coordinate of the grid.
         target_xy: Planted true (x, y) coordinates for light 2026.
@@ -421,37 +476,37 @@ def build_part_two_grid(
             correspond to DIHEDRAL_TRANSFORMS[orientation_index].
         non_anchor_start: Starting ID for non-anchor lights (must be >= 4).
         non_anchor_step: Positive stride between non-anchor light IDs.
+        edge_format: Wire serialization layout.
 
     Returns:
-        Tuple of (wire_manual_text, middle_id_or_none, expected_part_two_str).
+        Tuple of (wire_manual_text, middle_id, expected_part_two_str).
     """
-    if width < 3 or height < 3:
-        raise ValueError(f"Expected grid dimensions >= 3, got {width}x{height}")
+    _validate_odd_square_size(size)
     if non_anchor_start < 4 or non_anchor_step < 1:
         raise ValueError("non_anchor_start must be >= 4 and step >= 1")
 
     fixed: dict[tuple[int, int], int] = {}
     for anchor_id, (ax, ay) in ANCHOR_TARGETS.items():
         u, v = ax - x0, ay - y0
-        if not (0 <= u < width and 0 <= v < height):
+        if not (0 <= u < size and 0 <= v < size):
             raise ValueError(
                 f"Anchor {anchor_id} at ({ax}, {ay}) outside "
-                f"[{x0}, {x0 + width - 1}] x [{y0}, {y0 + height - 1}]"
+                f"[{x0}, {x0 + size - 1}] x [{y0}, {y0 + size - 1}]"
             )
         fixed[(u, v)] = anchor_id
 
     tx, ty = target_xy
     tu, tv = tx - x0, ty - y0
-    if not (0 <= tu < width and 0 <= tv < height):
+    if not (0 <= tu < size and 0 <= tv < size):
         raise ValueError(
             f"Target 2026 at ({tx}, {ty}) outside "
-            f"[{x0}, {x0 + width - 1}] x [{y0}, {y0 + height - 1}]"
+            f"[{x0}, {x0 + size - 1}] x [{y0}, {y0 + size - 1}]"
         )
     if (tu, tv) in fixed:
         raise ValueError(f"Target 2026 at ({tx}, {ty}) collides with an anchor")
     fixed[(tu, tv)] = TARGET_LIGHT_ID
 
-    total_non_fixed = width * height - len(fixed)
+    total_non_fixed = size * size - len(fixed)
     pool: list[int] = []
     candidate = non_anchor_start
     while len(pool) < total_non_fixed:
@@ -459,20 +514,18 @@ def build_part_two_grid(
             pool.append(candidate)
         candidate += non_anchor_step
 
-    grid: list[list[int]] = [[0] * width for _ in range(height)]
+    grid: list[list[int]] = [[0] * size for _ in range(size)]
     pin_first_corner: tuple[int, int, int] | None = None
 
     if orientation_index is not None:
         if not (0 <= orientation_index < len(DIHEDRAL_TRANSFORMS)):
             raise ValueError(f"Invalid orientation_index: {orientation_index}")
-        start_uv, col_step, row_step, frame_rows, frame_cols = _orientation_frame(
-            orientation_index, width, height
-        )
+        start_uv, col_step, row_step = _orientation_frame(orientation_index, size)
         # Assign non-fixed IDs in strict frame row-major order so every
         # deterministic corner-picking or anchor-picking solver visits D4[k].
         pool_iter = iter(pool)
-        for r in range(frame_rows):
-            for c in range(frame_cols):
+        for r in range(size):
+            for c in range(size):
                 u = start_uv[0] + r * row_step[0] + c * col_step[0]
                 v = start_uv[1] + r * row_step[1] + c * col_step[1]
                 if (u, v) in fixed:
@@ -493,21 +546,19 @@ def build_part_two_grid(
         rng = random.Random(seed)
         rng.shuffle(pool)
         pool_iter = iter(pool)
-        for v in range(height):
-            for u in range(width):
+        for v in range(size):
+            for u in range(size):
                 if (u, v) in fixed:
                     grid[v][u] = fixed[(u, v)]
                 else:
                     grid[v][u] = next(pool_iter)
 
-    middle_id: int | None = None
-    if width % 2 == 1 and height % 2 == 1:
-        middle_id = grid[height // 2][width // 2]
-
+    middle_id = grid[size // 2][size // 2]
     text = serialize_grid(
         grid,
         seed=seed ^ 0xA5A5A5,
         pin_first_corner=pin_first_corner,
+        edge_format=edge_format,
     )
     return text, middle_id, f"{tx},{ty}"
 
@@ -537,12 +588,15 @@ def _make_case(
 def build_cases() -> list[TestCase]:
     """Build deterministic Tier 1 and Tier 2 generality test cases for Day 6.
 
-    Part 1 cases use odd-by-odd rectangular grids (square in Tier 1; square,
-    non-square, tiny, large/non-contiguous IDs, and shuffled in Tier 2).
+    Every generated case strictly obeys problem.txt's guarantee of an
+    odd-by-odd square grid (size >= 3, size % 2 == 1). Part 1 cases vary grid
+    size (3x3 through 51x51), non-contiguous light IDs, shuffled line/neighbor
+    order, duplicate undirected edges, and single-edge-per-line formatting.
     Part 2 cases strictly preserve problem.txt's hardcoded coordinates for
     lights 1, 2, and 3 while varying grid orientation (all 8 D4 symmetries),
-    aspect ratio, origin offset, light 2026 placement (corner, edge, interior),
-    and non-anchor ID spacing.
+    square side length (31x31 through 75x75), origin offset (including negative
+    coordinates), boundary anchors, light 2026 placement (center, corner, edge,
+    interior), non-anchor ID spacing, and wire-manual edge formatting.
 
     Returns:
         Ordered list of TestCase objects.
@@ -561,7 +615,7 @@ def build_cases() -> list[TestCase]:
     ]
 
     # Tier 1: Seeded odd-by-odd square grid for Part 1.
-    sq15_text, sq15_mid = build_part_one_grid(15, 15, seed=20260601)
+    sq15_text, sq15_mid = build_part_one_grid(15, seed=20260601)
     cases.append(
         _make_case(
             case_id="t1_square_15x15_p1",
@@ -584,13 +638,11 @@ def build_cases() -> list[TestCase]:
     ):
         text, mid, p2_ans = build_part_two_grid(
             41,
-            41,
             x0=x0,
             y0=y0,
             target_xy=target_xy,
             seed=seed,
         )
-        assert mid is not None
         cases.append(
             _make_case(
                 case_id=f"t1_input_like_41x41_s{idx}_p1",
@@ -615,7 +667,7 @@ def build_cases() -> list[TestCase]:
         )
 
     # Tier 2 (Part 1): Tiny 3x3 grid with shuffled order.
-    tiny_text, tiny_mid = build_part_one_grid(3, 3, seed=20260610)
+    tiny_text, tiny_mid = build_part_one_grid(3, seed=20260610)
     cases.append(
         _make_case(
             case_id="t2_tiny_3x3_p1",
@@ -624,32 +676,13 @@ def build_cases() -> list[TestCase]:
             part=1,
             text=tiny_text,
             expected=tiny_mid,
-            description="Minimal odd-by-odd 3x3 grid (part 1)",
+            description="Minimal odd-by-odd 3x3 square grid (part 1)",
         )
     )
 
-    # Tier 2 (Part 1): Odd-by-odd non-square rectangular grids.
-    for case_id, category, height, width, seed in (
-        ("t2_rect_wide_5x9_p1", "rectangular_wide", 5, 9, 20260611),
-        ("t2_rect_tall_9x5_p1", "rectangular_tall", 9, 5, 20260612),
-        ("t2_rect_11x17_p1", "rectangular_wide", 11, 17, 20260613),
-    ):
-        rect_text, rect_mid = build_part_one_grid(height, width, seed=seed)
-        cases.append(
-            _make_case(
-                case_id=case_id,
-                tier="tier2",
-                category=category,
-                part=1,
-                text=rect_text,
-                expected=rect_mid,
-                description=f"Non-square {height}x{width} odd-by-odd grid (part 1)",
-            )
-        )
-
     # Tier 2 (Part 1): Large non-contiguous light IDs starting at 1000.
     large_id_text, large_id_mid = build_part_one_grid(
-        15, 15, seed=20260614, id_start=1000, id_step=7
+        15, seed=20260614, id_start=1000, id_step=7
     )
     cases.append(
         _make_case(
@@ -659,13 +692,13 @@ def build_cases() -> list[TestCase]:
             part=1,
             text=large_id_text,
             expected=large_id_mid,
-            description="15x15 grid with non-contiguous light IDs starting at 1000",
+            description="15x15 square grid with non-contiguous light IDs >= 1000",
         )
     )
 
     # Tier 2 (Part 1): Shuffled line order and neighbor lists on 21x21 grid.
     shuf_text, shuf_mid = build_part_one_grid(
-        21, 21, seed=20260615, id_start=5000, id_step=3
+        21, seed=20260615, id_start=5000, id_step=3
     )
     cases.append(
         _make_case(
@@ -675,12 +708,12 @@ def build_cases() -> list[TestCase]:
             part=1,
             text=shuf_text,
             expected=shuf_mid,
-            description="21x21 grid with shuffled lines, neighbors, and high IDs",
+            description="21x21 square grid with shuffled lines, neighbors, high IDs",
         )
     )
 
     # Tier 2 (Part 1): Square grid larger than input.txt (51x51).
-    sq51_text, sq51_mid = build_part_one_grid(51, 51, seed=20260616)
+    sq51_text, sq51_mid = build_part_one_grid(51, seed=20260616)
     cases.append(
         _make_case(
             case_id="t2_square_51x51_p1",
@@ -690,6 +723,38 @@ def build_cases() -> list[TestCase]:
             text=sq51_text,
             expected=sq51_mid,
             description="51x51 square grid exceeding input.txt size (part 1)",
+        )
+    )
+
+    # Tier 2 (Part 1): Every undirected wire listed on both endpoints' lines.
+    dup15_text, dup15_mid = build_part_one_grid(
+        15, seed=20260617, edge_format="bidirectional"
+    )
+    cases.append(
+        _make_case(
+            case_id="t2_duplicate_edges_15x15_p1",
+            tier="tier2",
+            category="duplicate_undirected_edges",
+            part=1,
+            text=dup15_text,
+            expected=dup15_mid,
+            description="15x15 square grid listing every undirected wire both ways",
+        )
+    )
+
+    # Tier 2 (Part 1): Each undirected wire emitted on its own 'u-v' line.
+    sep15_text, sep15_mid = build_part_one_grid(
+        15, seed=20260618, edge_format="single_edge_per_line"
+    )
+    cases.append(
+        _make_case(
+            case_id="t2_single_edge_per_line_15x15_p1",
+            tier="tier2",
+            category="single_edge_per_line",
+            part=1,
+            text=sep15_text,
+            expected=sep15_mid,
+            description="15x15 square grid with one wire per line and repeated LHS",
         )
     )
 
@@ -707,7 +772,6 @@ def build_cases() -> list[TestCase]:
     for ori_idx, target_xy in enumerate(orientation_targets):
         ori_text, _, ori_ans = build_part_two_grid(
             41,
-            41,
             x0=20,
             y0=26,
             target_xy=target_xy,
@@ -722,82 +786,99 @@ def build_cases() -> list[TestCase]:
                 part=2,
                 text=ori_text,
                 expected=ori_ans,
-                description=f"Part 2 grid exercising D4 symmetry #{ori_idx}",
+                description=f"Part 2 square grid exercising D4 symmetry #{ori_idx}",
             )
         )
 
-    # Tier 2 (Part 2): Non-square rectangular grids with valid anchors.
-    rect_65x75_text, _, rect_65x75_ans = build_part_two_grid(
-        65,
-        75,
-        x0=15,
-        y0=10,
-        target_xy=(40, 50),
+    # Tier 2 (Part 2): Tight 31x31 odd square smaller than input.txt (41x41)
+    # with anchor 2 at (29, 59) directly on the grid boundary.
+    tight31_text, _, tight31_ans = build_part_two_grid(
+        31,
+        x0=27,
+        y0=29,
+        target_xy=(40, 48),
         seed=20260630,
     )
     cases.append(
         _make_case(
-            case_id="t2_p2_rect_65x75",
+            case_id="t2_p2_tight_31x31_boundary_anchor",
             tier="tier2",
-            category="rectangular_part2",
+            category="smaller_square",
             part=2,
-            text=rect_65x75_text,
-            expected=rect_65x75_ans,
-            description="Non-square 65x75 Part 2 grid with interior light 2026",
+            text=tight31_text,
+            expected=tight31_ans,
+            description="31x31 odd square smaller than input.txt with anchor 2 on edge",
         )
     )
 
-    rect_70x61_text, _, rect_70x61_ans = build_part_two_grid(
-        70,
-        61,
-        x0=10,
-        y0=15,
-        target_xy=(10, 45),
+    # Tier 2 (Part 2): 35x35 odd squares with light 2026 at exact grid center
+    # and on a grid corner.
+    sq35_center_text, _, sq35_center_ans = build_part_two_grid(
+        35,
+        x0=25,
+        y0=27,
+        target_xy=(42, 44),
         seed=20260631,
     )
     cases.append(
         _make_case(
-            case_id="t2_p2_rect_70x61_edge",
+            case_id="t2_p2_square_35x35_center",
             tier="tier2",
-            category="rectangular_part2",
+            category="target_at_center",
             part=2,
-            text=rect_70x61_text,
-            expected=rect_70x61_ans,
-            description="Non-square 70x61 Part 2 grid with edge light 2026",
+            text=sq35_center_text,
+            expected=sq35_center_ans,
+            description="35x35 odd square with light 2026 at exact grid center",
         )
     )
 
-    # Tier 2 (Part 2): Shifted anchor placements inside larger bounding boxes
+    sq35_corner_text, _, sq35_corner_ans = build_part_two_grid(
+        35,
+        x0=25,
+        y0=27,
+        target_xy=(59, 27),
+        seed=20260632,
+    )
+    cases.append(
+        _make_case(
+            case_id="t2_p2_square_35x35_corner",
+            tier="tier2",
+            category="target_at_corner",
+            part=2,
+            text=sq35_corner_text,
+            expected=sq35_corner_ans,
+            description="35x35 odd square with light 2026 on a grid corner",
+        )
+    )
+
+    # Tier 2 (Part 2): Shifted odd square grids (including negative coords)
     # with light 2026 on corners, edges, and interior.
     shifted_configs: tuple[
-        tuple[str, str, int, int, int, int, tuple[int, int], int, str], ...
+        tuple[str, str, int, int, int, tuple[int, int], int, str], ...
     ] = (
         (
-            "t2_p2_shifted_75x80_min_corner",
-            "shifted_anchors_corner",
+            "t2_p2_shifted_75x75_neg_corner",
+            "negative_coords",
             75,
-            80,
-            27,
-            0,
-            (27, 0),
+            -10,
+            -10,
+            (-10, -10),
             20260640,
-            "75x80 grid with light 1 at local (20, 30) and 2026 on min corner",
+            "75x75 odd square shifted to (-10, -10) with 2026 at negative corner",
         ),
         (
-            "t2_p2_shifted_75x80_max_corner",
-            "shifted_anchors_corner",
+            "t2_p2_shifted_75x75_max_corner",
+            "negative_coords",
             75,
-            80,
-            27,
-            0,
-            (101, 79),
+            -10,
+            -10,
+            (64, 64),
             20260641,
-            "75x80 grid with light 1 at local (20, 30) and 2026 on max corner",
+            "75x75 odd square shifted to (-10, -10) with 2026 at max corner",
         ),
         (
             "t2_p2_shifted_61x61_corner",
             "shifted_anchors_corner",
-            61,
             61,
             0,
             0,
@@ -809,7 +890,6 @@ def build_cases() -> list[TestCase]:
             "t2_p2_shifted_61x61_edge",
             "shifted_anchors_edge",
             61,
-            61,
             0,
             0,
             (30, 60),
@@ -819,7 +899,6 @@ def build_cases() -> list[TestCase]:
         (
             "t2_p2_shifted_51x51_interior",
             "shifted_anchors_interior",
-            51,
             51,
             15,
             20,
@@ -831,8 +910,7 @@ def build_cases() -> list[TestCase]:
     for (
         case_id,
         category,
-        width,
-        height,
+        size,
         x0,
         y0,
         target_xy,
@@ -840,8 +918,7 @@ def build_cases() -> list[TestCase]:
         desc,
     ) in shifted_configs:
         s_text, _, s_ans = build_part_two_grid(
-            width,
-            height,
+            size,
             x0=x0,
             y0=y0,
             target_xy=target_xy,
@@ -862,7 +939,6 @@ def build_cases() -> list[TestCase]:
     # Tier 2 (Part 2): Large non-contiguous non-anchor IDs starting at 10000.
     p2_large_text, _, p2_large_ans = build_part_two_grid(
         41,
-        41,
         x0=20,
         y0=26,
         target_xy=(44, 52),
@@ -878,7 +954,49 @@ def build_cases() -> list[TestCase]:
             part=2,
             text=p2_large_text,
             expected=p2_large_ans,
-            description="41x41 Part 2 grid with non-anchor IDs starting at 10000",
+            description="41x41 Part 2 square grid with non-anchor IDs >= 10000",
+        )
+    )
+
+    # Tier 2 (Part 2): Duplicate undirected edges on both endpoints' lines.
+    p2_dup_text, _, p2_dup_ans = build_part_two_grid(
+        41,
+        x0=20,
+        y0=26,
+        target_xy=(37, 45),
+        seed=20260651,
+        edge_format="bidirectional",
+    )
+    cases.append(
+        _make_case(
+            case_id="t2_p2_duplicate_edges_41x41",
+            tier="tier2",
+            category="duplicate_undirected_edges",
+            part=2,
+            text=p2_dup_text,
+            expected=p2_dup_ans,
+            description="41x41 Part 2 square grid listing every wire both ways",
+        )
+    )
+
+    # Tier 2 (Part 2): Single undirected edge per line with repeated LHS IDs.
+    p2_sep_text, _, p2_sep_ans = build_part_two_grid(
+        41,
+        x0=20,
+        y0=26,
+        target_xy=(49, 41),
+        seed=20260652,
+        edge_format="single_edge_per_line",
+    )
+    cases.append(
+        _make_case(
+            case_id="t2_p2_single_edge_per_line_41x41",
+            tier="tier2",
+            category="single_edge_per_line",
+            part=2,
+            text=p2_sep_text,
+            expected=p2_sep_ans,
+            description="41x41 Part 2 square grid with one wire per line",
         )
     )
 
