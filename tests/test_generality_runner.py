@@ -8,6 +8,7 @@ import sys
 import textwrap
 from collections import Counter
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -228,7 +229,11 @@ def test_discover_scripts_real_2026_repo() -> None:
 
 
 def test_discover_days_empty_and_synthetic(tmp_path: Path) -> None:
-    assert discover_days() == {}
+    default_specs = discover_days()
+    assert list(default_specs.keys()) == sorted(default_specs.keys())
+    assert all(
+        isinstance(day, int) and spec.day == day for day, spec in default_specs.items()
+    )
     assert discover_days(tmp_path) == {}
 
     _write_py(
@@ -313,6 +318,95 @@ def test_discover_days_rejects_mismatch_and_duplicates(tmp_path: Path) -> None:
     _write_py(dup_dir / "day_01.py", day_src)
     with pytest.raises(ValueError, match="Duplicate day spec"):
         discover_days(dup_dir, package_name="test_dup_days")
+
+
+def test_discover_days_custom_dir_isolates_sys_modules(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _write_day_fixture(tmp_path, day=1, verified_answers={"1": "30", "2": "200"})
+    custom_dir = tmp_path / "custom_days"
+    _write_py(
+        custom_dir / "day_01.py",
+        """
+        from scripts.generality.spec import DayAuditSpec, TestCase
+
+        def _p1(text: str) -> int:
+            return sum(int(line) for line in text.splitlines() if line.strip())
+
+        def _p2(text: str) -> int:
+            total = 1
+            for line in text.splitlines():
+                if line.strip():
+                    total *= int(line)
+            return total
+
+        def get_spec() -> DayAuditSpec:
+            return DayAuditSpec(
+                day=1,
+                title="Custom Isolated Day",
+                oracle_part_one=_p1,
+                oracle_part_two=_p2,
+                build_cases=lambda: [
+                    TestCase("t1", "tier1", "basic", 1, "2\\n3\\n", "5"),
+                    TestCase("t2", "tier2", "edge", 2, "2\\n3\\n", "6"),
+                ],
+            )
+        """,
+    )
+
+    real_mod_key = "scripts.generality.days.day_01"
+    monkeypatch.delitem(sys.modules, real_mod_key, raising=False)
+
+    specs = discover_days(custom_dir)
+    assert list(specs.keys()) == [1]
+    assert real_mod_key not in sys.modules
+
+    rc = main(
+        [
+            "validate",
+            "--day",
+            "1",
+            "--year",
+            "2026",
+            "--repo-root",
+            str(tmp_path),
+            "--days-dir",
+            str(custom_dir),
+        ]
+    )
+    assert rc == 0
+    assert real_mod_key not in sys.modules
+
+    sentinel = ModuleType("sentinel")
+    monkeypatch.setitem(sys.modules, real_mod_key, sentinel)
+    discover_days(custom_dir)
+    assert sys.modules[real_mod_key] is sentinel
+
+
+def test_discover_days_rejects_invalid_dir_filenames_and_specs(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="Days directory does not exist"):
+        discover_days(tmp_path / "missing_days_dir")
+
+    bad_name_dir = tmp_path / "bad_name"
+    _write_py(bad_name_dir / "day_foo.py", "def get_spec(): return None\n")
+    with pytest.raises(ValueError, match="Invalid day module filename"):
+        discover_days(bad_name_dir)
+
+    missing_fn_dir = tmp_path / "missing_fn"
+    _write_py(missing_fn_dir / "day_01.py", "VALUE = 1\n")
+    with pytest.raises(TypeError, match="must define callable get_spec"):
+        discover_days(missing_fn_dir)
+
+    non_callable_dir = tmp_path / "non_callable"
+    _write_py(non_callable_dir / "day_01.py", "get_spec = 42\n")
+    with pytest.raises(TypeError, match="must define callable get_spec"):
+        discover_days(non_callable_dir)
+
+    wrong_return_dir = tmp_path / "wrong_return"
+    _write_py(wrong_return_dir / "day_01.py", "def get_spec(): return 'not_a_spec'\n")
+    with pytest.raises(TypeError, match="expected DayAuditSpec"):
+        discover_days(wrong_return_dir)
 
 
 def test_cold_reload_isolation_and_dataclasses(tmp_path: Path) -> None:
@@ -403,7 +497,10 @@ def test_all_four_outcome_statuses(tmp_path: Path) -> None:
             if mode == "boom":
                 raise ZeroDivisionError("cannot divide by zero")
             if mode == "slow":
-                time.sleep(2.0)
+                try:
+                    time.sleep(2.0)
+                except Exception:
+                    return 1
                 return 1
             return 0
 
@@ -511,6 +608,49 @@ def test_outer_hard_timeout_fallback_when_sigalrm_ignored(tmp_path: Path) -> Non
     assert by_id["ignored_sigalrm"].error_type == "TimeoutError"
 
 
+def test_audit_script_single_case_failure_branch(tmp_path: Path) -> None:
+    exit_script = _write_py(
+        tmp_path / "initial.py",
+        """
+        import sys
+
+        def part_one(text: str) -> int:
+            sys.exit(2)
+
+        def part_two(text: str) -> int:
+            return 0
+        """,
+    )
+    single_case = [TestCase("only_crash", "tier1", "crash", 1, "x", "1")]
+    crash_res = audit_script(
+        _make_script_record(exit_script), single_case, timeout_s=1.0
+    )
+    assert len(crash_res.outcomes) == 1
+    assert crash_res.outcomes[0].status == "exception"
+    assert crash_res.outcomes[0].error_type == "SubprocessError"
+
+    hang_script = _write_py(
+        tmp_path / "refactored.py",
+        """
+        import signal
+        import time
+
+        def part_one(text: str) -> int:
+            signal.signal(signal.SIGALRM, signal.SIG_IGN)
+            time.sleep(5.0)
+            return 0
+
+        def part_two(text: str) -> int:
+            return 0
+        """,
+    )
+    hang_case = [TestCase("only_hang", "tier2", "hang", 1, "x", "0")]
+    hang_res = audit_script(_make_script_record(hang_script), hang_case, timeout_s=0.1)
+    assert len(hang_res.outcomes) == 1
+    assert hang_res.outcomes[0].status == "timeout"
+    assert hang_res.outcomes[0].error_type == "TimeoutError"
+
+
 def test_validate_day_spec_pass_and_rejections(tmp_path: Path) -> None:
     _write_day_fixture(tmp_path, day=1, verified_answers={"1": "30", "2": "200"})
     spec = _valid_spec(day=1)
@@ -577,6 +717,17 @@ def test_validate_day_spec_pass_and_rejections(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="duplicate case_id"):
         validate_day_spec(dup_id_spec, tmp_path, year=2026)
 
+    # Rejects missing tier1.
+    missing_tier1_spec = DayAuditSpec(
+        day=1,
+        title="No Tier 1",
+        oracle_part_one=_sum_oracle,
+        oracle_part_two=_product_oracle,
+        build_cases=lambda: [TestCase("t2", "tier2", "edge", 1, "1\n", "1")],
+    )
+    with pytest.raises(ValueError, match="missing tier1"):
+        validate_day_spec(missing_tier1_spec, tmp_path, year=2026)
+
     # Rejects missing tier2.
     missing_tier_spec = DayAuditSpec(
         day=1,
@@ -588,10 +739,14 @@ def test_validate_day_spec_pass_and_rejections(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="missing tier2"):
         validate_day_spec(missing_tier_spec, tmp_path, year=2026)
 
-    # Rejects verified_answers mismatch on real input.txt.
+    # Rejects verified_answers mismatch on real input.txt (part 1 and part 2).
     _write_day_fixture(tmp_path, day=3, verified_answers={"1": "999", "2": "200"})
     with pytest.raises(ValueError, match="oracle_part_one mismatch on real input"):
         validate_day_spec(_valid_spec(day=3), tmp_path, year=2026)
+
+    _write_day_fixture(tmp_path, day=4, verified_answers={"1": "30", "2": "999"})
+    with pytest.raises(ValueError, match="oracle_part_two mismatch on real input"):
+        validate_day_spec(_valid_spec(day=4), tmp_path, year=2026)
 
 
 def test_find_initial_consensus_disagreements(tmp_path: Path) -> None:
@@ -842,3 +997,126 @@ def test_audit_day_and_cli_smoke(
     assert help_proc.returncode == 0
     assert "validate" in help_proc.stdout
     assert "run" in help_proc.stdout
+
+
+def test_audit_day_parallel_workers_deterministic_order(tmp_path: Path) -> None:
+    slow_first_src = """
+        import time
+
+        def part_one(text: str) -> int:
+            time.sleep(0.05)
+            return sum(int(line) for line in text.splitlines() if line.strip())
+
+        def part_two(text: str) -> int:
+            total = 1
+            for line in text.splitlines():
+                if line.strip():
+                    total *= int(line)
+            return total
+    """
+    fast_src = """
+        def part_one(text: str) -> int:
+            return sum(int(line) for line in text.splitlines() if line.strip())
+
+        def part_two(text: str) -> int:
+            total = 1
+            for line in text.splitlines():
+                if line.strip():
+                    total *= int(line)
+            return total
+    """
+    _write_py(
+        tmp_path / "2026" / "day_01" / "claude_opus_5_6" / "high" / "initial.py",
+        slow_first_src,
+    )
+    _write_py(
+        tmp_path / "2026" / "day_01" / "gemini_4_neon" / "high" / "initial.py",
+        fast_src,
+    )
+    _write_py(
+        tmp_path / "2026" / "day_01" / "gemini_4_neon" / "high" / "refactored.py",
+        fast_src,
+    )
+
+    results = audit_day(
+        _valid_spec(day=1),
+        tmp_path,
+        year=2026,
+        timeout_s=2.0,
+        workers=2,
+    )
+    rel_paths = [result.script.rel_path for result in results]
+    assert rel_paths == [
+        "2026/day_01/claude_opus_5_6/high/initial.py",
+        "2026/day_01/gemini_4_neon/high/initial.py",
+        "2026/day_01/gemini_4_neon/high/refactored.py",
+    ]
+    assert all(
+        outcome.status == "pass" for result in results for outcome in result.outcomes
+    )
+
+
+def test_cli_error_and_empty_days_paths(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    empty_days = tmp_path / "empty_days"
+    empty_days.mkdir()
+    rc_empty_val = main(["validate", "--days-dir", str(empty_days)])
+    assert rc_empty_val == 0
+    assert "No day specs discovered." in capsys.readouterr().out
+
+    rc_empty_run = main(["run", "--days-dir", str(empty_days)])
+    assert rc_empty_run == 0
+    assert "No day specs discovered." in capsys.readouterr().out
+
+    _write_day_fixture(tmp_path, day=1, verified_answers={"1": "999", "2": "200"})
+    days_dir = tmp_path / "days"
+    _write_py(
+        days_dir / "day_01.py",
+        """
+        from scripts.generality.spec import DayAuditSpec, TestCase
+
+        def get_spec() -> DayAuditSpec:
+            return DayAuditSpec(
+                day=1,
+                title="Bad Day",
+                oracle_part_one=lambda t: 30,
+                oracle_part_two=lambda t: 200,
+                build_cases=lambda: [
+                    TestCase("t1", "tier1", "basic", 1, "x", "30"),
+                    TestCase("t2", "tier2", "edge", 2, "x", "200"),
+                ],
+            )
+        """,
+    )
+
+    rc_val_fail = main(
+        [
+            "validate",
+            "--day",
+            "1",
+            "--year",
+            "2026",
+            "--repo-root",
+            str(tmp_path),
+            "--days-dir",
+            str(days_dir),
+        ]
+    )
+    assert rc_val_fail == 1
+    assert "Validation failed:" in capsys.readouterr().err
+
+    rc_unknown_day = main(
+        [
+            "validate",
+            "--day",
+            "99",
+            "--repo-root",
+            str(tmp_path),
+            "--days-dir",
+            str(days_dir),
+        ]
+    )
+    assert rc_unknown_day == 1
+    assert "Day 99 spec not found" in capsys.readouterr().err

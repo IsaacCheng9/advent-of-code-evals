@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import importlib.util
 import re
@@ -81,6 +82,11 @@ def discover_days(
         raise FileNotFoundError(f"Days directory does not exist: {target_dir}")
 
     use_package_import = target_dir == default_dir and package_name == __name__
+    if not use_package_import and package_name == __name__:
+        dir_hash = hashlib.sha256(str(target_dir).encode("utf-8")).hexdigest()[:12]
+        effective_package = f"_aoc_generality_days_{dir_hash}"
+    else:
+        effective_package = package_name
     specs: dict[int, DayAuditSpec] = {}
 
     for path in sorted(target_dir.glob("day_*.py")):
@@ -90,7 +96,7 @@ def discover_days(
                 f"Invalid day module filename {path.name!r}; expected day_<number>.py"
             )
         filename_day = int(match.group(1))
-        module_name = f"{package_name}.{path.stem}"
+        module_name = f"{effective_package}.{path.stem}"
         module = _load_day_module(path, module_name, use_package_import)
 
         get_spec = getattr(module, "get_spec", None)
