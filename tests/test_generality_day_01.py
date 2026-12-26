@@ -128,24 +128,10 @@ def test_every_case_has_strictly_unique_frequency_cutoffs() -> None:
             assert asc[2] < asc[3], f"{case.case_id} ties at bottom-3 cutoff"
 
 
-def test_oracles_match_independent_sort_reference_on_small_cases() -> None:
-    small_cases = [
-        case
-        for case in build_cases()
-        if case.category
-        in {
-            "example",
-            "baseline_small",
-            "exact_three_distinct",
-            "small_distinct_overlap",
-            "mixed_width_ids",
-            "zero_id",
-            "whitespace_formatting",
-            "clustered_order",
-        }
-    ]
-    assert len(small_cases) > 0
-    for case in small_cases:
+def test_oracles_match_independent_sort_reference() -> None:
+    cases = build_cases()
+    assert len(cases) > 0
+    for case in cases:
         if case.part == 1:
             expected = _independent_sort_reference(case.text, most_common=True)
             assert oracle_part_one(case.text) == expected
@@ -185,7 +171,7 @@ def test_oracles_reject_underdetermined_inputs() -> None:
     with pytest.raises(ValueError, match="at least 3 distinct IDs"):
         oracle_part_two("10\n20\n")
 
-    # Top-3 boundary tie: counts 4, 3, 2, 2.
+    # Top-3 boundary tie: counts 4, 3, 2, 2, 1.
     tied_top = "1\n1\n1\n1\n2\n2\n2\n3\n3\n4\n4\n5\n"
     with pytest.raises(ValueError, match="Ambiguous top-3 frequency boundary"):
         oracle_part_one(tied_top)

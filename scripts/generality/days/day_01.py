@@ -112,22 +112,18 @@ def oracle_part_two(text: str) -> int:
 def _expand_and_shuffle(
     freq_pairs: Sequence[tuple[int, int]],
     rng: random.Random,
-    *,
-    shuffle: bool = True,
 ) -> list[int]:
-    """Expand (id, count) pairs into a flat list and optionally shuffle it."""
+    """Expand (id, count) pairs into a flat list and shuffle it."""
     entries: list[int] = []
     for item_id, count in freq_pairs:
         entries.extend([item_id] * count)
-    if shuffle:
-        rng.shuffle(entries)
+    rng.shuffle(entries)
     return entries
 
 
-def _format_lines(entries: Sequence[int], *, trailing_newline: bool = True) -> str:
-    """Format integer IDs as one ID per line."""
-    body = "\n".join(str(item_id) for item_id in entries)
-    return f"{body}\n" if trailing_newline else body
+def _format_lines(entries: Sequence[int]) -> str:
+    """Format integer IDs as one ID per line with a trailing newline."""
+    return "\n".join(str(item_id) for item_id in entries) + "\n"
 
 
 def _make_pair(
@@ -448,29 +444,27 @@ def build_cases() -> list[TestCase]:
         )
     )
 
-    # Tier 2: Non-negative ID 0 in top-3 (Part 1) and in bottom-3 (Part 2).
+    # Tier 2: Non-negative ID 0 in top-3 (zero_top) and bottom-3 (zero_bottom).
     zero_top = _build_zero_id_input(_SEED_ZERO_ID_P1, zero_in_top=True)
     zero_bottom = _build_zero_id_input(_SEED_ZERO_ID_P2, zero_in_top=False)
-    cases.append(
-        TestCase(
-            case_id="t2_zero_id_top_p1",
+    cases.extend(
+        _make_pair(
+            "t2_zero_id_top",
             tier="tier2",
             category="zero_id",
-            part=1,
             text=zero_top,
-            expected=str(oracle_part_one(zero_top)),
-            description="ID 0 is among the 3 most common IDs (product is 0).",
+            description_p1="ID 0 is among the 3 most common IDs (product is 0).",
+            description_p2="ID 0 is present in top-3 but excluded from bottom-3.",
         )
     )
-    cases.append(
-        TestCase(
-            case_id="t2_zero_id_bottom_p2",
+    cases.extend(
+        _make_pair(
+            "t2_zero_id_bottom",
             tier="tier2",
             category="zero_id",
-            part=2,
             text=zero_bottom,
-            expected=str(oracle_part_two(zero_bottom)),
-            description="ID 0 is among the 3 least common IDs (product is 0).",
+            description_p1="ID 0 is present in bottom-3 but excluded from top-3.",
+            description_p2="ID 0 is among the 3 least common IDs (product is 0).",
         )
     )
 
@@ -568,11 +562,9 @@ def build_cases() -> list[TestCase]:
         (257, 12),
         (367, 15),
     ]
-    clustered_entries = _expand_and_shuffle(
-        clustered_pairs,
-        random.Random(0),
-        shuffle=False,
-    )
+    clustered_entries = [
+        item_id for item_id, count in clustered_pairs for _ in range(count)
+    ]
     cases.extend(
         _make_pair(
             "t2_clustered_order",
