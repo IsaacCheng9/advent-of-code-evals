@@ -568,6 +568,8 @@ def test_part_two_rejects_shared_component_robots() -> None:
         # 3-robot identical 2x2 boxes: every pair shares a shelter coordinate,
         # but the triple intersection of shelter coordinates is empty.
         "###########\n#SS#S.#.S##\n#.@#S@#S@##\n###########\n",
+        # 3-robot opposing 1x2 corridors: pairwise heuristic exits early.
+        "##########\n#@S#S@#@S#\n##########\n",
     ],
 )
 def test_part_two_rejects_unsolvable_broadcast_maps(
