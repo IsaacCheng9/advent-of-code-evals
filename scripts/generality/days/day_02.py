@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from collections import Counter
 
-from scripts.generality.spec import DayAuditSpec, Part, TestCase
+from scripts.generality.spec import DayAuditSpec, Part, TestCase, Tier
 
 COLORS = "roygbv"
 RING_SIZE = len(COLORS)
@@ -151,7 +151,7 @@ def _append_case(
     cases: list[TestCase],
     *,
     case_id: str,
-    tier: str,
+    tier: Tier,
     category: str,
     part: Part,
     text: str,
@@ -165,7 +165,7 @@ def _append_case(
     cases.append(
         TestCase(
             case_id=case_id,
-            tier="tier1" if tier == "tier1" else "tier2",
+            tier=tier,
             category=category,
             part=part,
             text=text,
@@ -179,7 +179,7 @@ def _append_both_parts(
     cases: list[TestCase],
     *,
     prefix: str,
-    tier: str,
+    tier: Tier,
     category: str,
     text: str,
     description: str,
@@ -312,25 +312,25 @@ def build_cases() -> list[TestCase]:
 
     # Tier 2: missing colors (2 to 4 of the 6 colors present).
     missing_color_cases = (
-        ("t2_missing_2colors_gv", "gvggvgvg\n", "Only green and violet"),
+        ("t2_only_2colors_gv", "gvggvgvg\n", "Only green and violet"),
         (
-            "t2_missing_2colors_rb",
+            "t2_only_2colors_rb",
             "rbrbbbrb\n",
             "Only red and blue (blue is minimum non-red)",
         ),
         (
-            "t2_missing_2colors_bv",
+            "t2_only_2colors_bv",
             "bvbvbbvb\n",
             "Only blue and violet (no red, blue is minimum)",
         ),
-        ("t2_missing_3colors_ygb", "ygbygbbygy\n", "Only yellow, green, blue"),
+        ("t2_only_3colors_ygb", "ygbygbbygy\n", "Only yellow, green, blue"),
         (
-            "t2_missing_4colors_rgbv",
+            "t2_only_4colors_rgbv",
             "rgvbrbvggrb\n",
             "Four colors missing orange and yellow",
         ),
         (
-            "t2_missing_4colors_oygb_180",
+            "t2_only_4colors_oygb_180",
             _random_program(rng, 180, "oygb"),
             "Seeded 4-color program missing red and violet",
         ),
