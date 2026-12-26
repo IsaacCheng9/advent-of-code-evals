@@ -221,7 +221,11 @@ def test_tier2_stress_invariants() -> None:
 
     rep_zero_text = by_id["t2_replace_leading_zero_p2"].text
     assert "[1->0]" in rep_zero_text.split()
+    without_rep_zero = " ".join(tok for tok in rep_zero_text.split() if tok != "[1->0]")
+    assert 2 in _ref_part_one_reachable(rep_zero_text)
     assert 2 in _ref_part_two_reachable(rep_zero_text)
+    assert 2 not in _ref_part_one_reachable(without_rep_zero)
+    assert 2 not in _ref_part_two_reachable(without_rep_zero)
 
     rep_12_345_text = by_id["t2_replace_12_to_345_p2"].text
     assert "[12->345]" in rep_12_345_text.split()
@@ -276,6 +280,15 @@ def test_tier2_stress_invariants() -> None:
     assert oracle_part_one(mul0_text) == oracle_part_one(without_mul0)
     assert oracle_part_two(mul0_text) == oracle_part_two(without_mul0)
 
+    # Large operands: Part 1 exceeds 9999 while Part 2 stays capped at 9999.
+    large_oct_text = by_id["t2_large_operands_oct_replace_p1"].text
+    assert {12300, 30014} <= _ref_part_one_reachable(large_oct_text)
+    assert max(_ref_part_two_reachable(large_oct_text)) <= 9999
+
+    over_cap_text = by_id["t2_operands_over_cap_p1"].text
+    assert 70000 in _ref_part_one_reachable(over_cap_text)
+    assert 70000 not in _ref_part_two_reachable(over_cap_text)
+
     # Full state-space closed forms: sum(0..999) and sum(0..9999).
     assert by_id["t2_all_digits_dense_p1"].expected == "499500"
     assert by_id["t2_all_digits_dense_p2"].expected == "49995000"
@@ -327,6 +340,13 @@ def test_oracles_match_independent_reference_on_small_sets() -> None:
     for text in handcrafted + random_sets:
         assert oracle_part_one(text) == sum(_ref_part_one_reachable(text))
         assert oracle_part_two(text) == sum(_ref_part_two_reachable(text))
+
+
+def test_all_build_cases_match_independent_reference() -> None:
+    """Verify every generated case matches the independent reference."""
+    for case in build_cases():
+        ref = _ref_part_one_reachable if case.part == 1 else _ref_part_two_reachable
+        assert case.expected == str(sum(ref(case.text)))
 
 
 @pytest.mark.parametrize(

@@ -358,7 +358,7 @@ def build_cases() -> list[TestCase]:
             tier="tier2",
             category="multi_digit_append",
             text="[99] [/3] [bksp]\n",
-            description="Multi-digit append [99] hitting 9999 cap",
+            description="Multi-digit append [99], hitting the 9999 cap in part 2",
         )
     )
     cases.extend(
@@ -367,7 +367,10 @@ def build_cases() -> list[TestCase]:
             tier="tier2",
             category="multi_digit_append",
             text="[9999] [/3] [bksp]\n",
-            description="Four-digit append [9999] hitting cap on first press",
+            description=(
+                "Four-digit append [9999], hitting the 9999 cap on first"
+                " press in part 2"
+            ),
         )
     )
 
@@ -438,7 +441,7 @@ def build_cases() -> list[TestCase]:
             case_prefix="t2_replace_leading_zero",
             tier="tier2",
             category="multi_digit_replace",
-            text="[1] [2] [1->0] [*7] [bksp]\n",
+            text="[12] [1->0] [*7]\n",
             description="Digit replacement [1->0] collapsing leading zeros",
         )
     )
@@ -474,7 +477,10 @@ def build_cases() -> list[TestCase]:
             tier="tier2",
             category="cap_boundary_9999",
             text="[1] [5] [0] [9] [*2]\n",
-            description="Boundary hitting 9999 via append and 10000 via append/mul",
+            description=(
+                "Buttons [1] [5] [0] [9] [*2], hitting 9999 and blocking"
+                " 10000 in part 2"
+            ),
         )
     )
     cases.extend(
@@ -530,7 +536,8 @@ def build_cases() -> list[TestCase]:
             category="oct_boundary",
             text="[1] [*2] [oct]\n",
             description=(
-                "Octal on powers of two: 512->1000 valid vs 4096->10000 blocked"
+                "Octal on powers of two, with 512->1000 allowed vs"
+                " 4096->10000 blocked in part 2"
             ),
         )
     )
@@ -540,7 +547,10 @@ def build_cases() -> list[TestCase]:
             tier="tier2",
             category="oct_boundary",
             text="[4] [0] [9] [5] [6] [oct]\n",
-            description="Octal threshold: 4095->7777 valid vs 4096->10000 blocked",
+            description=(
+                "Octal threshold, with 4095->7777 allowed vs 4096->10000"
+                " blocked in part 2"
+            ),
         )
     )
 
