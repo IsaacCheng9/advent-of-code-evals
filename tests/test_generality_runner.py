@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import subprocess
 import sys
@@ -17,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import scripts.generality.days as days_pkg
 from scripts.generality.days import discover_days
 from scripts.generality.runner import (
     audit_day,
@@ -382,6 +384,45 @@ def test_discover_days_custom_dir_isolates_sys_modules(
     monkeypatch.setitem(sys.modules, real_mod_key, sentinel)
     discover_days(custom_dir)
     assert sys.modules[real_mod_key] is sentinel
+
+
+def test_discover_days_real_package_import_path(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _write_py(
+        tmp_path / "day_97.py",
+        """
+        from scripts.generality.spec import DayAuditSpec, TestCase
+
+        def get_spec() -> DayAuditSpec:
+            return DayAuditSpec(
+                day=97,
+                title="Real Package Day",
+                oracle_part_one=lambda t: len(t),
+                oracle_part_two=lambda t: len(t) * 2,
+                build_cases=lambda: [
+                    TestCase("t1", "tier1", "basic", 1, "abc", "3"),
+                    TestCase("t2", "tier2", "edge", 2, "abc", "6"),
+                ],
+            )
+        """,
+    )
+    monkeypatch.setattr(days_pkg, "__file__", str(tmp_path / "__init__.py"))
+    monkeypatch.setattr(days_pkg, "__path__", [str(tmp_path)])
+    importlib.invalidate_caches()
+
+    mod_key = "scripts.generality.days.day_97"
+    try:
+        specs = discover_days()
+        assert list(specs) == [97]
+        assert specs[97].title == "Real Package Day"
+        assert mod_key in sys.modules
+    finally:
+        sys.modules.pop(mod_key, None)
+        if hasattr(days_pkg, "day_97"):
+            delattr(days_pkg, "day_97")
+        importlib.invalidate_caches()
 
 
 def test_discover_days_rejects_invalid_dir_filenames_and_specs(tmp_path: Path) -> None:
