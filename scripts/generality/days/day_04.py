@@ -49,10 +49,8 @@ def _min_period(barcode: str) -> int:
         raise ValueError("Barcode must not be empty")
 
     known = [(idx, ch) for idx, ch in enumerate(barcode) if ch != "?"]
-    if not known:
-        return 1
 
-    for period in range(1, length + 1):
+    for period in range(1, length):
         seen: dict[int, str] = {}
         for idx, ch in known:
             rem = idx % period
@@ -446,7 +444,7 @@ def build_cases() -> list[TestCase]:
         )
     )
 
-    # Tier 2: minimal period does not divide barcode length (prime lengths).
+    # Tier 2: minimal period does not divide barcode length.
     non_div_p1 = (
         "\n".join(
             [

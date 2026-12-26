@@ -84,6 +84,30 @@ def _exhaustive_small_alphabet_period(barcode: str, alphabet: str) -> int:
     raise AssertionError("No matching template found for barcode")
 
 
+def _adjacent_only_min_period(barcode: str) -> int:
+    """Return the smallest period passing a buggy adjacent-only comparison.
+
+    Only compares positions at distance p (i and i + p), missing conflicts
+    bridged by '?' wildcards across multiple periods.
+
+    Args:
+        barcode: Non-empty barcode string of color letters and '?'.
+
+    Returns:
+        Smallest positive integer p with no adjacent-period conflict.
+    """
+    length = len(barcode)
+    for period in range(1, length):
+        if all(
+            barcode[i] == "?"
+            or barcode[i + period] == "?"
+            or barcode[i] == barcode[i + period]
+            for i in range(length - period)
+        ):
+            return period
+    return length
+
+
 def test_discover_days_loads_day_04() -> None:
     """Ensure discover_days() discovers and returns the Day 4 audit spec."""
     specs = discover_days()
@@ -171,6 +195,15 @@ def test_tier2_stress_case_invariants() -> None:
             else:
                 assert len(joined) == 1
                 assert case.expected == "1"
+        elif case.category == "constant_color":
+            if case.part == 1:
+                for line in lines:
+                    assert len({ch for ch in line if ch != "?"}) == 1
+                    assert oracle_part_one(line) == 1
+                assert case.expected == str(len(lines))
+            else:
+                assert len({ch for ch in joined if ch != "?"}) == 1
+                assert case.expected == "1"
         elif case.category == "no_wildcards":
             assert "?" not in joined
         elif case.category == "full_length_period":
@@ -193,6 +226,14 @@ def test_tier2_stress_case_invariants() -> None:
                     assert oracle_part_one(line) > len(line) // 2
             else:
                 assert int(case.expected or "0") > len(joined) // 2
+        elif case.category == "wildcard_bridged_conflict":
+            if case.part == 1:
+                for line in lines:
+                    assert _adjacent_only_min_period(line) != oracle_part_one(line)
+                buggy_sum = sum(_adjacent_only_min_period(line) for line in lines)
+                assert str(buggy_sum) != case.expected
+            else:
+                assert str(_adjacent_only_min_period(joined)) != case.expected
         elif case.category == "all_six_colors":
             assert set(COLORS) <= set(joined)
 
