@@ -100,7 +100,7 @@ If this returns `auth_required` or `cookie_missing`:
 
 When `<day_dir>/problem.txt`, `<day_dir>/input.txt`, and `verified_answers` in
 `<day_dir>/results.json` already exist (for example when adding a new `(model,
-effort)` configuration such as `claude-opus-5-5/medium` or
+effort)` configuration such as `claude-opus-5-6/medium` or
 `gemini-4-neon/xhigh`), do **not** call `aoc.py fetch` or submit to
 `adventofcode.com`. Instead, regenerate `<day_dir>/problem_part1.txt` offline
 from `<day_dir>/problem.txt`:
