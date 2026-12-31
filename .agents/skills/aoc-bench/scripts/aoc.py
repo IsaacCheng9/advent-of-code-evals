@@ -112,6 +112,27 @@ BENCHMARK_CONFIGS: tuple[BenchmarkConfig, ...] = (
         option_key="effort",
     ),
     BenchmarkConfig(
+        model="claude-opus-5-6",
+        model_dir="claude_opus_5_6",
+        effort="medium",
+        provider="claudeAgent",
+        option_key="effort",
+    ),
+    BenchmarkConfig(
+        model="claude-opus-5-6",
+        model_dir="claude_opus_5_6",
+        effort="high",
+        provider="claudeAgent",
+        option_key="effort",
+    ),
+    BenchmarkConfig(
+        model="claude-opus-5-6",
+        model_dir="claude_opus_5_6",
+        effort="xhigh",
+        provider="claudeAgent",
+        option_key="effort",
+    ),
+    BenchmarkConfig(
         model="gemini-4-neon",
         model_dir="gemini_4_neon",
         effort="medium",
