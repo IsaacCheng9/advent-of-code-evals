@@ -2,15 +2,17 @@
 
 This project compares the code that four AI models write for the same programming puzzles. Each model solved all 12 days of [Advent of Code](https://adventofcode.com/2026/about) 2026, then refactored its own solutions. Every script is checked against the accepted answers and timed in the same way.
 
+Each day's puzzle has two parts, and the second is only revealed once the first is solved. The last day has just one, which makes 23 parts in total.
+
 > **Disclosure:** I work at Google, which develops Gemini, one of the models compared here. This is a personal project and isn't affiliated with my work at Google.
 
 ## Main Findings
 
-Every model solved all 23 puzzle parts on the first try, at every effort level. What separates them is how fast their code runs, how long it is, and how long it took to write.
+Every model solved all 23 parts on the first try, at every effort level. What separates them is how fast their code runs, how long it is, and how long it took to write.
 
-- **Gemini 4 Neon writes the fastest code, but also the longest** – it takes the top three places with 2,812 to 4,122 lines, while GPT-6.3 Astra never needs more than 970
-- **One run isn't enough to rank close models** – Claude Opus 5.6 was well behind Astra in the first run, ahead in the second, and level in the third
-- **The model doing the refactoring matters more than the code it starts from** – it explained about half of the variation in speed, against about a fifth for the starting code
+- **Gemini 4 Neon writes the fastest code, but also the longest** – it takes the top three places on the leaderboard with 2,812 to 4,122 lines, while GPT-6.3 Astra's entries total 970 lines or fewer
+- **One run isn't enough to rank close models** – Claude Opus 5.6 was well behind Astra in the first run, ahead in the second, and nearly level in the third
+- **The model doing the refactoring matters more than the code it starts from** – comparing relative speeds on the same puzzle, it explained about half of the variation, against about a fifth for the starting code
 - **Small changes to the prompt matter** – asking for 'maintainability' instead of 'performance' left code slower than before the refactor, until the prompt also ruled out slowdowns
 - **Passing the real puzzle doesn't mean a script works in general** – 87 of the 564 scripts failed at least one extra test
 
@@ -54,7 +56,7 @@ The first three experiments cover all 12 days with Neon, Astra, and Opus 5.6 at 
 
 ### How Much Does One Run Vary?
 
-Each model refactored the same `initial.py` two more times.
+Each model refactored its own `initial.py` two more times.
 
 | Model | Run 1 (Leaderboard) | Run 2 | Run 3 |
 | --- | ---: | ---: | ---: |
@@ -62,7 +64,7 @@ Each model refactored the same `initial.py` two more times.
 | GPT-6.3 Astra | 1.86 ms | 2.12 ms | 2.04 ms |
 | Claude Opus 5.6 | 3.20 ms | 1.76 ms | 2.06 ms |
 
-- Neon was fastest every time, so its lead isn't down to luck
+- Neon was fastest in all three runs
 - Opus 5.6 varied most, and its leaderboard run was its slowest on 11 of the 12 days
 - Each model's code length stayed within 11% across its three runs
 
@@ -101,7 +103,7 @@ Read the [full prompt write-up](2026/ABLATION.md), which also covers Opus 5.5 an
 
 ### Do the Solutions Work on Other Inputs?
 
-A script can pass the real puzzle by relying on something that happens to be true of that one input. For example, some Day 12 scripts assume every door is in the middle of a wall. To find these, all 564 scripts from the leaderboard and the experiments ran against 519 extra tests, including unusual inputs that the puzzle rules allow.
+A script can pass the real puzzle by relying on something that happens to be true of that one input. For example, some Day 12 scripts assume every door is in the middle of a wall. To find these, all 564 scripts from the leaderboard and the experiments ran against extra tests for their own day, including unusual inputs that the puzzle rules allow. There are 20 to 82 tests per day, and 519 in total.
 
 | Model | `high` Scripts That Passed Every Test |
 | --- | ---: |
@@ -117,9 +119,10 @@ Opus 5.5 isn't in the table because it only took part in some of the experiments
 
 ## Timing
 
+- Each script runs in its own process
 - Each part gets one untimed warmup call, then 20 timed calls, and the reported runtime is the median
-- Every call loads the script afresh, so nothing is cached from the previous one
-- Slow solutions get fewer runs: at most three if the first takes over 500 ms, and no more after a call that takes over 2 s
+- Every call reloads the script, so results it saved during the previous call are gone
+- Slow solutions get fewer runs: at most three if the first takes over 500 ms, and no more after a call that takes over 2 s. If that call is the warmup, it becomes the only result.
 - `results.json` also stores the mean, the minimum, and a 95% confidence interval where there are enough runs
 
 ## Repository Layout
@@ -139,8 +142,8 @@ Opus 5.5 isn't in the table because it only took part in some of the experiments
         └── high/
             ├── initial.py
             ├── refactored.py
-            ├── refactored_2.py         # Repeat runs (high only)
-            ├── refactored_3.py         # Repeat runs (high only)
+            ├── refactored_2.py          # Repeat runs (high only)
+            ├── refactored_3.py          # Repeat runs (high only)
             ├── refactored_from_*.py     # Started from another model's code (high only)
             ├── maintainable.py          # Prompt asks for maintainability
             └── maintainable_guarded.py  # Same, but no slower than initial.py (high only)

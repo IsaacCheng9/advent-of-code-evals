@@ -4,8 +4,8 @@ The main leaderboard uses one refactoring run per day, so a gap between two mode
 
 ## Summary
 
-- Neon wrote the fastest code in all three runs, so its lead isn't down to luck
-- One run can't reliably rank Opus 5.6 against Astra: Astra won the first, Opus 5.6 won the second, and the third was level
+- Neon had the fastest geomean in all three runs
+- One run can't reliably rank Opus 5.6 against Astra: Astra won the first, Opus 5.6 won the second, and the third was nearly level
 - Opus 5.6 varied the most, and its original leaderboard run was unusually slow
 - Code length barely changed between runs, so Neon's much longer code is a consistent habit
 
@@ -19,7 +19,7 @@ Each model repeated the refactor twice on each of the 12 days, giving 72 new run
 
 ## Results
 
-'Geomean' is the geometric mean of the 12 daily runtimes. 'Typical spread' divides the slowest run by the fastest on each day, then takes the median day, so 1.00x would mean no variation.
+'Geomean' is the geometric mean of the 12 daily runtimes. 'Typical spread' divides the slowest run by the fastest on each day, then takes the median day, so 1.00x would mean no variation on a typical day.
 
 | Model (`high`) | Geomean (Run 1) | Geomean (Run 2) | Geomean (Run 3) | Geomean (All Runs) | Typical Spread (All Runs) | Typical Spread (Runs 2 and 3) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -60,6 +60,8 @@ Single-run gaps between models, or between effort levels of one model, can be no
 
 - **Against its own `xhigh` run** – both `high` repeats had a lower geomean than the single `xhigh` run (2.66 ms), and were faster on 12 and nine of the 12 days
 - **Against Opus 5.5** – at `high`, the original run beat Opus 5.5 on seven of the 12 days, and the repeats beat it on 11 and 10
+
+Opus 5.6 also leads Opus 5.5 at the other two effort levels, but the `xhigh` lead is fragile. Opus 5.6 was faster on nine of the 12 days at `medium`, but only four at `xhigh`. Without Days 11 and 12, Opus 5.5 would lead at `xhigh`, by 1.82 ms to 2.40 ms.
 
 The table below counts the days on which each model's leaderboard run was faster at `xhigh` than at `medium`. The other effort levels weren't repeated, so these are single runs too.
 
