@@ -70,6 +70,7 @@ def test_discover_days_loads_day_01() -> None:
     assert spec.part_two_is_none is False
 
 
+@pytest.mark.usefixtures("puzzle_input")
 def test_validate_day_01_spec_passes_against_repo() -> None:
     spec = get_spec()
     cases = validate_day_spec(spec, REPO_ROOT)

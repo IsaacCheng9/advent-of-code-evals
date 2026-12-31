@@ -69,6 +69,9 @@ run in the local solutions repository.
   user
 - **Never overwrite `initial.py` during Phase 2** – Phase 2 writes exclusively
   to `refactored.py`
+- **Never commit puzzle text or inputs** – `problem.txt` and `input.txt` are
+  git-ignored, so a fresh clone or worktree lacks them. Copy them from the main
+  checkout, or re-run `fetch` if no copy exists
 
 ## Stage 0: Fetch Puzzle or Prepare Offline Backfill
 
