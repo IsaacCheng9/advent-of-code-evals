@@ -2,6 +2,8 @@
 
 An archive of LLM-written Advent of Code solutions, comparing how four frontier models solve and then refactor the same puzzles. Every script is checked against the accepted answers and benchmarked by the same harness.
 
+> **Disclosure:** I work at Google, which makes Gemini, one of the models compared here. This is a personal project and isn't affiliated with my work at Google.
+
 All 12 model and effort combinations solved all 23 parts of Advent of Code 2026 on the first try, so correctness does not separate them. The differences are in how fast the code runs, how much of it there is, and how long the model took to write it.
 
 ## 2026 Summary
