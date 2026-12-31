@@ -1242,7 +1242,7 @@ def test_parser_summary_defaults() -> None:
     assert args.write is False
 
 
-def test_benchmark_configs_cover_all_nine_active_tiers() -> None:
+def test_benchmark_configs_cover_all_twelve_active_tiers() -> None:
     configs = [
         (cfg.model, cfg.model_dir, cfg.effort, cfg.provider, cfg.option_key)
         for cfg in aoc.BENCHMARK_CONFIGS
@@ -1252,6 +1252,9 @@ def test_benchmark_configs_cover_all_nine_active_tiers() -> None:
         ("claude-opus-5-5", "claude_opus_5_5", "medium", "claudeAgent", "effort"),
         ("claude-opus-5-5", "claude_opus_5_5", "high", "claudeAgent", "effort"),
         ("claude-opus-5-5", "claude_opus_5_5", "xhigh", "claudeAgent", "effort"),
+        ("claude-opus-5-6", "claude_opus_5_6", "medium", "claudeAgent", "effort"),
+        ("claude-opus-5-6", "claude_opus_5_6", "high", "claudeAgent", "effort"),
+        ("claude-opus-5-6", "claude_opus_5_6", "xhigh", "claudeAgent", "effort"),
         ("gemini-4-neon", "gemini_4_neon", "medium", "antigravity", "thought_level"),
         ("gemini-4-neon", "gemini_4_neon", "high", "antigravity", "thought_level"),
         ("gemini-4-neon", "gemini_4_neon", "xhigh", "antigravity", "thought_level"),
