@@ -71,7 +71,8 @@ run in the local solutions repository.
   to `refactored.py`
 - **Never commit puzzle text or inputs** – `problem.txt` and `input.txt` are
   git-ignored, so a fresh clone or worktree lacks them. Copy them from the main
-  checkout, or re-run `fetch` if no copy exists
+  checkout. If no copy exists, re-run `fetch`, which is the one exception to
+  staying offline on backfills
 
 ## Stage 0: Fetch Puzzle or Prepare Offline Backfill
 
