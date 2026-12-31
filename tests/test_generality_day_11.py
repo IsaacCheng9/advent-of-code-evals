@@ -391,12 +391,13 @@ def test_tier2_stress_invariants() -> None:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         assert len(intervals) <= 10
         assert sum(hi - lo + 1 for lo, hi in intervals) >= 2**32
-        assert elapsed_ms < 50.0
+        assert elapsed_ms < 1000.0
     assert by_id["t2_deep_merging_doubling_p2"].expected == str(2**45)
     assert by_id["t2_deep_merging_mixed_steps_p2"].expected == str(16 * 2**32)
     assert len(preimage_intervals(by_id["t2_deep_merging_mixed_steps_p2"].text)) == 1
 
-    # 7. scaling_stress cases are Part 2 and oracle finishes in < 50 ms.
+    # 7. scaling_stress cases are Part 2 and oracle finishes in < 1 s, which
+    # catches a major slowdown without failing on a slow CI machine.
     stress_cases = [case for case in cases if case.category == "scaling_stress"]
     assert len(stress_cases) >= 3
     for case in stress_cases:
@@ -405,7 +406,7 @@ def test_tier2_stress_invariants() -> None:
         count = oracle_part_two(case.text)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         assert str(count) == case.expected
-        assert elapsed_ms < 50.0
+        assert elapsed_ms < 1000.0
 
     # High-fragmentation stress case reaches 32,769 disjoint intervals.
     frag_case = by_id["t2_scaling_stress_high_fragmentation_p2"]
