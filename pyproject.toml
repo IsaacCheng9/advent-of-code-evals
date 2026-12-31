@@ -14,9 +14,17 @@ package = false
 
 [tool.ruff]
 target-version = "py315"
+# Skip archived solutions, which must stay exactly as each model wrote them.
+# `aoc.py` still counts their issues, because Ruff checks any file passed to it
+# by name.
+extend-exclude = ["20[0-9][0-9]"]
 
 [tool.pyrefly]
 python-version = "3.15"
+project-includes = [".agents/skills/aoc-bench/scripts", "scripts", "tests"]
+# Pyrefly ignores folders starting with a dot by default, which would skip
+# `aoc.py`.
+disable-project-excludes-heuristics = true
 
 [tool.commitizen]
 version_provider = "uv"
