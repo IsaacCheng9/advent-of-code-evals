@@ -61,7 +61,7 @@ Single-run gaps between models, or between effort levels of one model, can be no
 - **Against its own `xhigh` run** – both `high` repeats had a lower geomean than the single `xhigh` run (2.66 ms), and were faster on 12 and nine of the 12 days
 - **Against Opus 5.5** – at `high`, the original run beat Opus 5.5 on seven of the 12 days, and the repeats beat it on 11 and 10
 
-Opus 5.6 also leads Opus 5.5 at the other two effort levels, but the `xhigh` lead is fragile. Opus 5.6 was faster on nine of the 12 days at `medium`, but only four at `xhigh`. Without Days 11 and 12, Opus 5.5 would lead at `xhigh`, by 1.82 ms to 2.40 ms.
+Opus 5.6 also leads Opus 5.5 at the other two effort levels, but the `xhigh` lead is fragile. Opus 5.6 was faster on nine of the 12 days at `medium`, but only four at `xhigh`. Without Days 11 and 12, Opus 5.5 would lead at `xhigh`, with a geomean of 1.82 ms against 2.40 ms.
 
 The table below counts the days on which each model's leaderboard run was faster at `xhigh` than at `medium`. The other effort levels weren't repeated, so these are single runs too.
 

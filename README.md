@@ -10,9 +10,9 @@ Each day's puzzle has two parts, and the second is only revealed once the first 
 
 Every model solved all 23 parts on the first try, at every effort level. What separates them is how fast their code runs, how long it is, and how long it took to write.
 
-- **Gemini 4 Neon writes the fastest code, but also the longest** – it takes the top three places on the leaderboard with 2,812 to 4,122 lines, while GPT-6.3 Astra's entries total 970 lines or fewer
-- **One run isn't enough to rank close models** – Claude Opus 5.6 was well behind Astra in the first run, ahead in the second, and nearly level in the third
-- **The model doing the refactoring matters more than the code it starts from** – comparing relative speeds on the same puzzle, it explained about half of the variation, against about a fifth for the starting code
+- **Gemini 4 Neon writes the fastest code, but also the longest** – it takes the top three places on the leaderboard with 2,812 to 4,122 lines, while each GPT-6.3 Astra entry has 970 lines or fewer
+- **One run isn't enough to rank close models** – at `high` effort, Claude Opus 5.6 was well behind Astra in the first run, ahead in the second, and nearly level in the third
+- **The model doing the refactoring matters more than the code it starts from** – comparing relative speeds on the same puzzle at `high` effort, it explained about half of the variation, against about a fifth for the starting code
 - **Small changes to the prompt matter** – asking for 'maintainability' instead of 'performance' left code slower than before the refactor, until the prompt also ruled out slowdowns
 - **Passing the real puzzle doesn't mean a script works in general** – 87 of the 564 scripts failed at least one extra test
 
