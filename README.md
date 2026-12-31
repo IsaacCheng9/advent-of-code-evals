@@ -2,6 +2,8 @@
 
 An archive of LLM-written Advent of Code solutions, comparing how four frontier models solve and then refactor the same puzzles. Every script is checked against the accepted answers and benchmarked by the same harness.
 
+> **Disclosure:** I work at Google, which develops Gemini, one of the models compared here. This is a personal project and isn't affiliated with my work at Google.
+
 All 12 model and effort combinations solved all 23 parts of Advent of Code 2026 on the first try, so correctness does not separate them. The differences are in how fast the code runs, how much of it there is, and how long the model took to write it.
 
 ## 2026 Summary
@@ -149,8 +151,8 @@ A shared coordinator makes all Advent of Code requests, then verifies and times 
 ├── SWAP.md                 # Cross-model starting-code swap experiment
 ├── GENERALITY.md           # Generality audit across 564 scripts
 └── day_01/
-    ├── problem.txt
-    ├── input.txt
+    ├── problem.txt         # Not in git, see below
+    ├── input.txt           # Not in git, see below
     ├── results.json        # Metrics for every model and effort
     └── claude_opus_5_6/
         └── high/
@@ -172,8 +174,13 @@ Every solution exposes `part_one(text: str)` and `part_two(text: str)`. The [aoc
 
 You need [uv](https://docs.astral.sh/uv/), which installs the pinned Python 3.15. Solutions use only the standard library.
 
+Puzzle text and inputs aren't included, because [Advent of Code asks people not to republish them](https://adventofcode.com/2026/about). The `eval`, `retime`, and `validate` commands below need an `input.txt` for each day they run on. To download your own, save your Advent of Code session cookie to `.config/cookie` and run `fetch`. The recorded answers and timings are for my inputs, so they won't match yours. The 12 tests that check those answers are skipped if the inputs are missing, and can fail with your own. If you've already solved a day, `fetch` also replaces its recorded answers in `results.json`.
+
 ```bash
 uv sync
+
+# Download your own puzzle text and input for one day.
+uv run python .agents/skills/aoc-bench/scripts/aoc.py fetch --year 2026 --day 1
 
 # Benchmark one script.
 uv run python .agents/skills/aoc-bench/scripts/aoc.py eval \

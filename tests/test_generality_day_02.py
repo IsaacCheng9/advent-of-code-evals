@@ -73,6 +73,7 @@ def test_discover_days_loads_day_02() -> None:
     assert spec == get_spec()
 
 
+@pytest.mark.usefixtures("puzzle_input")
 def test_validate_day_spec_passes() -> None:
     """Verify validate_day_spec() passes against real input and results."""
     spec = get_spec()

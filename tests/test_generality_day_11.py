@@ -180,18 +180,15 @@ def test_discover_days_loads_day_11() -> None:
     assert spec == get_spec()
 
 
-def test_validate_day_spec_passes() -> None:
+def test_validate_day_spec_passes(puzzle_input: str) -> None:
     """Verify validate_day_spec() passes against real input and results."""
     spec = get_spec()
     cases = validate_day_spec(spec, REPO_ROOT)
     assert cases == build_cases()
     assert len(cases) > 0
 
-    raw_input = (REPO_ROOT / "2026" / "day_11" / "input.txt").read_text(
-        encoding="utf-8"
-    )
-    assert oracle_part_one(raw_input) == 2202994580
-    assert oracle_part_two(raw_input) == 192020677947256
+    assert oracle_part_one(puzzle_input) == 2202994580
+    assert oracle_part_two(puzzle_input) == 192020677947256
 
 
 def test_worked_example_and_all_40_location_ids() -> None:

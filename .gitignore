@@ -225,6 +225,10 @@ __marimo__/
 # OS
 .DS_Store
 
-# Session credentials and temporary Part 1 snapshot
+# Session credentials
 .config/
-**/problem_part1.txt
+
+# Puzzle text and inputs, which Advent of Code asks people not to republish
+**/day_*/problem.txt
+**/day_*/problem_part1.txt
+**/day_*/input.txt

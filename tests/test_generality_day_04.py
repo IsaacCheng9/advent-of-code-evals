@@ -121,6 +121,7 @@ def test_discover_days_loads_day_04() -> None:
     assert spec.build_cases is build_cases
 
 
+@pytest.mark.usefixtures("puzzle_input")
 def test_validate_day_spec_passes() -> None:
     """Ensure validate_day_spec() passes against real input and results."""
     cases = validate_day_spec(get_spec(), REPO_ROOT)
