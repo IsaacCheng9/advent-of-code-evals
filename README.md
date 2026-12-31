@@ -174,7 +174,7 @@ Every solution exposes `part_one(text: str)` and `part_two(text: str)`. The [aoc
 
 You need [uv](https://docs.astral.sh/uv/), which installs the pinned Python 3.15. Solutions use only the standard library.
 
-Puzzle text and inputs aren't included, because [Advent of Code asks people not to republish them](https://adventofcode.com/2026/about). The `eval`, `retime`, and `validate` commands below need an `input.txt` for each day they run on. To download your own, save your Advent of Code session cookie to `.config/cookie` and run `fetch`. The recorded answers and timings, and the 12 tests that check those answers, are for my inputs, so they won't match yours. Those tests are skipped if the inputs are missing.
+Puzzle text and inputs aren't included, because [Advent of Code asks people not to republish them](https://adventofcode.com/2026/about). The `eval`, `retime`, and `validate` commands below need an `input.txt` for each day they run on. To download your own, save your Advent of Code session cookie to `.config/cookie` and run `fetch`. The recorded answers and timings are for my inputs, so they won't match yours. The 12 tests that check those answers are skipped if the inputs are missing, and can fail with your own. If you've already solved a day, `fetch` also replaces its recorded answers in `results.json`.
 
 ```bash
 uv sync
